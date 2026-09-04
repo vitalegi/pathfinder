@@ -1,0 +1,9 @@
+vips-dev-x64-all-8.18.6/
+sample/
+output/
+ffmpeg-2026-08-30-git-818cecc6e1-essentials_build/
+exiftool-13.59_64/
+setup/
+
+# Secrets
+.env
