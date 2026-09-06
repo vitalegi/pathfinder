@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.UUID;
 
 import static io.restassured.RestAssured.given;
+import static org.hamcrest.Matchers.equalTo;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;
@@ -42,16 +43,18 @@ class MediaResourceTest {
 
         when(mediaService.search(any())).thenReturn(serviceResponse);
 
-        given()
-                .contentType(ContentType.JSON)
-                .body("{}")
-                .when()
-                .post("/media/search")
-                .then()
-                .statusCode(200)
-                .body("cursor", org.hamcrest.Matchers.equalTo("next-cursor-value"))
-                .body("items[0].mediaId", org.hamcrest.Matchers.equalTo(mediaId.toString()))
-                .body("items[0].assets[0].previewUrl", org.hamcrest.Matchers.equalTo("https://example.com/preview.jpg"));
+        given() //
+                .contentType(ContentType.JSON) //
+                .body("{}") //
+                .when() //
+                .post("/media/search") //
+                .then() //
+                .statusCode(200) //
+                .body("cursor", equalTo("next-cursor-value")) //
+                .body("items[0].mediaId", equalTo(mediaId.toString())) //
+                .body("items[0].assets[0].previewUrl", equalTo("https://example.com/preview.jpg")) //
+                .body("items[0].assets[0].mediaAssetType", equalTo("PREVIEW")) //
+                .body("items[0].assets[0].width", equalTo(100));
     }
 
     @Test
@@ -72,13 +75,7 @@ class MediaResourceTest {
                 }
                 """;
 
-        given()
-                .contentType(ContentType.JSON)
-                .body(requestBody)
-                .when()
-                .post("/media/search")
-                .then()
-                .statusCode(200);
+        given().contentType(ContentType.JSON).body(requestBody).when().post("/media/search").then().statusCode(200);
 
         var captured = captor.getValue();
         assertEquals(MediaType.IMAGE, captured.type());
@@ -107,13 +104,7 @@ class MediaResourceTest {
                 }
                 """.formatted(tagId1, tagId2);
 
-        given()
-                .contentType(ContentType.JSON)
-                .body(requestBody)
-                .when()
-                .post("/media/search")
-                .then()
-                .statusCode(200);
+        given().contentType(ContentType.JSON).body(requestBody).when().post("/media/search").then().statusCode(200);
 
         var captured = captor.getValue();
         assertEquals(2, captured.tagFilters().size());
@@ -128,12 +119,12 @@ class MediaResourceTest {
         var captor = ArgumentCaptor.forClass(MediaSearchRequestDto.class);
         when(mediaService.search(captor.capture())).thenReturn(new PageResponse<>(List.of(), null));
 
-        given()
-                .contentType(ContentType.JSON)
-                .body("{}")
-                .when()
-                .post("/media/search")
-                .then()
+        given() //
+                .contentType(ContentType.JSON) //
+                .body("{}") //
+                .when() //
+                .post("/media/search") //
+                .then() //
                 .statusCode(200);
 
         var captured = captor.getValue();
