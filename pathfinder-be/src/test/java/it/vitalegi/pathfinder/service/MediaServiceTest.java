@@ -47,7 +47,7 @@ class MediaServiceTest {
         insertAsset(imageId, MediaAssetType.PREVIEW, MediaType.IMAGE, "preview/" + imageId + ".jpg");
         insertAsset(videoId, MediaAssetType.PREVIEW, MediaType.IMAGE, "preview/" + videoId + ".jpg");
 
-        var request = new MediaSearchRequestDto(null, MediaType.IMAGE.name(), null, null, null, null, null, null, null, null, null, null, SortDirection.DESC, null, null);
+        var request = new MediaSearchRequestDto(null, MediaType.IMAGE, null, null, null, null, null, null, null, null, null, null, SortDirection.DESC, null, null);
 
         var result = mediaService.search(request);
 
@@ -63,7 +63,7 @@ class MediaServiceTest {
         var media = new MediaEntity();
         media.setMediaId(UUID.randomUUID());
         media.setFilename(filename);
-        media.setType(type.name());
+        media.setType(type);
         media.setSizeBytes(1_000L);
         media.setContentType(type.equals("IMAGE") ? "image/jpeg" : "video/mp4");
         media.setTakenAt(takenAt);
@@ -78,8 +78,8 @@ class MediaServiceTest {
         var asset = new MediaAssetEntity();
         asset.setMediaAssetId(UUID.randomUUID());
         asset.setMediaId(mediaId);
-        asset.setMediaAssetType(mediaAssetType.name());
-        asset.setType(type.name());
+        asset.setMediaAssetType(mediaAssetType);
+        asset.setType(type);
         asset.setSizeBytes(500L);
         asset.setContentType("image/jpeg");
         asset.setStoragePath(storagePath);

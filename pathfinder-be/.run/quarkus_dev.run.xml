@@ -10,6 +10,10 @@
               <entry key="QUARKUS_DATASOURCE_JDBC_URL" value="jdbc:postgresql://localhost:50100/pathfinder" />
               <entry key="QUARKUS_DATASOURCE_PASSWORD" value="pathfinder" />
               <entry key="QUARKUS_DATASOURCE_USERNAME" value="pathfinder" />
+              <entry key="QUARKUS_S3_AWS_CREDENTIALS_STATIC_PROVIDER_ACCESS_KEY_ID" value="test" />
+              <entry key="QUARKUS_S3_AWS_CREDENTIALS_STATIC_PROVIDER_SECRET_ACCESS_KEY" value="test" />
+              <entry key="QUARKUS_S3_AWS_CREDENTIALS_TYPE" value="static" />
+              <entry key="QUARKUS_S3_ENDPOINT_OVERRIDE" value="http://localhost:50101" />
             </map>
           </option>
           <option name="jreName" value="#USE_PROJECT_JDK" />

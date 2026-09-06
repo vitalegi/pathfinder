@@ -1,5 +1,26 @@
 # pathfinder-be
 
+## Configuration
+
+### Env variables
+
+```properties
+# DB
+QUARKUS_DATASOURCE_USERNAME=pathfinder
+QUARKUS_DATASOURCE_JDBC_URL=jdbc:postgresql://localhost:50100/pathfinder
+QUARKUS_DATASOURCE_PASSWORD=pathfinder
+
+# S3
+QUARKUS_S3_AWS_CREDENTIALS_STATIC_PROVIDER_SECRET_ACCESS_KEY=test
+QUARKUS_S3_AWS_CREDENTIALS_TYPE=static
+QUARKUS_S3_AWS_CREDENTIALS_STATIC_PROVIDER_ACCESS_KEY_ID=test
+QUARKUS_S3_ENDPOINT_OVERRIDE=http://localhost:50101
+S3_BUCKET=media-storage
+
+# CORS
+CORS_ORIGINS=http://localhost:5173
+```
+
 ## Running the application in dev mode
 
 You can run your application in dev mode that enables live coding using:
