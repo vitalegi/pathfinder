@@ -19,6 +19,9 @@ S3_BUCKET=media-storage
 
 # CORS
 CORS_ORIGINS=http://localhost:5173
+
+# INGESTION API
+INGEST_API_KEY=xxxx
 ```
 
 ## Running the application in dev mode
