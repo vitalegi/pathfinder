@@ -7,9 +7,9 @@
           <option name="delegateBuildToMaven" value="false" />
           <option name="environmentProperties">
             <map>
-              <entry key="DB_PASSWORD" value="pathfinder" />
-              <entry key="DB_URL" value="jdbc:postgresql://localhost:50100/pathfinder" />
-              <entry key="DB_USERNAME" value="pathfinder" />
+              <entry key="QUARKUS_DATASOURCE_JDBC_URL" value="jdbc:postgresql://localhost:50100/pathfinder" />
+              <entry key="QUARKUS_DATASOURCE_PASSWORD" value="pathfinder" />
+              <entry key="QUARKUS_DATASOURCE_USERNAME" value="pathfinder" />
             </map>
           </option>
           <option name="jreName" value="#USE_PROJECT_JDK" />

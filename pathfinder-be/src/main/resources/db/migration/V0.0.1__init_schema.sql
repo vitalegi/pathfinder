@@ -10,7 +10,7 @@ CREATE TABLE media (
     size_bytes BIGINT NOT NULL,
     duration_milliseconds INTEGER,
     content_type VARCHAR(100) NOT NULL,
-    taken_at TIMESTAMPTZ,
+    taken_at TIMESTAMPTZ NOT NULL,
     create_date TIMESTAMPTZ NOT NULL DEFAULT now(),
     last_updated TIMESTAMPTZ NOT NULL DEFAULT now()
 );

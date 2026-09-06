@@ -95,6 +95,13 @@
             <scope>provided</scope>
         </dependency>
         <dependency>
+            <groupId>io.quarkiverse.amazonservices</groupId>
+            <artifactId>quarkus-amazon-s3</artifactId>
+            <version>3.21.3</version>
+            <scope>compile</scope>
+        </dependency>
+
+        <dependency>
             <groupId>io.quarkus</groupId>
             <artifactId>quarkus-junit</artifactId>
             <scope>test</scope>
@@ -123,10 +130,6 @@
                         <path>
                             <groupId>org.projectlombok</groupId>
                             <artifactId>lombok</artifactId>
-                        </path>
-                        <path>
-                            <groupId>com.baomidou</groupId>
-                            <artifactId>mybatis-plus-annotation</artifactId>
                         </path>
                     </annotationProcessorPaths>
                 </configuration>
