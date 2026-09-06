@@ -80,9 +80,13 @@ public class MediaService {
         var pageRows = hasMore ? rows.subList(0, pageSize) : rows;
 
         var assetsByMediaId = fetchAssets(pageRows);
-        var items = pageRows.stream().map(m -> //
-                        toSummary(m, assetsByMediaId.get(m.getMediaId()).stream().map(this::toMediaAsset).toList()) //
-                ) //
+        var items = pageRows.stream().map(m -> {
+                    var assets = assetsByMediaId.get(m.getMediaId());
+                    if (assets != null) {
+                        return toSummary(m, assets.stream().map(this::toMediaAsset).toList());
+                    }
+                    return toSummary(m, List.of());
+                }) //
                 .toList();
 
         String nextCursor = null;

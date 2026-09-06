@@ -2,6 +2,7 @@ package it.vitalegi.pathfinder.entity;
 
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
+import it.vitalegi.pathfinder.constant.MediaTagValueType;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -21,7 +22,7 @@ public class MediaTagValueEntity {
     @TableId
     private UUID mediaTagId;
     private UUID mediaId;
-    private String type;
+    private MediaTagValueType type;
     private UUID tagId;
     private String value;
 }
