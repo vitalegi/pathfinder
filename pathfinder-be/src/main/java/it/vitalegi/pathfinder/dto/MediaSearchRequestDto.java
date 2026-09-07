@@ -1,6 +1,6 @@
 package it.vitalegi.pathfinder.dto;
 
-import it.vitalegi.pathfinder.constant.MediaType;
+import it.vitalegi.pathfinder.constant.Kind;
 
 import java.time.Instant;
 import java.util.List;
@@ -8,7 +8,7 @@ import java.util.UUID;
 
 public record MediaSearchRequestDto(
         List<TagFilterDto> tagFilters,
-        MediaType type,
+        Kind type,
         Instant takenAfter,
         Instant takenBefore,
         Integer minWidth,

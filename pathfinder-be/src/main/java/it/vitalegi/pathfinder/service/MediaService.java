@@ -135,7 +135,7 @@ public class MediaService {
         return new MediaSummaryDto( //
                 media.getMediaId(), //
                 media.getFilename(), //
-                media.getType(), //
+                media.getKind(), //
                 media.getGpsLatitude(), //
                 media.getGpsLongitude(), //
                 media.getGpsAltitude(), //
@@ -155,7 +155,7 @@ public class MediaService {
                 asset.getMediaId(), //
                 asset.getMediaAssetId(), //
                 asset.getMediaAssetType(), //
-                asset.getType(), //
+                asset.getAssetKind(), //
                 asset.getWidth(), //
                 asset.getHeight(), //
                 asset.getSizeBytes(), //

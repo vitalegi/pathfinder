@@ -42,5 +42,4 @@ public class InternalResource {
         }
         return ("Bearer " + apiKey).equalsIgnoreCase(authorization);
     }
-
 }

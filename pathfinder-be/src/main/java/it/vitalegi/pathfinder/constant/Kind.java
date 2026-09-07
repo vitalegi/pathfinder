@@ -1,5 +1,5 @@
 package it.vitalegi.pathfinder.constant;
 
-public enum MediaType {
+public enum Kind {
     IMAGE, VIDEO
 }

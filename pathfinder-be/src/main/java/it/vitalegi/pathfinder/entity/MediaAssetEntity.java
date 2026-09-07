@@ -3,7 +3,7 @@ package it.vitalegi.pathfinder.entity;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import it.vitalegi.pathfinder.constant.MediaAssetType;
-import it.vitalegi.pathfinder.constant.MediaType;
+import it.vitalegi.pathfinder.constant.Kind;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -23,7 +23,7 @@ public class MediaAssetEntity {
     @TableId
     private UUID mediaAssetId;
     private MediaAssetType mediaAssetType;
-    private MediaType type;
+    private Kind assetKind;
     private UUID mediaId;
     private Integer width;
     private Integer height;

@@ -22,7 +22,7 @@ public class MediaTagValueEntity {
     @TableId
     private UUID mediaTagId;
     private UUID mediaId;
-    private MediaTagValueType type;
+    private MediaTagValueType entrySource;
     private UUID tagId;
     private String value;
 }

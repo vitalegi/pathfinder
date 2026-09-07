@@ -4,7 +4,7 @@ import io.quarkus.test.InjectMock;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
 import it.vitalegi.pathfinder.constant.MediaAssetType;
-import it.vitalegi.pathfinder.constant.MediaType;
+import it.vitalegi.pathfinder.constant.Kind;
 import it.vitalegi.pathfinder.constant.SortDirection;
 import it.vitalegi.pathfinder.dto.MediaAssetDto;
 import it.vitalegi.pathfinder.dto.MediaSearchRequestDto;
@@ -37,8 +37,8 @@ class MediaResourceTest {
         var takenAt = Instant.parse("2024-06-01T10:00:00Z");
 
         var mediaAssetId = UUID.randomUUID();
-        var asset = new MediaAssetDto(mediaId, mediaAssetId, MediaAssetType.PREVIEW, MediaType.IMAGE, 100, 200, 300L, "image/jpg", "sample1.jpg", "https://example.com/preview.jpg");
-        var summary = new MediaSummaryDto(mediaId, "file1", MediaType.IMAGE, 1.0, 2.0, 3.0, takenAt, 1000, 2000, 3000L, 5, "image/png", List.of(asset));
+        var asset = new MediaAssetDto(mediaId, mediaAssetId, MediaAssetType.PREVIEW, Kind.IMAGE, 100, 200, 300L, "image/jpg", "sample1.jpg", "https://example.com/preview.jpg");
+        var summary = new MediaSummaryDto(mediaId, "file1", Kind.IMAGE, 1.0, 2.0, 3.0, takenAt, 1000, 2000, 3000L, 5, "image/png", List.of(asset));
         var serviceResponse = new PageResponse<>(List.of(summary), "next-cursor-value");
 
         when(mediaService.search(any())).thenReturn(serviceResponse);
@@ -78,7 +78,7 @@ class MediaResourceTest {
         given().contentType(ContentType.JSON).body(requestBody).when().post("/media/search").then().statusCode(200);
 
         var captured = captor.getValue();
-        assertEquals(MediaType.IMAGE, captured.type());
+        assertEquals(Kind.IMAGE, captured.type());
         assertEquals(Instant.parse("2024-01-01T00:00:00Z"), captured.takenAfter());
         assertEquals(Instant.parse("2024-12-31T00:00:00Z"), captured.takenBefore());
         assertEquals(100, captured.minWidth());

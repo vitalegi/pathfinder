@@ -1,6 +1,6 @@
 package it.vitalegi.pathfinder.model;
 
-import it.vitalegi.pathfinder.constant.MediaType;
+import it.vitalegi.pathfinder.constant.Kind;
 
 import java.time.Instant;
 import java.util.List;
@@ -8,7 +8,7 @@ import java.util.UUID;
 
 public record MediaSearchCriteria(
         List<TagFilter> tagFilters,   // tagGroupCount = tagFilters.size()
-        MediaType type,
+        Kind kind,
         Instant takenAfter,
         Instant takenBefore,
         Integer minWidth,

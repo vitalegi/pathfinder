@@ -1,2 +1,0 @@
-pillow==12.3.0
-pillow_heif==1.6.0

@@ -22,8 +22,8 @@
             ) mt ON mt.media_id = m.media_id
         </if>
         <where>
-            <if test="criteria.type != null">
-                AND m.type = #{criteria.type}
+            <if test="criteria.kind != null">
+                AND m.kind = #{criteria.kind}
             </if>
             <if test="criteria.takenAfter != null">
                 AND m.taken_at &gt;= #{criteria.takenAfter}

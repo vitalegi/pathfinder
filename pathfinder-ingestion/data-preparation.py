@@ -1,0 +1,406 @@
+"""
+data-preparation.py — genera thumbnail/preview/original + manifest JSON per ogni
+foto/video trovato in source_dir, senza toccare la rete: nessun upload qui, solo
+lavoro locale (vedi data-ingestion.py per l'invio).
+
+Uso:
+    python data-preparation.py <source_dir> <output_dir>
+    python data-preparation.py <source_dir> <output_dir> --file <path/al/file>
+
+NON ESEGUITO in questo ambiente (nessun accesso a rete/exiftool/ffmpeg qui):
+trattalo come bozza da testare, non come codice verificato.
+"""
+
+import argparse
+import json
+import re
+from datetime import datetime, timezone, timedelta
+from pathlib import Path
+from typing import Optional
+
+from PIL import Image
+from pillow_heif import register_heif_opener
+
+from ingestion_common import PHOTO_EXT, VIDEO_EXT, ALL_EXT, PIPELINE_VERSION, \
+    UPLOADED_CSV_NAME, read_uploaded_versions, remove_uploaded_entry, run, sha256_of
+
+register_heif_opener()
+
+# 161 -> THUMB_SMALL, 300 -> THUMB_LARGE, 600 -> PREVIEW, 1920 -> ORIGINAL
+# keep_as_video: se il sorgente è un video, l'asset generato resta un video (True)
+# o diventa un singolo frame estratto come immagine (False, usato per i due THUMB).
+ASSET_SPECS = [
+    ("THUMB_SMALL", 161, "thumb_small", False),
+    ("THUMB_LARGE", 300, "thumb_large", False),
+    ("PREVIEW", 600, "preview", True),
+    ("ORIGINAL", 1920, "original", True),
+]
+
+# Campi EXIF già "consumati" per popolare colonne dirette di Media: non diventano tag.
+EXIF_FIELDS_MAPPED_TO_MEDIA = {
+    "DateTimeOriginal", "OffsetTimeOriginal", "CreateDate", "OffsetTime",
+    "GPSLatitude", "GPSLongitude", "GPSAltitude",
+}
+
+# Elenco di regex configurabile per il fallback takenAt dal nome file.
+# Ogni entry: (nome_descrittivo, pattern compilato con gruppi y,mo,d,h,mi,s e ms opzionale).
+# Esempi coperti: 20220812_123832659_iOS.heic , 20260705_125107000_iOS.MOV
+FILENAME_DATE_PATTERNS: list[tuple[str, re.Pattern]] = [
+    ("iOS_export", re.compile(
+        r"^(?P<y>\d{4})(?P<mo>\d{2})(?P<d>\d{2})_(?P<h>\d{2})(?P<mi>\d{2})(?P<s>\d{2})(?P<ms>\d{3})_iOS"
+    )),
+    ("generic_datetime", re.compile(
+        r"(?P<y>20\d{2})(?P<mo>\d{2})(?P<d>\d{2})[_-]?(?P<h>\d{2})(?P<mi>\d{2})(?P<s>\d{2})"
+    )),
+    ("generic_date_only", re.compile(
+        r"(?P<y>20\d{2})[_-]?(?P<mo>\d{2})[_-]?(?P<d>\d{2})"
+    )),
+]
+
+
+def get_exif(path: Path) -> dict:
+    cmd = [
+        "exiftool", "-j", "-n",
+        "-CreateDate", "-OffsetTime", "-DateTimeOriginal", "-OffsetTimeOriginal",
+        "-api", "QuickTimeUTC=1",
+        "-GPSLatitude", "-GPSLongitude", "-GPSAltitude", "-ImageSize",
+        "-Orientation", "-Rotation", "-MIMEType", "-HDR", "-GainMapVersion", "-HdrHeadroom",
+        "-Make", "-Model", "-LensModel", "-FocalLength", "-FNumber", "-ISO",
+        str(path),
+    ]
+    result = run(cmd)
+    try:
+        data = json.loads(result.stdout)
+        return data[0] if data else {}
+    except (json.JSONDecodeError, IndexError):
+        return {}
+
+
+def get_duration_seconds(path: Path) -> Optional[float]:
+    result = run(["ffprobe", "-v", "error", "-show_entries", "format=duration",
+                  "-of", "default=noprint_wrappers=1:nokey=1", str(path)])
+    try:
+        return float(result.stdout.strip())
+    except ValueError:
+        return None
+
+
+def probe_dimensions(path: Path, is_video: bool) -> tuple[Optional[int], Optional[int]]:
+    if not is_video:
+        try:
+            with Image.open(path) as img:
+                return img.width, img.height
+        except Exception:
+            return None, None
+    result = run(["ffprobe", "-v", "error", "-select_streams", "v:0",
+                  "-show_entries", "stream=width,height", "-of", "json", str(path)])
+    try:
+        data = json.loads(result.stdout)
+        stream = data["streams"][0]
+        return int(stream["width"]), int(stream["height"])
+    except (json.JSONDecodeError, KeyError, IndexError, ValueError, TypeError):
+        return None, None
+
+
+def parse_exif_datetime(date_str: Optional[str], offset_str: Optional[str]) -> Optional[str]:
+    if not date_str:
+        return None
+    try:
+        dt = datetime.strptime(date_str.strip(), "%Y:%m:%d %H:%M:%S")
+    except ValueError:
+        return None
+    if offset_str:
+        try:
+            sign = 1 if offset_str.startswith("+") else -1
+            hh, mm = offset_str.lstrip("+-").split(":")
+            dt = dt.replace(tzinfo=timezone(sign * timedelta(hours=int(hh), minutes=int(mm))))
+        except (ValueError, IndexError):
+            dt = dt.replace(tzinfo=timezone.utc)
+    else:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt.isoformat()
+
+
+def parse_date_from_filename(filename: str) -> Optional[str]:
+    for _, pattern in FILENAME_DATE_PATTERNS:
+        m = pattern.search(filename)
+        if not m:
+            continue
+        g = m.groupdict()
+        try:
+            return datetime(
+                year=int(g["y"]), month=int(g["mo"]), day=int(g["d"]),
+                hour=int(g.get("h") or 0), minute=int(g.get("mi") or 0), second=int(g.get("s") or 0),
+                tzinfo=timezone.utc,
+            ).isoformat()
+        except ValueError:
+            continue
+    return None
+
+
+def resolve_taken_at(exif_raw: dict, filename: str) -> tuple[Optional[str], Optional[str]]:
+    taken_at = parse_exif_datetime(exif_raw.get("DateTimeOriginal"), exif_raw.get("OffsetTimeOriginal"))
+    if taken_at:
+        return taken_at, "exif"
+    taken_at = parse_exif_datetime(exif_raw.get("CreateDate"), exif_raw.get("OffsetTime"))
+    if taken_at:
+        return taken_at, "exif"
+    taken_at = parse_date_from_filename(filename)
+    if taken_at:
+        return taken_at, "filename"
+    return None, None
+
+
+def make_image_asset(path: Path, out_path: Path, size: int) -> tuple[bool, Optional[str]]:
+    try:
+        img = Image.open(path).convert("RGB")
+        img.thumbnail((size, size))
+        img.save(out_path, quality=90)
+        if out_path.exists() and out_path.stat().st_size > 0:
+            return True, None
+    except Exception as e:
+        last_error = f"Pillow: {e}"
+    else:
+        last_error = None
+
+    result = run(["magick", str(path), "-strip", "-resize", f"{size}x{size}", str(out_path)])
+    if out_path.exists() and out_path.stat().st_size > 0:
+        return True, None
+    if result.returncode != 0:
+        last_error = f"ImageMagick: {result.stderr.strip()[:300]}"
+
+    for tag in ("PreviewImage", "JpgFromRaw", "ThumbnailImage"):
+        run(["exiftool", "-b", f"-{tag}", "-W", str(out_path), str(path)])
+        if out_path.exists() and out_path.stat().st_size > 0:
+            resize = run(["magick", str(out_path), "-resize", f"{size}x{size}", str(out_path)])
+            if resize.returncode == 0:
+                return True, None
+
+    return False, last_error or "nessun metodo di generazione ha prodotto un output valido"
+
+
+def make_video_frame_asset(path: Path, out_path: Path, duration: Optional[float], size: int) -> tuple[bool, Optional[str]]:
+    seek = "00:00:05" if duration and duration >= 5.1 else "00:00:00"
+    result = run(["ffmpeg", "-ss", seek, "-i", str(path), "-vf",
+                  f"scale={size}:{size}:force_original_aspect_ratio=decrease",
+                  "-frames:v", "1", str(out_path), "-y"])
+    if out_path.exists() and out_path.stat().st_size > 0:
+        return True, None
+    return False, f"ffmpeg: {result.stderr.strip()[-300:]}"
+
+
+def make_video_scaled_asset(path: Path, out_path: Path, size: int) -> tuple[bool, Optional[str]]:
+    result = run(["ffmpeg", "-i", str(path), "-vf",
+                  f"scale={size}:{size}:force_original_aspect_ratio=decrease", str(out_path), "-y"])
+    if out_path.exists() and out_path.stat().st_size > 0:
+        return True, None
+    return False, f"ffmpeg: {result.stderr.strip()[-300:]}"
+
+
+def to_strict_camel_case(s: str) -> str:
+    s = re.sub(r"^([A-Z]+)(?=[A-Z][a-z]|\d|$)", lambda m: m.group(1).lower(), s)
+    return s[0].lower() + s[1:] if s else s
+
+
+def generate_asset(source_file: Path, sha256: str, output_dir: Path, asset_type: str, size: int,
+                    subdir: str, keep_as_video: bool, is_image: bool, is_video: bool,
+                    duration: Optional[float]) -> tuple[Optional[dict], Optional[str]]:
+    subdir_path = output_dir / subdir
+    subdir_path.mkdir(parents=True, exist_ok=True)
+
+    if is_image:
+        out_path = subdir_path / f"{sha256}.jpg"
+        ok, error = make_image_asset(source_file, out_path, size)
+        result_is_video, content_type = False, "image/jpeg"
+    elif is_video and keep_as_video:
+        out_path = subdir_path / f"{sha256}.mp4"
+        ok, error = make_video_scaled_asset(source_file, out_path, size)
+        result_is_video, content_type = True, "video/mp4"
+    elif is_video:
+        out_path = subdir_path / f"{sha256}.jpg"
+        ok, error = make_video_frame_asset(source_file, out_path, duration, size)
+        result_is_video, content_type = False, "image/jpeg"
+    else:
+        return None, "tipo file non riconosciuto"
+
+    if not ok:
+        return None, error
+
+    width, height = probe_dimensions(out_path, result_is_video)
+    return {
+        "mediaAssetType": asset_type,
+        "assetKind": "VIDEO" if result_is_video else "IMAGE",
+        "width": width,
+        "height": height,
+        "sizeBytes": out_path.stat().st_size,
+        "contentType": content_type,
+        # storagePath SENZA il prefisso "output/", relativo alla root del bucket
+        "storagePath": f"{subdir}/{out_path.name}",
+    }, None
+
+
+def build_fs_tags(rel_path: Path) -> list[dict]:
+    """Ogni cartella del path relativo (esclusa la fname) diventa un tag namespace=Cartella."""
+    tags = []
+    for folder_name in rel_path.parent.parts:
+        tags.append({"source": "FOLDER_PATH", "namespace": "Cartella", "name": folder_name, "value": folder_name})
+    return tags
+
+
+def build_exif_tags(exif_raw: dict) -> list[dict]:
+    """Tutti i campi EXIF senza un corrispettivo diretto in Media diventano tag."""
+    tags = []
+    for key, value in exif_raw.items():
+        if key in EXIF_FIELDS_MAPPED_TO_MEDIA or value in (None, ""):
+            continue
+        tags.append({"source": "FILE_METADATA", "namespace": "EXIF", "name": to_strict_camel_case(key), "value": str(value)})
+    return tags
+
+
+def process_file(source_file: Path, source_dir: Path, output_dir: Path) -> dict:
+    ext = source_file.suffix.lower()
+    is_image = ext in PHOTO_EXT
+    is_video = ext in VIDEO_EXT
+    rel_path = source_file.relative_to(source_dir)
+
+    file_hash = sha256_of(source_file)
+    failures: list[dict] = []
+
+    exif_raw = get_exif(source_file)
+    if not exif_raw:
+        failures.append({"stage": "exif", "reason": "exiftool non ha restituito metadati"})
+
+    duration_seconds = get_duration_seconds(source_file) if is_video else None
+    if is_video and duration_seconds is None:
+        failures.append({"stage": "duration", "reason": "ffprobe non è riuscito a determinare la durata"})
+
+    taken_at, taken_at_source = resolve_taken_at(exif_raw, source_file.name)
+    if not taken_at:
+        failures.append({"stage": "takenAt", "reason": "nessuna data trovata in EXIF né nel nome del file"})
+
+    assets = []
+    asset_by_type = {}
+    for asset_type, size, subdir, keep_as_video in ASSET_SPECS:
+        asset_info, error = generate_asset(
+            source_file, file_hash, output_dir, asset_type, size, subdir, keep_as_video,
+            is_image, is_video, duration_seconds,
+        )
+        if asset_info:
+            assets.append(asset_info)
+            asset_by_type[asset_type] = asset_info
+            if asset_info["width"] is None or asset_info["height"] is None:
+                failures.append({"stage": f"dimensions:{asset_type}",
+                                  "reason": "asset generato correttamente ma ffprobe/Pillow non hanno determinato width/height"})
+        else:
+            failures.append({"stage": f"asset:{asset_type}", "reason": error or "generazione fallita"})
+
+    tags = build_fs_tags(rel_path) + build_exif_tags(exif_raw)
+
+    original_asset = asset_by_type.get("ORIGINAL")
+
+    manifest = {
+        "sha256": file_hash,
+        "sourceFile": str(rel_path).replace("\\", "/"),
+        "fileName": source_file.name,
+        "mediaType": "IMAGE" if is_image else ("VIDEO" if is_video else None),
+        "gpsLatitude": exif_raw.get("GPSLatitude"),
+        "gpsLongitude": exif_raw.get("GPSLongitude"),
+        "gpsAltitude": exif_raw.get("GPSAltitude"),
+        "width": original_asset["width"] if original_asset else None,
+        "height": original_asset["height"] if original_asset else None,
+        "fileSize": original_asset["sizeBytes"] if original_asset else None,
+        "durationMilliseconds": round(duration_seconds * 1000) if duration_seconds else None,
+        "contentType": original_asset["contentType"] if original_asset else None,
+        "takenAt": taken_at,
+        "mediaAssets": assets,
+        "tags": tags,
+        "pipelineVersion": PIPELINE_VERSION,
+        # Campi di servizio SOLO per lo script, il backend non li deve ricevere
+        # (data-ingestion.py li rimuove prima di inviare il payload):
+        "_takenAtSource": taken_at_source,
+        "_failures": failures,
+        "_readyForIngestion": taken_at is not None and original_asset is not None
+        and len([f for f in failures if f["stage"].startswith("asset:")]) == 0,
+    }
+    return manifest
+
+
+def log_event(log_file, event: dict) -> None:
+    print(f"  [{event.get('stage', 'info')}] {event.get('reason', event.get('message', ''))}")
+    log_file.write(json.dumps(event, ensure_ascii=False) + "\n")
+    log_file.flush()
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Genera asset e manifest per foto/video")
+    parser.add_argument("source_dir", type=Path)
+    parser.add_argument("output_dir", type=Path)
+    parser.add_argument("--file", type=Path, default=None,
+                         help="Elabora solo questo file (path assoluto o relativo a source_dir)")
+    args = parser.parse_args()
+
+    source_dir: Path = args.source_dir.resolve()
+    output_dir: Path = args.output_dir
+    output_dir.mkdir(parents=True, exist_ok=True)
+    metadata_dir = output_dir / "metadata"
+    metadata_dir.mkdir(parents=True, exist_ok=True)
+
+    uploaded_csv = output_dir / UPLOADED_CSV_NAME
+    log_path = output_dir / "preparation.log.jsonl"
+    log_file = open(log_path, "a", encoding="utf-8")
+
+    if args.file:
+        target = args.file.resolve()
+        try:
+            target.relative_to(source_dir)
+        except ValueError:
+            parser.error(f"--file {target} non è dentro source_dir {source_dir}")
+        all_files = [target]
+    else:
+        all_files = [f for f in source_dir.rglob("*") if f.is_file() and f.suffix.lower() in ALL_EXT]
+
+    total = len(all_files)
+    uploaded_versions = read_uploaded_versions(uploaded_csv)
+
+    processed = skipped = failed = 0
+
+    for idx, file in enumerate(all_files, 1):
+        file_hash = sha256_of(file)
+
+        recorded_version = uploaded_versions.get(file_hash)
+        if recorded_version is not None:
+            if recorded_version >= PIPELINE_VERSION:
+                log_event(log_file, {"stage": "skip", "hash": file_hash, "file": str(file),
+                                      "reason": f"già caricato con versione {recorded_version} >= {PIPELINE_VERSION}"})
+                skipped += 1
+                continue
+            else:
+                log_event(log_file, {"stage": "reprocess", "hash": file_hash, "file": str(file),
+                                      "reason": f"versione pipeline aggiornata ({recorded_version} -> {PIPELINE_VERSION}), rielaboro"})
+                remove_uploaded_entry(uploaded_csv, file_hash)
+
+        print(f"[{idx}/{total}] {file}")
+        try:
+            manifest = process_file(file, source_dir, output_dir)
+        except Exception as e:
+            log_event(log_file, {"stage": "unexpected", "file": str(file), "reason": str(e)})
+            failed += 1
+            continue
+
+        manifest_path = metadata_dir / f"{manifest['sha256']}.json"
+        manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
+
+        for f in manifest["_failures"]:
+            log_event(log_file, {**f, "hash": manifest["sha256"], "file": str(file)})
+        if manifest["_failures"]:
+            failed += 1
+        processed += 1
+
+    log_file.close()
+    print(f"\nCompletato. Processati: {processed}, saltati: {skipped}, con problemi: {failed}.")
+    if failed:
+        print(f"Dettagli in: {log_path}")
+
+
+if __name__ == "__main__":
+    main()
