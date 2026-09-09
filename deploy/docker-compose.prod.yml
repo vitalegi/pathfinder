@@ -1,6 +1,6 @@
 services:
   backend:
-    image: vitalegi/pathfinder-be:${BACKEND_IMAGE_TAG}
+    image: vitalegi/pathfinder-be:${PATHFINDER_BE_IMAGE_TAG}
     restart: unless-stopped
     depends_on:
       postgres:
@@ -28,7 +28,7 @@ services:
         max-file: "3"
 
   frontend:
-    image: vitalegi/pathfinder-fe:${FRONTEND_IMAGE_TAG}
+    image: vitalegi/pathfinder-fe:${PATHFINDER_FE_IMAGE_TAG}
     restart: unless-stopped
     depends_on:
       - backend
