@@ -2,7 +2,6 @@ FROM python:3.14-trixie
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     libimage-exiftool-perl \
-    exiftool \
     ffmpeg \
     imagemagick \
     && rm -rf /var/lib/apt/lists/*
