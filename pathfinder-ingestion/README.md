@@ -7,6 +7,13 @@
 ```shell script
 cd pathfinder-ingestion
 docker build -t vitalegi/pathfinder-ingestion .
+
+
+
+docker buildx create --name multiarch-builder --driver docker-container --use
+docker buildx inspect --bootstrap
+cd pathfinder-ingestion
+docker buildx build --platform linux/amd64,linux/arm64 -t vitalegi/pathfinder-ingestion:latest --push .
 ```
 
 ### Run

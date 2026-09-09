@@ -62,7 +62,7 @@ async function closePhoto() {
 </script>
 
 <template>
-  <div class="selection-counter" v-if="selected.size > 0">
+  <div class="selection-counter" v-if="selected.length > 0">
     {{ selected.length }} selezionate
   </div>
 

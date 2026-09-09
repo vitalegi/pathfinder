@@ -1,5 +1,11 @@
+# Ignora tutto di default
 *
-!target/*-runner
-!target/*-runner.jar
-!target/lib/*
-!target/quarkus-app/*
+
+# Whitelist dei file e cartelle necessari alla build Maven
+!pom.xml
+!src/
+!src/**
+!.mvn/
+!.mvn/**
+!mvnw
+!mvnw.cmd
