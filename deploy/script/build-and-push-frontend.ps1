@@ -1,0 +1,11 @@
+param(
+    [Parameter(Mandatory=$true)][string]$baseDir,
+    [Parameter(Mandatory=$true)][string]$version
+)
+
+$ErrorActionPreference = "Stop"
+
+docker buildx build --platform linux/amd64,linux/arm64 -t "vitalegi/pathfinder-fe:${version}" -t "vitalegi/pathfinder-fe:latest" --push "$baseDir/pathfinder-fe"
+
+Write-Host "Immagini pubblicate: pathfinder-fe:${version} (+ :latest)"
+Write-Host "Aggiorna FRONTEND_IMAGE_TAG in deploy/env/prod.env sul Raspberry, poi lancia update-raspberry.sh"

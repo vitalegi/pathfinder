@@ -1,0 +1,49 @@
+services:
+  postgres:
+    image: postgres:18.6
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME}
+      POSTGRES_USER: ${DB_USERNAME}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    ports:
+      # Esposta anche sull'host: serve per lanciare il backend NATIVO (mvn quarkus:dev)
+      # in ambiente "locale", e per collegarsi con un client DB da fuori Docker.
+      - "50100:5432"
+    volumes:
+      - pathfinder_pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # Presente SOLO quando richiesto esplicitamente col profile "localstack"
+  # (locale e dev lo attivano, prod no: lì si usa S3 reale).
+  s3:
+    image: localstack/localstack:stable
+    profiles: ["localstack"]
+    restart: unless-stopped
+    ports:
+      - "50101:4566"
+    environment:
+      SERVICES: s3
+      START_WEB: "0"
+      PERSISTENCE: "1"
+      LOCALSTACK_AUTH_TOKEN: ${LOCALSTACK_AUTH_TOKEN}
+    volumes:
+      - pathfinder_s3data:/var/lib/localstack
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  pathfinder_pgdata:
+  pathfinder_s3data:

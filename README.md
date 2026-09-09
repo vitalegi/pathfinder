@@ -32,8 +32,17 @@ docker compose --env-file env/prod.env -f docker-compose.yml -f docker-compose.p
 ```shell script
 $version="0.0.3"
 $baseDir = "C:/a/projects/pathfinder"
-& "$baseDir/deploy/script/bump-version.ps1" -version $version
-& "$baseDir/deploy/script/build-and-push-frontend.ps1" -version $version
-& "$baseDir/deploy/script/build-and-push-backend.ps1" -version $version
-& "$baseDir/deploy/script/build-and-push-ingestion.ps1" -version $version
+& "$baseDir/deploy/script/bump-version.ps1" -version $version -baseDir "$baseDir"
+& "$baseDir/deploy/script/build-and-push-frontend.ps1" -version $version -baseDir "$baseDir"
+& "$baseDir/deploy/script/build-and-push-backend.ps1" -version $version -baseDir "$baseDir"
+& "$baseDir/deploy/script/build-and-push-ingestion.ps1" -version $version -baseDir "$baseDir"
+```
+
+## Deploy
+
+```shell script
+#update deploy/env/prod.env on target device, set updated image versions, e.g.:
+#    BACKEND_IMAGE_TAG=0.0.3
+#    FRONTEND_IMAGE_TAG=0.0.3
+./deploy/scripts/update-raspberry.sh
 ```

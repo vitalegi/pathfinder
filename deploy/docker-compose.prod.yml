@@ -1,0 +1,41 @@
+services:
+  backend:
+    image: vitalegi/pathfinder-be:${BACKEND_IMAGE_TAG}
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/${DB_NAME}
+      DB_USERNAME: ${DB_USERNAME}
+      DB_PASSWORD: ${DB_PASSWORD}
+      CORS_ORIGINS: ${CORS_ORIGINS}
+      S3_REGION: ${S3_REGION}
+      S3_BUCKET: ${S3_BUCKET}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY}
+      INGEST_API_KEY: ${INGEST_API_KEY}
+    ports:
+      # IPOTESI: esposta sull'host così nginx (fuori da Docker, sul Raspberry)
+      # può fare reverse proxy verso qui. Se nginx gira anch'esso in un container
+      # sulla stessa rete Docker, questa porta può restare solo interna
+      # (togli il mapping, lascia solo la porta nell'expose implicito).
+      - "8080:8080"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  frontend:
+    image: vitalegi/pathfinder-fe:${FRONTEND_IMAGE_TAG}
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "8081:80"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
