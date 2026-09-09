@@ -67,6 +67,8 @@ it.vitalegi.pathfinder:pathfinder-be:quarkus:0.0.3
 |        +- com.fasterxml.jackson.core:jackson-core:jar:2.22.2:compile
 |        \- io.netty:netty-tcnative-classes:jar:2.0.81.Final:compile
 +- io.quarkiverse.mybatis:quarkus-mybatis-plus:jar:2.4.2:compile
+|  +- io.quarkiverse.mybatis:quarkus-mybatis:jar:2.4.2:compile
+|  |  \- org.mybatis:mybatis:jar:3.5.19:compile
 |  +- com.baomidou:mybatis-plus:jar:3.5.14:compile
 |  |  +- com.baomidou:mybatis-plus-core:jar:3.5.14:compile
 |  |  \- com.baomidou:mybatis-plus-annotation:jar:3.5.17:compile
@@ -138,8 +140,6 @@ it.vitalegi.pathfinder:pathfinder-be:quarkus:0.0.3
 |  |  +- io.smallrye:smallrye-health-api:jar:4.3.0:compile
 |  |  \- jakarta.json:jakarta.json-api:jar:2.1.3:compile
 |  \- io.smallrye:smallrye-health-provided-checks:jar:4.3.0:compile
-+- io.quarkiverse.mybatis:quarkus-mybatis:jar:2.4.2:compile
-|  \- org.mybatis:mybatis:jar:3.5.19:compile
 +- io.quarkus:quarkus-jdbc-postgresql:jar:3.39.2:compile
 |  \- org.postgresql:postgresql:jar:42.7.13:compile
 +- io.quarkus:quarkus-arc:jar:3.39.2:compile
@@ -147,40 +147,40 @@ it.vitalegi.pathfinder:pathfinder-be:quarkus:0.0.3
 |  |  \- io.smallrye.reactive:mutiny:jar:3.3.0:compile
 |  |     \- org.jctools:jctools-core:jar:4.0.5:compile
 |  \- org.eclipse.microprofile.context-propagation:microprofile-context-propagation-api:jar:1.3:compile
-+- org.projectlombok:lombok:jar:1.18.46:provided
-+- io.quarkiverse.amazonservices:quarkus-amazon-s3:jar:3.21.3:compile
-|  +- io.quarkiverse.amazonservices:quarkus-amazon-common:jar:3.21.3:compile
-|  |  +- software.amazon.awssdk:sdk-core:jar:2.49.1:compile
-|  |  |  \- software.amazon.awssdk:retries:jar:2.49.1:compile
-|  |  +- software.amazon.awssdk:aws-core:jar:2.49.1:compile
++- org.projectlombok:lombok:jar:1.18.48:provided
++- io.quarkiverse.amazonservices:quarkus-amazon-s3:jar:3.22.0:compile
+|  +- io.quarkiverse.amazonservices:quarkus-amazon-common:jar:3.22.0:compile
+|  |  +- software.amazon.awssdk:sdk-core:jar:2.51.4:compile
+|  |  |  \- software.amazon.awssdk:retries:jar:2.51.4:compile
+|  |  +- software.amazon.awssdk:aws-core:jar:2.51.4:compile
 |  |  |  +- software.amazon.eventstream:eventstream:jar:1.0.1:compile
-|  |  |  \- software.amazon.awssdk:utils-lite:jar:2.49.1:compile
-|  |  +- software.amazon.awssdk:regions:jar:2.49.1:compile
-|  |  +- software.amazon.awssdk:auth:jar:2.49.1:compile
-|  |  |  \- software.amazon.awssdk:http-auth-aws-eventstream:jar:2.49.1:compile
-|  |  +- software.amazon.awssdk:http-client-spi:jar:2.49.1:compile
-|  |  +- io.quarkiverse.amazonservices:quarkus-amazon-common-spi:jar:3.21.3:compile
+|  |  |  \- software.amazon.awssdk:utils-lite:jar:2.51.4:compile
+|  |  +- software.amazon.awssdk:regions:jar:2.51.4:compile
+|  |  +- software.amazon.awssdk:auth:jar:2.51.4:compile
+|  |  |  \- software.amazon.awssdk:http-auth-aws-eventstream:jar:2.51.4:compile
+|  |  +- software.amazon.awssdk:http-client-spi:jar:2.51.4:compile
+|  |  +- io.quarkiverse.amazonservices:quarkus-amazon-common-spi:jar:3.22.0:compile
 |  |  \- io.quarkus:quarkus-devservices:jar:3.39.2:compile
-|  +- software.amazon.awssdk:s3:jar:2.49.1:compile
-|  |  +- software.amazon.awssdk:aws-xml-protocol:jar:2.49.1:compile
-|  |  |  \- software.amazon.awssdk:aws-query-protocol:jar:2.49.1:compile
-|  |  +- software.amazon.awssdk:protocol-core:jar:2.49.1:compile
-|  |  +- software.amazon.awssdk:arns:jar:2.49.1:compile
-|  |  +- software.amazon.awssdk:profiles:jar:2.49.1:compile
-|  |  +- software.amazon.awssdk:crt-core:jar:2.49.1:compile
-|  |  +- software.amazon.awssdk:http-auth:jar:2.49.1:compile
-|  |  +- software.amazon.awssdk:identity-spi:jar:2.49.1:compile
-|  |  +- software.amazon.awssdk:http-auth-spi:jar:2.49.1:compile
-|  |  +- software.amazon.awssdk:http-auth-aws:jar:2.49.1:compile
-|  |  +- software.amazon.awssdk:checksums:jar:2.49.1:compile
-|  |  +- software.amazon.awssdk:checksums-spi:jar:2.49.1:compile
-|  |  +- software.amazon.awssdk:retries-spi:jar:2.49.1:compile
-|  |  +- software.amazon.awssdk:annotations:jar:2.49.1:compile
-|  |  +- software.amazon.awssdk:utils:jar:2.49.1:compile
-|  |  +- software.amazon.awssdk:metrics-spi:jar:2.49.1:compile
-|  |  +- software.amazon.awssdk:json-utils:jar:2.49.1:compile
-|  |  |  \- software.amazon.awssdk:third-party-jackson-core:jar:2.49.1:compile
-|  |  \- software.amazon.awssdk:endpoints-spi:jar:2.49.1:compile
+|  +- software.amazon.awssdk:s3:jar:2.51.4:compile
+|  |  +- software.amazon.awssdk:aws-xml-protocol:jar:2.51.4:compile
+|  |  |  \- software.amazon.awssdk:aws-query-protocol:jar:2.51.4:compile
+|  |  +- software.amazon.awssdk:protocol-core:jar:2.51.4:compile
+|  |  +- software.amazon.awssdk:arns:jar:2.51.4:compile
+|  |  +- software.amazon.awssdk:profiles:jar:2.51.4:compile
+|  |  +- software.amazon.awssdk:crt-core:jar:2.51.4:compile
+|  |  +- software.amazon.awssdk:http-auth:jar:2.51.4:compile
+|  |  +- software.amazon.awssdk:identity-spi:jar:2.51.4:compile
+|  |  +- software.amazon.awssdk:http-auth-spi:jar:2.51.4:compile
+|  |  +- software.amazon.awssdk:http-auth-aws:jar:2.51.4:compile
+|  |  +- software.amazon.awssdk:checksums:jar:2.51.4:compile
+|  |  +- software.amazon.awssdk:checksums-spi:jar:2.51.4:compile
+|  |  +- software.amazon.awssdk:retries-spi:jar:2.51.4:compile
+|  |  +- software.amazon.awssdk:annotations:jar:2.51.4:compile
+|  |  +- software.amazon.awssdk:utils:jar:2.51.4:compile
+|  |  +- software.amazon.awssdk:metrics-spi:jar:2.51.4:compile
+|  |  +- software.amazon.awssdk:json-utils:jar:2.51.4:compile
+|  |  |  \- software.amazon.awssdk:third-party-jackson-core:jar:2.51.4:compile
+|  |  \- software.amazon.awssdk:endpoints-spi:jar:2.51.4:compile
 |  \- org.jboss.logging:commons-logging-jboss-logging:jar:2.0.0.Final:compile
 +- io.quarkus:quarkus-junit:jar:3.39.2:test
 |  +- io.quarkus:quarkus-bootstrap-core:jar:3.39.2:test

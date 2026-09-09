@@ -13,8 +13,9 @@ $frontendDir = "$baseDir/pathfinder-fe"
 Set-Location $backendDir
 mvn versions:set "-DnewVersion=${version}" "-DgenerateBackupPoms=false"
 mvn dependency:tree "-DoutputFile=dependencies-tree.txt"
+mvn dependency:tree "-DoutputFile=dependencies-tree-verbose.txt" -Dverbose
 mvn dependency:list "-DoutputFile=dependencies-list.txt" "-Dsort" "-Dstyle.color=never"
-git add pom.xml dependencies-tree.txt dependencies-list.txt
+git add pom.xml dependencies-tree.txt dependencies-list.txt dependencies-tree-verbose.txt
 
 # update frontend
 Set-Location $frontendDir

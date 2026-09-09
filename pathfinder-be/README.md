@@ -57,7 +57,6 @@ The application, packaged as an _über-jar_, is now runnable using `java -jar ta
 ## Creating an image
 
 ```shell script
-./mvnw clean package
 docker build -f src/main/docker/Dockerfile.jvm -t vitalegi/pathfinder-be .
 ```
 
@@ -65,4 +64,16 @@ Run the image with:
 
 ```shell script
 docker run -i --rm -p 8080:8080 vitalegi/pathfinder-be
+```
+
+## Check for updates
+
+```shell script
+mvn versions:display-dependency-updates
+```
+
+## Check for updates
+
+```shell script
+mvn versions:use-latest-releases "-DgenerateBackupPoms=false"
 ```

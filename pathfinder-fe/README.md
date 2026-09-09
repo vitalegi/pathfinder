@@ -52,3 +52,9 @@ pnpm test:unit
 ```sh
 pnpm lint
 ```
+
+### Update libraries (interactive)
+
+```sh
+pnpm update --interactive --latest
+```
