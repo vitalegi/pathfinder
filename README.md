@@ -10,7 +10,7 @@
 
 ```shell script
 cd deploy
-docker compose --env-file env/local.env --profile localstack up -d
+docker compose --env-file env/local.env --profile localstack --profile postgres up -d
 ```
 
 ### Ambiente dev
@@ -20,7 +20,7 @@ docker compose --env-file env/local.env --profile localstack up -d
 
 ```shell script
 cd deploy
-docker compose --env-file env/dev.env --profile localstack up -d --build
+docker compose --env-file env/dev.env --profile localstack --profile postgres up -d --build
 ```
 
 ### Ambiente prod

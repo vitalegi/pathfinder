@@ -1,12 +1,17 @@
+networks:
+  backend-net:
+    external: true
+
 services:
   backend:
     image: vitalegi/pathfinder-be:${PATHFINDER_BE_IMAGE_TAG}
+    container_name: pathfinder-be
     restart: unless-stopped
-    depends_on:
-      postgres:
-        condition: service_healthy
+    networks:
+      - default
+      - backend-net
     environment:
-      DB_URL: jdbc:postgresql://postgres:5432/${DB_NAME}
+      DB_URL: ${DB_URL}
       DB_USERNAME: ${DB_USERNAME}
       DB_PASSWORD: ${DB_PASSWORD}
       CORS_ORIGINS: ${CORS_ORIGINS}
@@ -16,10 +21,6 @@ services:
       AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY}
       INGEST_API_KEY: ${INGEST_API_KEY}
     ports:
-      # IPOTESI: esposta sull'host così nginx (fuori da Docker, sul Raspberry)
-      # può fare reverse proxy verso qui. Se nginx gira anch'esso in un container
-      # sulla stessa rete Docker, questa porta può restare solo interna
-      # (togli il mapping, lascia solo la porta nell'expose implicito).
       - "8080:8080"
     logging:
       driver: json-file
@@ -29,6 +30,7 @@ services:
 
   frontend:
     image: vitalegi/pathfinder-fe:${PATHFINDER_FE_IMAGE_TAG}
+    container_name: pathfinder-fe
     restart: unless-stopped
     depends_on:
       - backend

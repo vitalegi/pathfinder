@@ -4,9 +4,7 @@ services:
       context: ../pathfinder-be
       dockerfile: src/main/docker/Dockerfile.jvm
     restart: unless-stopped
-    depends_on:
-      postgres:
-        condition: service_healthy
+    container_name: pathfinder-be
     environment:
       DB_URL: jdbc:postgresql://postgres:5432/${DB_NAME}
       DB_USERNAME: ${DB_USERNAME}
@@ -30,6 +28,7 @@ services:
     build:
       context: ../pathfinder-fe
     restart: unless-stopped
+    container_name: pathfinder-fe
     depends_on:
       - backend
     ports:
