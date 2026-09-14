@@ -19,14 +19,17 @@ COPY . .
 RUN pnpm run build
 
 # --- STAGE 2: Serve con Nginx ---
-FROM nginx:alpine AS runner
+FROM nginxinc/nginx-unprivileged:1.31-alpine AS runner
 
-# Copia la configurazione personalizzata di Nginx per il routing Vue
-COPY nginx.conf /etc/nginx/conf.d/default.conf
+# Copia la config con ownership corretta per l'utente non-root
+COPY --chown=nginx:nginx nginx.conf /etc/nginx/conf.d/default.conf
 
-# Copia gli asset statici compilati dallo stage builder
-COPY --from=builder /app/dist /usr/share/nginx/html
+# Copia gli asset statici con ownership corretta
+COPY --chown=nginx:nginx --from=builder /app/dist /usr/share/nginx/html
 
-EXPOSE 80
+# L'immagine gira già come utente "nginx" di default, ma è buona norma esplicitarlo
+USER nginx
+
+EXPOSE 8080
 
 CMD ["nginx", "-g", "daemon off;"]
