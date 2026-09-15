@@ -9,3 +9,8 @@
 !.mvn/**
 !mvnw
 !mvnw.cmd
+
+# Whitelist dell'output Maven necessario per l'immagine runtime
+!target/
+!target/quarkus-app/
+!target/quarkus-app/**

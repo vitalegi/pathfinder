@@ -1,15 +1,3 @@
-# --- STAGE 1: Build dell'applicazione Quarkus ---
-FROM maven:3.9-eclipse-temurin-21-alpine AS builder
-
-WORKDIR /workspace
-
-COPY pom.xml .
-COPY src ./src
-
-RUN --mount=type=cache,target=/root/.m2 \
-    mvn package -DskipTests
-
-# --- STAGE 2: Immagine Runtime minimale ---
 FROM eclipse-temurin:21-jre-alpine
 
 RUN apk add --no-cache curl
@@ -18,11 +6,10 @@ WORKDIR /deployments
 
 RUN addgroup -S app && adduser -S app -G app && chown -R app:app /deployments
 
-# Copia gli artefatti dallo stage di build
-COPY --chown=app:app --from=builder /workspace/target/quarkus-app/lib/ /deployments/lib/
-COPY --chown=app:app --from=builder /workspace/target/quarkus-app/*.jar /deployments/
-COPY --chown=app:app --from=builder /workspace/target/quarkus-app/app/ /deployments/app/
-COPY --chown=app:app --from=builder /workspace/target/quarkus-app/quarkus/ /deployments/quarkus/
+COPY --chown=app:app target/quarkus-app/lib/ /deployments/lib/
+COPY --chown=app:app target/quarkus-app/*.jar /deployments/
+COPY --chown=app:app target/quarkus-app/app/ /deployments/app/
+COPY --chown=app:app target/quarkus-app/quarkus/ /deployments/quarkus/
 
 EXPOSE 8080
 USER app
