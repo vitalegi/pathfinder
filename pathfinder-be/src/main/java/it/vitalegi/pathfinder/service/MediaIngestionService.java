@@ -1,25 +1,23 @@
 package it.vitalegi.pathfinder.service;
 
-import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import it.vitalegi.pathfinder.constant.MediaTagValueType;
+import it.vitalegi.pathfinder.dto.AddMediaAssetDto;
+import it.vitalegi.pathfinder.dto.AddMediaDto;
+import it.vitalegi.pathfinder.dto.AddMediaTagValueDto;
+import it.vitalegi.pathfinder.dto.AddTagDto;
 import it.vitalegi.pathfinder.dto.MediaAssetIngestionDto;
 import it.vitalegi.pathfinder.dto.MediaIngestionDto;
 import it.vitalegi.pathfinder.dto.MediaTagIngestionDto;
-import it.vitalegi.pathfinder.entity.MediaAssetEntity;
-import it.vitalegi.pathfinder.entity.MediaEntity;
-import it.vitalegi.pathfinder.entity.MediaTagValueEntity;
-import it.vitalegi.pathfinder.entity.TagEntity;
-import it.vitalegi.pathfinder.mapper.MediaAssetMapper;
-import it.vitalegi.pathfinder.mapper.MediaMapper;
-import it.vitalegi.pathfinder.mapper.MediaTagValueMapper;
-import it.vitalegi.pathfinder.mapper.TagMapper;
+import it.vitalegi.pathfinder.generated.jooq.tables.pojos.Media;
+import it.vitalegi.pathfinder.repository.MediaAssetRepository;
+import it.vitalegi.pathfinder.repository.MediaRepository;
+import it.vitalegi.pathfinder.repository.MediaTagValueRepository;
+import it.vitalegi.pathfinder.repository.TagRepository;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 import org.jboss.logging.Logger;
 
-import java.time.Instant;
-import java.util.Optional;
 import java.util.UUID;
 
 
@@ -29,110 +27,91 @@ public class MediaIngestionService {
     @Inject
     Logger log;
     @Inject
-    MediaMapper mediaMapper;
+    MediaRepository mediaRepository;
     @Inject
-    MediaAssetMapper mediaAssetMapper;
+    MediaAssetRepository mediaAssetRepository;
     @Inject
-    TagMapper tagMapper;
+    TagRepository tagRepository;
     @Inject
-    MediaTagValueMapper mediaTagValueMapper;
+    MediaTagValueRepository mediaTagValueRepository;
 
     @Transactional
     public void ingest(MediaIngestionDto dto) {
-        if (dto.mediaAssets() == null || dto.mediaAssets().isEmpty()) {
-            throw new IllegalArgumentException("Missing media assets");
-        }
-        var existing = mediaMapper.selectOne(Wrappers.lambdaQuery(MediaEntity.class).eq(MediaEntity::getSha256, dto.sha256()));
-        var entity = existing != null ? existing : new MediaEntity();
-        if (existing != null) {
-            mediaAssetMapper.delete(Wrappers.lambdaQuery(MediaAssetEntity.class).eq(MediaAssetEntity::getMediaId, existing.getMediaId()));
-            var tags = mediaTagValueMapper.delete(Wrappers.lambdaQuery(MediaTagValueEntity.class).eq(MediaTagValueEntity::getMediaId, existing.getMediaId()));
-            log.infof("Deleted %s tags for %s", tags, existing.getMediaId());
+        var existing = mediaRepository.findBySha256(dto.sha256());
+        final UUID mediaId = existing.map(Media::mediaId).orElseGet(UUID::randomUUID);
 
-            mapDtoToEntity(entity, dto);
-
+        if (existing.isPresent()) {
+            mediaAssetRepository.deleteByMediaId(mediaId);
+            mediaTagValueRepository.deleteByMediaId(mediaId);
+            mediaRepository.update(mediaId, toAddMediaDto(mediaId, dto));
             log.infof("Update media for %s", dto.fileName());
-            mediaMapper.updateById(entity);
         } else {
-            entity.setMediaId(UUID.randomUUID());
-            entity.setCreateDate(Instant.now());
-
-            mapDtoToEntity(entity, dto);
-
+            mediaRepository.insert(toAddMediaDto(mediaId, dto));
             log.infof("Insert media for %s", dto.fileName());
-            mediaMapper.insert(entity);
         }
 
         dto.tags().forEach(tagDto -> {
-            UUID tagId = Optional.ofNullable(findTagId(tagDto)).orElseGet(() -> insertTag(tagDto));
-            insertTagValue(entity.getMediaId(), tagId, tagDto);
+            var tagId = tagRepository.findId(tagDto.source(), tagDto.namespace(), tagDto.name())
+                    .orElseGet(() -> insertTag(tagDto));
+            mediaTagValueRepository.insert(toAddMediaTagValueDto(mediaId, tagId, tagDto));
         });
-        dto.mediaAssets().forEach(assetDto -> insertMediaAsset(entity.getMediaId(), assetDto));
+        dto.mediaAssets().forEach(assetDto -> {
+            mediaAssetRepository.insert(toAddMediaAssetDto(mediaId, assetDto));
+            log.infof("Insert media asset on %s (%s): %s", mediaId, assetDto.assetKind(), assetDto.storagePath());
+        });
     }
 
-    private void mapDtoToEntity(MediaEntity entity, MediaIngestionDto dto) {
-        entity.setFilename(dto.fileName());
-        entity.setKind(dto.mediaType());
-        entity.setGpsLatitude(dto.gpsLatitude());
-        entity.setGpsLongitude(dto.gpsLongitude());
-        entity.setGpsAltitude(dto.gpsAltitude());
-        entity.setWidth(dto.width());
-        entity.setHeight(dto.height());
-        entity.setSizeBytes(dto.fileSize());
-        entity.setDurationMilliseconds(dto.durationMilliseconds());
-        entity.setContentType(dto.contentType());
-        entity.setTakenAt(dto.takenAt());
-        entity.setLastUpdated(Instant.now());
-        entity.setSha256(dto.sha256());
-        entity.setPipelineVersion(dto.pipelineVersion());
+    private AddMediaDto toAddMediaDto(UUID mediaId, MediaIngestionDto dto) {
+        return new AddMediaDto( //
+                mediaId, //
+                dto.fileName(), //
+                dto.mediaType(), //
+                dto.gpsLatitude(), //
+                dto.gpsLongitude(), //
+                dto.gpsAltitude(), //
+                dto.takenAt(), //
+                dto.width(), //
+                dto.height(), //
+                dto.fileSize(), //
+                dto.durationMilliseconds(), //
+                dto.contentType(), //
+                dto.sha256(), //
+                dto.pipelineVersion() //
+        );
     }
 
-    private MediaAssetEntity insertMediaAsset(UUID mediaId, MediaAssetIngestionDto dto) {
-        var entity = new MediaAssetEntity();
-        entity.setMediaAssetId(UUID.randomUUID());
-        entity.setMediaAssetType(dto.mediaAssetType());
-        entity.setAssetKind(dto.assetKind());
-        entity.setMediaId(mediaId);
-        entity.setWidth(dto.width());
-        entity.setHeight(dto.height());
-        entity.setSizeBytes(dto.sizeBytes());
-        entity.setContentType(dto.contentType());
-        entity.setStoragePath(dto.storagePath());
-        mediaAssetMapper.insert(entity);
-        log.infof("Insert media asset on %s (%s): %s", mediaId, entity.getAssetKind(), entity.getStoragePath());
-        return entity;
+    private UUID insertTag(MediaTagIngestionDto tagDto) {
+        var tagId = UUID.randomUUID();
+        tagRepository.insert(new AddTagDto( //
+                tagId, //
+                tagDto.source(), //
+                tagDto.namespace(), //
+                tagDto.name() //
+        ));
+        return tagId;
     }
 
-    private UUID findTagId(MediaTagIngestionDto dto) {
-        var tags = tagMapper //
-                .selectList(Wrappers.lambdaQuery(TagEntity.class) //
-                        .eq(TagEntity::getSource, dto.source()) //
-                        .eq(TagEntity::getNamespace, dto.namespace()) //
-                        .eq(TagEntity::getName, dto.name()) //
-                );
-        if (tags.isEmpty()) {
-            return null;
-        }
-        return tags.getFirst().getTagId();
+    private AddMediaTagValueDto toAddMediaTagValueDto(UUID mediaId, UUID tagId, MediaTagIngestionDto tagDto) {
+        return new AddMediaTagValueDto( //
+                UUID.randomUUID(), //
+                mediaId, //
+                tagId, //
+                MediaTagValueType.AUTOMATIC, //
+                tagDto.value() //
+        );
     }
 
-    private UUID insertTag(MediaTagIngestionDto dto) {
-        var tag = new TagEntity();
-        tag.setTagId(UUID.randomUUID());
-        tag.setSource(dto.source());
-        tag.setNamespace(dto.namespace());
-        tag.setName(dto.name());
-        tagMapper.insert(tag);
-        return tag.getTagId();
-    }
-
-    private void insertTagValue(UUID mediaId, UUID tagId, MediaTagIngestionDto dto) {
-        var entity = new MediaTagValueEntity();
-        entity.setMediaTagId(UUID.randomUUID());
-        entity.setMediaId(mediaId);
-        entity.setTagId(tagId);
-        entity.setEntrySource(MediaTagValueType.AUTOMATIC);
-        entity.setValue(dto.value());
-        mediaTagValueMapper.insert(entity);
+    private AddMediaAssetDto toAddMediaAssetDto(UUID mediaId, MediaAssetIngestionDto assetDto) {
+        return new AddMediaAssetDto( //
+                UUID.randomUUID(), //
+                mediaId, //
+                assetDto.mediaAssetType(), //
+                assetDto.assetKind(), //
+                assetDto.width(), //
+                assetDto.height(), //
+                assetDto.sizeBytes(), //
+                assetDto.contentType(), //
+                assetDto.storagePath() //
+        );
     }
 }

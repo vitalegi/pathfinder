@@ -18,6 +18,7 @@
         <skipITs>true</skipITs>
         <surefire-plugin.version>3.5.6</surefire-plugin.version>
         <lombok.version>1.18.48</lombok.version>
+        <jooq.version>3.21.8</jooq.version>
     </properties>
 
     <dependencyManagement>
@@ -28,16 +29,6 @@
                 <version>${quarkus.platform.version}</version>
                 <type>pom</type>
                 <scope>import</scope>
-            </dependency>
-            <dependency>
-                <groupId>io.quarkiverse.mybatis</groupId>
-                <artifactId>quarkus-mybatis-plus</artifactId>
-                <version>2.4.2</version>
-            </dependency>
-            <dependency>
-                <groupId>com.baomidou</groupId>
-                <artifactId>mybatis-plus-annotation</artifactId>
-                <version>3.5.17</version>
             </dependency>
             <dependency>
                 <groupId>org.projectlombok</groupId>
@@ -56,10 +47,6 @@
         <dependency>
             <groupId>io.quarkus</groupId>
             <artifactId>quarkus-rest</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>io.quarkiverse.mybatis</groupId>
-            <artifactId>quarkus-mybatis-plus</artifactId>
         </dependency>
         <dependency>
             <groupId>io.quarkus</groupId>
@@ -94,6 +81,12 @@
             <groupId>io.quarkiverse.amazonservices</groupId>
             <artifactId>quarkus-amazon-s3</artifactId>
         </dependency>
+        <dependency>
+            <groupId>org.jooq</groupId>
+            <artifactId>jooq</artifactId>
+            <scope>compile</scope>
+            <version>${jooq.version}</version>
+        </dependency>
 
         <dependency>
             <groupId>io.quarkus</groupId>
@@ -119,6 +112,15 @@
                 <artifactId>quarkus-maven-plugin</artifactId>
                 <version>${quarkus.platform.version}</version>
                 <extensions>true</extensions>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>build</goal>
+                            <goal>generate-code</goal>
+                            <goal>generate-code-tests</goal>
+                        </goals>
+                    </execution>
+                </executions>
             </plugin>
             <plugin>
                 <artifactId>maven-compiler-plugin</artifactId>
@@ -134,6 +136,147 @@
                     </annotationProcessorPaths>
                 </configuration>
             </plugin>
+
+
+            <plugin>
+                <groupId>org.testcontainers</groupId>
+                <artifactId>testcontainers-jooq-codegen-maven-plugin</artifactId>
+                <version>0.0.4</version>
+                <dependencies>
+                    <dependency>
+                        <groupId>org.postgresql</groupId>
+                        <artifactId>postgresql</artifactId>
+                        <version>42.7.13</version>
+                    </dependency>
+                    <dependency>
+                        <groupId>org.jooq</groupId>
+                        <artifactId>jooq-codegen</artifactId>
+                        <version>${jooq.version}</version>
+                    </dependency>
+                    <dependency>
+                        <groupId>org.jooq</groupId>
+                        <artifactId>jooq-meta</artifactId>
+                        <version>${jooq.version}</version>
+                    </dependency>
+                </dependencies>
+                <executions>
+                    <execution>
+                        <id>generate-jooq</id>
+                        <phase>generate-sources</phase>
+                        <goals>
+                            <goal>generate</goal>
+                        </goals>
+                        <configuration>
+                            <database>
+                                <type>POSTGRES</type>
+                                <containerImage>
+                                    postgres:18.6
+                                </containerImage>
+                                <databaseName>pathfinder</databaseName>
+                                <username>pathfinder</username>
+                                <password>pathfinder</password>
+                            </database>
+                            <flyway>
+                                <locations>
+                                    <location>
+                                        filesystem:src/main/resources/db/migration
+                                    </location>
+                                </locations>
+                            </flyway>
+                            <jooq>
+                                <generator>
+                                    <name>org.jooq.codegen.JavaGenerator</name>
+                                    <database>
+                                        <name>
+                                            org.jooq.meta.postgres.PostgresDatabase
+                                        </name>
+                                        <excludes>flyway_schema_history</excludes>
+                                        <inputSchema>
+                                            public
+                                        </inputSchema>
+                                        <includes>.*</includes>
+                                        <forcedTypes>
+                                            <forcedType>
+                                                <userType>java.time.Instant</userType>
+                                                <converter>it.vitalegi.pathfinder.jooq.InstantConverter</converter>
+                                                <includeTypes>TIMESTAMPTZ</includeTypes>
+                                            </forcedType>
+                                            <forcedType>
+                                                <userType>it.vitalegi.pathfinder.constant.Kind</userType>
+                                                <enumConverter>true</enumConverter>
+                                                <includeExpression>media\.kind</includeExpression>
+                                                <includeTypes>.*</includeTypes>
+                                            </forcedType>
+                                            <forcedType>
+                                                <userType>it.vitalegi.pathfinder.constant.MediaAssetType</userType>
+                                                <enumConverter>true</enumConverter>
+                                                <includeExpression>media_asset\.media_asset_type</includeExpression>
+                                                <includeTypes>.*</includeTypes>
+                                            </forcedType>
+                                            <forcedType>
+                                                <userType>it.vitalegi.pathfinder.constant.Kind</userType>
+                                                <enumConverter>true</enumConverter>
+                                                <includeExpression>media_asset\.asset_kind</includeExpression>
+                                                <includeTypes>.*</includeTypes>
+                                            </forcedType>
+                                            <forcedType>
+                                                <userType>it.vitalegi.pathfinder.constant.MediaTagValueType</userType>
+                                                <enumConverter>true</enumConverter>
+                                                <includeExpression>media_tag_value\.entry_source</includeExpression>
+                                                <includeTypes>.*</includeTypes>
+                                            </forcedType>
+                                            <forcedType>
+                                                <userType>it.vitalegi.pathfinder.constant.TagSourceType</userType>
+                                                <enumConverter>true</enumConverter>
+                                                <includeExpression>tag\.source</includeExpression>
+                                                <includeTypes>.*</includeTypes>
+                                            </forcedType>
+                                        </forcedTypes>
+                                    </database>
+                                    <generate>
+                                        <records>true</records>
+                                        <pojos>true</pojos>
+                                        <immutablePojos>true</immutablePojos>
+                                        <pojosAsJavaRecordClasses>true</pojosAsJavaRecordClasses>
+                                        <javaTimeTypes>true</javaTimeTypes>
+                                        <deprecated>false</deprecated>
+                                    </generate>
+                                    <target>
+                                        <packageName>
+                                            it.vitalegi.pathfinder.generated.jooq
+                                        </packageName>
+                                        <directory>
+                                            target/generated-sources/jooq
+                                        </directory>
+                                    </target>
+                                </generator>
+                            </jooq>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>build-helper-maven-plugin</artifactId>
+                <version>3.6.1</version>
+                <executions>
+                    <execution>
+                        <id>add-jooq-sources</id>
+                        <phase>generate-sources</phase>
+                        <goals>
+                            <goal>add-source</goal>
+                        </goals>
+                        <configuration>
+                            <sources>
+                                <source>
+                                    target/generated-sources/jooq
+                                </source>
+                            </sources>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+
             <plugin>
                 <artifactId>maven-surefire-plugin</artifactId>
                 <version>${surefire-plugin.version}</version>

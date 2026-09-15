@@ -1,20 +1,21 @@
 package it.vitalegi.pathfinder.service;
 
 import io.quarkus.test.junit.QuarkusTest;
+import it.vitalegi.pathfinder.constant.Kind;
 import it.vitalegi.pathfinder.constant.MediaAssetType;
 import it.vitalegi.pathfinder.constant.MediaTagValueType;
-import it.vitalegi.pathfinder.constant.Kind;
 import it.vitalegi.pathfinder.constant.SortDirection;
 import it.vitalegi.pathfinder.constant.TagSourceType;
+import it.vitalegi.pathfinder.dto.AddMediaAssetDto;
+import it.vitalegi.pathfinder.dto.AddMediaDto;
+import it.vitalegi.pathfinder.dto.AddMediaTagValueDto;
+import it.vitalegi.pathfinder.dto.AddTagDto;
 import it.vitalegi.pathfinder.dto.MediaSearchRequestDto;
 import it.vitalegi.pathfinder.dto.MediaSummaryDto;
-import it.vitalegi.pathfinder.entity.MediaAssetEntity;
-import it.vitalegi.pathfinder.entity.MediaEntity;
-import it.vitalegi.pathfinder.entity.MediaTagValueEntity;
-import it.vitalegi.pathfinder.entity.TagEntity;
-import it.vitalegi.pathfinder.mapper.MediaAssetMapper;
-import it.vitalegi.pathfinder.mapper.MediaTagValueMapper;
-import it.vitalegi.pathfinder.mapper.TagMapper;
+import it.vitalegi.pathfinder.repository.MediaAssetRepository;
+import it.vitalegi.pathfinder.repository.MediaRepository;
+import it.vitalegi.pathfinder.repository.MediaTagValueRepository;
+import it.vitalegi.pathfinder.repository.TagRepository;
 import it.vitalegi.pathfinder.util.CursorCodec;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.BadRequestException;
@@ -37,15 +38,14 @@ class MediaServiceTest {
 
     @Inject
     MediaService mediaService;
-
     @Inject
-    MediaAssetMapper mediaAssetMapper;
-
+    MediaRepository mediaRepository;
     @Inject
-    TagMapper tagMapper;
-
+    MediaAssetRepository mediaAssetRepository;
     @Inject
-    MediaTagValueMapper mediaTagValueMapper;
+    TagRepository tagRepository;
+    @Inject
+    MediaTagValueRepository mediaTagValueRepository;
 
     private final List<UUID> insertedMediaIds = new ArrayList<>();
     private final List<UUID> insertedTagIds = new ArrayList<>();
@@ -54,7 +54,7 @@ class MediaServiceTest {
     void cleanup() {
         insertedMediaIds.forEach(id -> mediaService.deleteMediaById(id));
         insertedMediaIds.clear();
-        insertedTagIds.forEach(id -> tagMapper.deleteById(id));
+        insertedTagIds.forEach(id -> tagRepository.deleteById(id));
         insertedTagIds.clear();
     }
 
@@ -62,18 +62,19 @@ class MediaServiceTest {
     void search_mediaAsset_presignedUrlAreGenerated() {
         var media = insertMedia(Kind.IMAGE, "a.jpg", Instant.parse("2024-01-01T00:00:00Z"));
 
-        var asset = new MediaAssetEntity();
-        asset.setMediaAssetId(UUID.randomUUID());
-        asset.setMediaId(media);
-        asset.setMediaAssetType(MediaAssetType.THUMB_SMALL);
-        asset.setAssetKind(Kind.IMAGE);
-        asset.setSizeBytes(500L);
-        asset.setContentType("image/jpeg");
-        asset.setStoragePath("sample1.png");
-        asset.setWidth(100);
-        asset.setHeight(200);
+        var asset = AddMediaAssetDto.builder() //
+                .mediaAssetId(UUID.randomUUID()) //
+                .mediaId(media) //
+                .mediaAssetType(MediaAssetType.THUMB_SMALL) //
+                .assetKind(Kind.IMAGE) //
+                .width(100) //
+                .height(200) //
+                .sizeBytes(500L) //
+                .contentType("image/jpeg") //
+                .storagePath("sample1.png") //
+                .build();
 
-        mediaAssetMapper.insert(asset);
+        mediaAssetRepository.insert(asset);
 
         var request = new MediaSearchRequestDto(null, null, null, null, null, null, null, null, null, null, null, null, null, null, 2);
 
@@ -230,10 +231,7 @@ class MediaServiceTest {
         insertMediaTagValue(mediaMatchingOnlyPerson, personTagId, MediaTagValueType.USER_INPUT, "Marco");
         insertMediaTagValue(mediaMatchingOnlyLocation, locationTagId, MediaTagValueType.USER_INPUT, "Roma");
 
-        var tagFilters = List.of(
-                new MediaSearchRequestDto.TagFilterDto(personTagId, List.of("Marco")),
-                new MediaSearchRequestDto.TagFilterDto(locationTagId, List.of("Roma"))
-        );
+        var tagFilters = List.of(new MediaSearchRequestDto.TagFilterDto(personTagId, List.of("Marco")), new MediaSearchRequestDto.TagFilterDto(locationTagId, List.of("Roma")));
         var request = new MediaSearchRequestDto(tagFilters, null, null, null, null, null, null, null, null, null, null, null, SortDirection.DESC, null, null);
 
         var result = mediaService.search(request);
@@ -251,52 +249,27 @@ class MediaServiceTest {
         assertThrows(BadRequestException.class, () -> mediaService.search(request));
     }
 
-    private UUID insertMedia(Kind type, String filename, Instant takenAt) {
-        var media = new MediaEntity();
-        media.setMediaId(UUID.randomUUID());
-        media.setFilename(filename);
-        media.setKind(type);
-        media.setSizeBytes(1_000L);
-        media.setContentType(type.equals(Kind.IMAGE) ? "image/jpeg" : "video/mp4");
-        media.setTakenAt(takenAt);
-        media.setCreateDate(Instant.now());
-        media.setLastUpdated(Instant.now());
-        media.setSha256(UUID.randomUUID().toString());
-        mediaService.save(media);
-        insertedMediaIds.add(media.getMediaId());
-        return media.getMediaId();
+    private UUID insertMedia(Kind kind, String filename, Instant takenAt) {
+        var media = new AddMediaDto(UUID.randomUUID(), filename, kind, 10.0, 15.0, 20.0, takenAt, 30, 40, 1_000L, 50, kind.equals(Kind.IMAGE) ? "image/jpeg" : "video/mp4", UUID.randomUUID().toString(), 1);
+        mediaRepository.insert(media);
+        insertedMediaIds.add(media.mediaId());
+        return media.mediaId();
     }
 
-    private void insertAsset(UUID mediaId, MediaAssetType mediaAssetType, Kind type, String storagePath) {
-        var asset = new MediaAssetEntity();
-        asset.setMediaAssetId(UUID.randomUUID());
-        asset.setMediaId(mediaId);
-        asset.setMediaAssetType(mediaAssetType);
-        asset.setAssetKind(type);
-        asset.setSizeBytes(500L);
-        asset.setContentType("image/jpeg");
-        asset.setStoragePath(storagePath);
-        mediaAssetMapper.insert(asset);
+    private void insertAsset(UUID mediaId, MediaAssetType mediaAssetType, Kind assetKind, String storagePath) {
+        var asset = new AddMediaAssetDto(UUID.randomUUID(), mediaId, mediaAssetType, assetKind, 10, 20, 500L, "image/jpeg", storagePath);
+        mediaAssetRepository.insert(asset);
     }
 
     private UUID insertTag(TagSourceType source, String namespace, String name) {
-        var tag = new TagEntity();
-        tag.setTagId(UUID.randomUUID());
-        tag.setSource(source);
-        tag.setNamespace(namespace);
-        tag.setName(name);
-        tagMapper.insert(tag);
-        insertedTagIds.add(tag.getTagId());
-        return tag.getTagId();
+        var tag = new AddTagDto(UUID.randomUUID(), source, namespace, name);
+        tagRepository.insert(tag);
+        insertedTagIds.add(tag.tagId());
+        return tag.tagId();
     }
 
-    private void insertMediaTagValue(UUID mediaId, UUID tagId, MediaTagValueType type, String value) {
-        var mediaTagValue = new MediaTagValueEntity();
-        mediaTagValue.setMediaTagId(UUID.randomUUID());
-        mediaTagValue.setMediaId(mediaId);
-        mediaTagValue.setTagId(tagId);
-        mediaTagValue.setEntrySource(type);
-        mediaTagValue.setValue(value);
-        mediaTagValueMapper.insert(mediaTagValue);
+    private void insertMediaTagValue(UUID mediaId, UUID tagId, MediaTagValueType entrySource, String value) {
+        var mediaTagValue = new AddMediaTagValueDto(UUID.randomUUID(), mediaId, tagId, entrySource, value);
+        mediaTagValueRepository.insert(mediaTagValue);
     }
 }
