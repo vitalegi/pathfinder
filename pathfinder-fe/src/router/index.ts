@@ -19,10 +19,11 @@ const router = createRouter({
       component: () => import('../views/AboutView.vue'),
     },
     {
-      path: '/gallery',
+      path: '/gallery/:mediaId?',
       name: 'gallery',
       component: () => import('../views/GalleryView.vue'),
       meta: { requiresAuth: true },
+      props: true,
     },
     {
       path: '/callback',

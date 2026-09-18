@@ -1,106 +1,142 @@
 <script setup lang="ts">
-import { ref } from 'vue'
-
+import { computed, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import PhotoGrid from '@/components/PhotoGrid.vue'
 import PhotoViewer from '@/components/PhotoViewer.vue'
-import { nextTick } from 'vue'
+import { useMediaStore } from '@/stores/media'
+import type { Kind } from '@/types/media'
 
-const photos = [
-  'https://picsum.photos/id/1015/1200/800',
-  'https://picsum.photos/id/1016/1200/800',
-  'https://picsum.photos/id/1018/1200/800',
-  'https://picsum.photos/id/1020/1200/800',
-  'https://picsum.photos/id/1024/1200/800',
-  'https://picsum.photos/id/1025/1200/800',
-  'https://picsum.photos/id/1026/1200/800',
-  'https://picsum.photos/id/1027/1200/800',
-  'https://picsum.photos/id/1028/1200/800',
-  'https://picsum.photos/id/1030/1200/800',
-  'https://picsum.photos/id/1031/1200/800',
-  'https://picsum.photos/id/1032/1200/800',
-  'https://picsum.photos/id/1033/1200/800',
-  'https://picsum.photos/id/1034/1200/800',
-  'https://picsum.photos/id/1035/1200/800',
-  'https://picsum.photos/id/1036/1200/800',
-  'https://picsum.photos/id/1037/1200/800',
-  'https://picsum.photos/id/1038/1200/800',
-  'https://picsum.photos/id/1039/1200/800',
-  'https://picsum.photos/id/1040/1200/800',
-  'https://picsum.photos/id/1041/1200/800',
-  'https://picsum.photos/id/1042/1200/800',
-  'https://picsum.photos/id/1043/1200/800',
-  'https://picsum.photos/id/1044/1200/800',
-  'https://picsum.photos/id/1045/1200/800',
-  'https://picsum.photos/id/1046/1200/800',
-  'https://picsum.photos/id/1047/1200/800',
-  'https://picsum.photos/id/1048/1200/800',
-  'https://picsum.photos/id/1049/1200/800',
-  'https://picsum.photos/id/1050/1200/800'
-]
+const props = defineProps<{ mediaId?: string }>()
 
-const selected = ref<string[]>([])
+const route = useRoute()
+const router = useRouter()
+const mediaStore = useMediaStore()
 
-const currentPhoto = ref<string | null>(null)
-const lastViewedPhoto = ref<string | null>(null)
+const selectedIds = ref<string[]>([])
 
-function toggleSelection(url: string) {
-  const index = selected.value.indexOf(url)
+// Bootstrap: se è la prima volta in questa sessione (store vuoto), legge i
+// filtri dalla query string e carica la prima pagina. Se lo store ha già
+// dati (si torna da un overlay o da un'altra route), non tocca nulla:
+// scroll e dati restano quelli di prima, nessun refetch.
+onMounted(async () => {
+  if (mediaStore.items.length === 0) {
+    const sortDir = route.query.sort === 'asc' ? 'asc' : 'desc'
+    const type = (route.query.type as Kind | undefined) ?? null
+    mediaStore.filters = { tagFilters: [], type, sortDir }
+    await mediaStore.fetchNextPage()
+  }
+})
 
+const currentMedia = computed(() => (props.mediaId ? mediaStore.byId(props.mediaId) : undefined))
+
+const currentIndex = computed(() =>
+  props.mediaId ? mediaStore.items.findIndex((m) => m.mediaId === props.mediaId) : -1,
+)
+const hasPrev = computed(() => currentIndex.value > 0)
+const hasNext = computed(
+  () => currentIndex.value >= 0 && currentIndex.value < mediaStore.items.length - 1,
+)
+
+function toggleSelection(mediaId: string) {
+  const index = selectedIds.value.indexOf(mediaId)
   if (index >= 0) {
-    selected.value.splice(index, 1)
+    selectedIds.value = [...selectedIds.value.slice(0, index), ...selectedIds.value.slice(index + 1)]
   } else {
-    selected.value.push(url)
+    selectedIds.value = [...selectedIds.value, mediaId]
   }
 }
 
-function openPhoto(url: string) {
-  if (selected.value.length > 0) {
-    toggleSelection(url)
+// Tiene traccia se il viewer è stato aperto da un click nella griglia (in
+// questo caso "chiudi" può fare back() in sicurezza) oppure da un link
+// diretto/deep-link (in questo caso back() potrebbe uscire dall'app, quindi
+// navighiamo esplicitamente alla griglia).
+let openedInternally = props.mediaId === undefined
+
+function openPhoto(mediaId: string) {
+  if (selectedIds.value.length > 0) {
+    toggleSelection(mediaId)
     return
   }
-
-  lastViewedPhoto.value = url
-  currentPhoto.value = url
+  openedInternally = true
+  router.push({ name: 'gallery', params: { mediaId }, query: route.query })
 }
 
-async function closePhoto() {
-  const photo = currentPhoto.value
-
-  currentPhoto.value = null
-
-  await nextTick()
-
-  if (photo) {
-    document
-      .getElementById(`photo-${encodeURIComponent(photo)}`)
-      ?.scrollIntoView({
-        block: 'center',
-        behavior: 'instant'
-      })
+function closePhoto() {
+  if (openedInternally) {
+    router.back()
+  } else {
+    router.replace({ name: 'gallery', params: {}, query: route.query })
   }
 }
+
+async function goToOffset(offset: number) {
+  const nextIndex = currentIndex.value + offset
+  if (nextIndex < 0) return
+
+  // Se siamo vicini alla fine di quello che abbiamo caricato, carichiamo
+  // subito la pagina successiva così "avanti" non resta mai bloccato.
+  if (nextIndex >= mediaStore.items.length - 1 && mediaStore.hasMore) {
+    await mediaStore.fetchNextPage()
+  }
+
+  const target = mediaStore.items[nextIndex]
+  if (!target) return
+
+  router.replace({ name: 'gallery', params: { mediaId: target.mediaId }, query: route.query })
+}
+
+function loadMore() {
+  void mediaStore.fetchNextPage()
+}
+
+// Se i filtri cambiano altrove (UI filtri, non ancora implementata), sync
+// automatico con la query string per far sopravvivere il F5.
+watch(
+  () => mediaStore.filters,
+  (filters) => {
+    const query: Record<string, string> = { ...(route.query as Record<string, string>) }
+    query.sort = filters.sortDir
+    if (filters.type) query.type = filters.type
+    else delete query.type
+    router.replace({ query })
+  },
+  { deep: true },
+)
 </script>
 
 <template>
-  <div class="selection-counter" v-if="selected.length > 0">
-    {{ selected.length }} selezionate
-  </div>
+  <div class="selection-counter" v-if="selectedIds.length > 0">{{ selectedIds.length }} selezionate</div>
 
-  <PhotoGrid v-if="!currentPhoto" :photos="photos" :selected="selected" @open="openPhoto"
-    @toggle-selection="toggleSelection" />
+  <PhotoGrid
+    v-show="!currentMedia"
+    :items="mediaStore.items"
+    :selected="selectedIds"
+    :loading="mediaStore.loading"
+    :has-more="mediaStore.hasMore"
+    @open="openPhoto"
+    @toggle-selection="toggleSelection"
+    @load-more="loadMore"
+  />
 
-  <PhotoViewer v-else :photo="currentPhoto" :selected="selected" @close="closePhoto"
-    @toggle-selection="toggleSelection(currentPhoto!)" />
+  <PhotoViewer
+    v-if="currentMedia"
+    :media="currentMedia"
+    :selected="selectedIds"
+    :has-prev="hasPrev"
+    :has-next="hasNext"
+    @close="closePhoto"
+    @prev="goToOffset(-1)"
+    @next="goToOffset(1)"
+    @toggle-selection="toggleSelection(currentMedia.mediaId)"
+  />
 </template>
 
 <style scoped>
 .selection-counter {
   position: sticky;
   top: 0;
-
   text-align: right;
   padding: 1rem;
-
   background: white;
   z-index: 100;
 }

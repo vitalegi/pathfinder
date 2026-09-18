@@ -1,0 +1,72 @@
+export type Kind = 'PHOTO' | 'VIDEO'
+
+export type MediaAssetType = 'THUMB_SMALL' | 'THUMB_LARGE' | 'PREVIEW' | 'ORIGINAL'
+
+export interface MediaAssetDto {
+  mediaId: string
+  mediaAssetId: string
+  mediaAssetType: MediaAssetType
+  assetKind: Kind
+  width: number | null
+  height: number | null
+  sizeBytes: number | null
+  contentType: string | null
+  storagePath: string
+  url: string
+}
+
+export interface MediaSummaryDto {
+  mediaId: string
+  filename: string
+  type: Kind
+  gpsLatitude: number | null
+  gpsLongitude: number | null
+  gpsAltitude: number | null
+  takenAt: string | null
+  width: number | null
+  height: number | null
+  sizeBytes: number | null
+  durationMilliseconds: number | null
+  contentType: string | null
+  assets: MediaAssetDto[]
+}
+
+export interface TagFilterDto {
+  tagId: string
+  values: string[]
+}
+
+export interface MediaSearchRequestDto {
+  tagFilters: TagFilterDto[] | null
+  type: Kind | null
+  takenAfter: string | null
+  takenBefore: string | null
+  minWidth: number | null
+  maxWidth: number | null
+  minHeight: number | null
+  maxHeight: number | null
+  minLat: number | null
+  maxLat: number | null
+  minLon: number | null
+  maxLon: number | null
+  sortDir: 'asc' | 'desc'
+  cursor: string | null
+  pageSize: number | null
+}
+
+export interface PageResponse<T> {
+  items: T[]
+  cursor: string | null
+}
+
+/** Ritorna il primo asset disponibile tra i tipi passati, in ordine di preferenza. */
+export function pickAsset(
+  media: MediaSummaryDto,
+  preferredTypes: MediaAssetType[],
+): MediaAssetDto | undefined {
+  for (const type of preferredTypes) {
+    const found = media.assets.find((asset) => asset.mediaAssetType === type)
+    if (found) return found
+  }
+  return media.assets[0]
+}
