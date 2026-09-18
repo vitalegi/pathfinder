@@ -14,7 +14,7 @@
 // registrato SOLO se il contenuto byte-a-byte di sw.js è diverso da quello
 // già installato: skipWaiting/clients.claim non bastano se il file resta
 // identico, perché in quel caso l'update non viene nemmeno rilevato.
-const CACHE_VERSION = 'v2'
+const CACHE_VERSION = 'v4'
 const PREVIEW_CACHE = `pathfinder-preview-${CACHE_VERSION}`
 const FULL_CACHE = `pathfinder-full-${CACHE_VERSION}`
 

@@ -205,7 +205,7 @@ def to_strict_camel_case(s: str) -> str:
 def generate_asset(source_file: Path, sha256: str, output_dir: Path, asset_type: str, size: int,
                     subdir: str, keep_as_video: bool, is_image: bool, is_video: bool,
                     duration: Optional[float]) -> tuple[Optional[dict], Optional[str]]:
-    subdir_path = output_dir / subdir
+    subdir_path = output_dir / "v1" / subdir
     subdir_path.mkdir(parents=True, exist_ok=True)
 
     if is_image:
@@ -235,7 +235,7 @@ def generate_asset(source_file: Path, sha256: str, output_dir: Path, asset_type:
         "sizeBytes": out_path.stat().st_size,
         "contentType": content_type,
         # storagePath SENZA il prefisso "output/", relativo alla root del bucket
-        "storagePath": f"{subdir}/{out_path.name}",
+        "storagePath": f"v1/{subdir}/{out_path.name}",
     }, None
 
 
