@@ -11,3 +11,5 @@ pathfinder-ingestion/.env.dockerized
 deploy/env/prod.env
 deploy/env/local.env
 deploy/env/dev.env
+pathfinder-fe/.env.development
+pathfinder-be/.run/quarkus_dev.run.xml
