@@ -43,6 +43,7 @@ The following files have been resolved:
    io.quarkus.arc:arc:jar:3.39.2:compile -- module io.quarkus.arc
    io.quarkus.gizmo:gizmo2:jar:2.1.1:test -- module io.quarkus.gizmo2
    io.quarkus.gizmo:gizmo:jar:1.10.1:test -- module io.quarkus.gizmo
+   io.quarkus.resteasy.reactive:resteasy-reactive-client:jar:3.39.2:compile -- module resteasy.reactive.client (auto)
    io.quarkus.resteasy.reactive:resteasy-reactive-common-types:jar:3.39.2:compile -- module resteasy.reactive.common.types (auto)
    io.quarkus.resteasy.reactive:resteasy-reactive-common:jar:3.39.2:compile -- module resteasy.reactive.common (auto)
    io.quarkus.resteasy.reactive:resteasy-reactive-jackson:jar:3.39.2:compile -- module resteasy.reactive.jackson (auto)
@@ -92,15 +93,27 @@ The following files have been resolved:
    io.quarkus:quarkus-mutiny:jar:3.39.2:compile -- module quarkus.mutiny (auto)
    io.quarkus:quarkus-narayana-jta:jar:3.39.2:compile -- module quarkus.narayana.jta (auto)
    io.quarkus:quarkus-netty:jar:3.39.2:compile -- module quarkus.netty (auto)
+   io.quarkus:quarkus-oidc-common:jar:3.39.2:compile -- module quarkus.oidc.common (auto)
+   io.quarkus:quarkus-oidc:jar:3.39.2:compile -- module quarkus.oidc (auto)
+   io.quarkus:quarkus-proxy-registry:jar:3.39.2:compile -- module quarkus.proxy.registry (auto)
+   io.quarkus:quarkus-rest-client-config:jar:3.39.2:compile -- module quarkus.rest.client.config (auto)
+   io.quarkus:quarkus-rest-client-jackson:jar:3.39.2:compile -- module quarkus.rest.client.jackson (auto)
+   io.quarkus:quarkus-rest-client-jaxrs:jar:3.39.2:compile
+   io.quarkus:quarkus-rest-client:jar:3.39.2:compile -- module quarkus.rest.client (auto)
    io.quarkus:quarkus-rest-common:jar:3.39.2:compile -- module quarkus.rest.common (auto)
    io.quarkus:quarkus-rest-jackson-common:jar:3.39.2:compile -- module quarkus.rest.jackson.common (auto)
    io.quarkus:quarkus-rest-jackson:jar:3.39.2:compile -- module quarkus.rest.jackson (auto)
    io.quarkus:quarkus-rest:jar:3.39.2:compile -- module quarkus.rest (auto)
    io.quarkus:quarkus-security-runtime-spi:jar:3.39.2:compile -- module quarkus.security.runtime.spi (auto)
+   io.quarkus:quarkus-security:jar:3.39.2:compile -- module quarkus.security (auto)
    io.quarkus:quarkus-smallrye-context-propagation-spi:jar:3.39.2:test -- module quarkus.smallrye.context.propagation.spi (auto)
    io.quarkus:quarkus-smallrye-context-propagation:jar:3.39.2:compile -- module quarkus.smallrye.context.propagation (auto)
    io.quarkus:quarkus-smallrye-health:jar:3.39.2:compile -- module quarkus.smallrye.health (auto)
+   io.quarkus:quarkus-smallrye-jwt-build:jar:3.39.2:compile -- module quarkus.smallrye.jwt.build (auto)
    io.quarkus:quarkus-test-common:jar:3.39.2:test -- module quarkus.test.common (auto)
+   io.quarkus:quarkus-test-oidc-server:jar:3.39.2:test -- module quarkus.test.oidc.server (auto)
+   io.quarkus:quarkus-test-security-oidc:jar:3.39.2:test -- module quarkus.test.security.oidc (auto)
+   io.quarkus:quarkus-test-security:jar:3.39.2:test -- module quarkus.test.security (auto)
    io.quarkus:quarkus-tls-registry-spi:jar:3.39.2:compile -- module quarkus.tls.registry.spi (auto)
    io.quarkus:quarkus-tls-registry:jar:3.39.2:compile -- module quarkus.tls.registry (auto)
    io.quarkus:quarkus-transaction-annotations:jar:3.39.2:compile -- module quarkus.transaction.annotations (auto)
@@ -109,6 +122,7 @@ The following files have been resolved:
    io.quarkus:quarkus-vertx-latebound-mdc-provider:jar:3.39.2:compile -- module quarkus.vertx.latebound.mdc.provider (auto)
    io.quarkus:quarkus-vertx:jar:3.39.2:compile -- module quarkus.vertx (auto)
    io.quarkus:quarkus-virtual-threads:jar:3.39.2:compile -- module quarkus.virtual.threads (auto)
+   io.quarkus:quarkus-websockets-next-spi:jar:3.39.2:compile -- module quarkus.websockets.next.spi (auto)
    io.r2dbc:r2dbc-spi:jar:1.0.0.RELEASE:compile -- module r2dbc.spi [auto]
    io.rest-assured:json-path:jar:6.0.1:test -- module json.path (auto)
    io.rest-assured:rest-assured-common:jar:6.0.1:test -- module rest.assured.common (auto)
@@ -144,12 +158,14 @@ The following files have been resolved:
    io.smallrye.reactive:smallrye-mutiny-vertx-core:jar:3.23.0:compile -- module io.smallrye.mutiny.vertx.core [auto]
    io.smallrye.reactive:smallrye-mutiny-vertx-runtime:jar:3.23.0:compile -- module io.smallrye.mutiny.vertx.runtime [auto]
    io.smallrye.reactive:smallrye-mutiny-vertx-uri-template:jar:3.23.0:compile -- module io.smallrye.mutiny.vertx.uri.template [auto]
+   io.smallrye.reactive:smallrye-mutiny-vertx-web-client:jar:3.23.0:compile -- module io.smallrye.mutiny.vertx.web.client [auto]
    io.smallrye.reactive:smallrye-mutiny-vertx-web-common:jar:3.23.0:compile -- module io.smallrye.mutiny.vertx.web.common [auto]
    io.smallrye.reactive:smallrye-mutiny-vertx-web:jar:3.23.0:compile -- module io.smallrye.mutiny.vertx.web [auto]
    io.smallrye.reactive:smallrye-reactive-converter-api:jar:3.0.3:compile -- module smallrye.reactive.converter.api (auto)
    io.smallrye.reactive:smallrye-reactive-converter-mutiny:jar:3.0.3:compile -- module smallrye.reactive.converter.mutiny (auto)
+   io.smallrye.stork:stork-api:jar:2.7.10:compile -- module io.smallrye.stork.api
    io.smallrye:jandex-gizmo2:jar:3.6.0:test -- module org.jboss.jandex.gizmo2
-   io.smallrye:jandex:jar:3.6.0:test -- module org.jboss.jandex
+   io.smallrye:jandex:jar:3.6.0:compile -- module org.jboss.jandex
    io.smallrye:smallrye-context-propagation-api:jar:2.3.0:compile -- module smallrye.context.propagation.api (auto)
    io.smallrye:smallrye-context-propagation-jta:jar:2.3.0:compile -- module smallrye.context.propagation.jta (auto)
    io.smallrye:smallrye-context-propagation-storage:jar:2.3.0:compile -- module smallrye.context.propagation.storage (auto)
@@ -158,10 +174,14 @@ The following files have been resolved:
    io.smallrye:smallrye-health-api:jar:4.3.0:compile -- module smallrye.health.api (auto)
    io.smallrye:smallrye-health-provided-checks:jar:4.3.0:compile -- module smallrye.health.provided.checks (auto)
    io.smallrye:smallrye-health:jar:4.3.0:compile -- module smallrye.health (auto)
+   io.smallrye:smallrye-jwt-build:jar:4.6.3:compile -- module smallrye.jwt.build (auto)
+   io.smallrye:smallrye-jwt-common:jar:4.6.3:compile -- module smallrye.jwt.common (auto)
+   io.smallrye:smallrye-jwt:jar:4.6.3:compile -- module smallrye.jwt (auto)
    io.vertx:vertx-auth-common:jar:4.5.33:compile -- module io.vertx.auth.common [auto]
    io.vertx:vertx-bridge-common:jar:4.5.33:compile -- module io.vertx.eventbusbridge.common [auto]
    io.vertx:vertx-core:jar:4.5.33:compile -- module io.vertx.core [auto]
    io.vertx:vertx-uri-template:jar:4.5.33:compile -- module io.vertx.uritemplate [auto]
+   io.vertx:vertx-web-client:jar:4.5.33:compile -- module io.vertx.web.client [auto]
    io.vertx:vertx-web-common:jar:4.5.33:compile -- module io.vertx.web.common [auto]
    io.vertx:vertx-web:jar:4.5.33:compile -- module io.vertx.web [auto]
    jakarta.activation:jakarta.activation-api:jar:2.1.4:compile -- module jakarta.activation
@@ -173,6 +193,7 @@ The following files have been resolved:
    jakarta.interceptor:jakarta.interceptor-api:jar:2.2.0:compile -- module jakarta.interceptor
    jakarta.json:jakarta.json-api:jar:2.1.3:compile -- module jakarta.json
    jakarta.resource:jakarta.resource-api:jar:2.1.0:compile -- module jakarta.resource
+   jakarta.servlet:jakarta.servlet-api:jar:6.0.0:test -- module jakarta.servlet
    jakarta.transaction:jakarta.transaction-api:jar:2.0.1:compile -- module jakarta.transaction
    jakarta.ws.rs:jakarta.ws.rs-api:jar:3.1.0:compile -- module jakarta.ws.rs
    jakarta.xml.bind:jakarta.xml.bind-api:jar:4.0.5:compile -- module jakarta.xml.bind
@@ -218,6 +239,8 @@ The following files have been resolved:
    org.apache.maven:maven-settings:jar:3.9.16:test -- module maven.settings (auto)
    org.apache.maven:maven-xml-impl:jar:4.0.0-alpha-7:test -- module maven.xml.impl (auto)
    org.apiguardian:apiguardian-api:jar:1.1.2:test -- module org.apiguardian.api
+   org.awaitility:awaitility:jar:4.3.0:test -- module awaitility (auto)
+   org.bitbucket.b_c:jose4j:jar:0.9.6:compile -- module org.jose4j [auto]
    org.ccil.cowan.tagsoup:tagsoup:jar:1.2.1:test -- module tagsoup (auto)
    org.codehaus.plexus:plexus-cipher:jar:2.0:test -- module plexus.cipher (auto)
    org.codehaus.plexus:plexus-classworlds:jar:2.6.0:test -- module plexus.classworlds (auto)
@@ -230,6 +253,8 @@ The following files have been resolved:
    org.eclipse.microprofile.config:microprofile-config-api:jar:3.1.1:compile -- module org.eclipse.microprofile.config [auto]
    org.eclipse.microprofile.context-propagation:microprofile-context-propagation-api:jar:1.3:compile -- module microprofile.context.propagation.api (auto)
    org.eclipse.microprofile.health:microprofile-health-api:jar:4.0.1:compile -- module microprofile.health.api (auto)
+   org.eclipse.microprofile.jwt:microprofile-jwt-auth-api:jar:2.1:compile -- module microprofile.jwt.auth.api (auto)
+   org.eclipse.microprofile.rest.client:microprofile-rest-client-api:jar:4.0:compile -- module microprofile.rest.client.api (auto)
    org.eclipse.parsson:parsson:jar:1.1.9:compile -- module org.eclipse.parsson
    org.eclipse.sisu:org.eclipse.sisu.inject:jar:1.0.1:test -- module org.eclipse.sisu.inject [auto]
    org.eclipse.sisu:org.eclipse.sisu.plexus:jar:1.0.1:test -- module org.eclipse.sisu.plexus [auto]
@@ -269,6 +294,7 @@ The following files have been resolved:
    org.reactivestreams:reactive-streams:jar:1.0.4:compile -- module org.reactivestreams [auto]
    org.slf4j:slf4j-api:jar:2.0.18:compile -- module org.slf4j
    org.wildfly.common:wildfly-common:jar:2.0.1:compile -- module org.wildfly.common
+   org.wiremock:wiremock-standalone:jar:3.13.2:test -- module wiremock.standalone (auto)
    software.amazon.awssdk:annotations:jar:2.51.4:compile -- module software.amazon.awssdk.annotations [auto]
    software.amazon.awssdk:arns:jar:2.51.4:compile -- module software.amazon.awssdk.arns [auto]
    software.amazon.awssdk:auth:jar:2.51.4:compile -- module software.amazon.awssdk.auth [auto]
