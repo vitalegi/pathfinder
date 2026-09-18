@@ -48,7 +48,10 @@ def call_ingest_api(manifest: dict, api_url: str, api_key: str) -> tuple[bool, s
         response = requests.post(
             api_url,
             json=payload,
-            headers={"Authorization": f"Bearer {api_key}"},
+            headers={
+                "Authorization": f"Bearer {api_key}",
+                "Content-Type": "application/json"
+            },
             timeout=30,
         )
     except requests.RequestException as e:

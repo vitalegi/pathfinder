@@ -6,9 +6,6 @@ setup/
 
 # Secrets
 .env
-pathfinder-ingestion/__pycache__/
-pathfinder-ingestion/.env.dockerized
 deploy/env/prod.env
 deploy/env/local.env
 deploy/env/dev.env
-pathfinder-be/.run/quarkus_dev.run.xml
