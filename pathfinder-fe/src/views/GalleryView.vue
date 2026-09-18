@@ -15,7 +15,27 @@ const photos = [
   'https://picsum.photos/id/1026/1200/800',
   'https://picsum.photos/id/1027/1200/800',
   'https://picsum.photos/id/1028/1200/800',
-  'https://picsum.photos/id/1029/1200/800'
+  'https://picsum.photos/id/1030/1200/800',
+  'https://picsum.photos/id/1031/1200/800',
+  'https://picsum.photos/id/1032/1200/800',
+  'https://picsum.photos/id/1033/1200/800',
+  'https://picsum.photos/id/1034/1200/800',
+  'https://picsum.photos/id/1035/1200/800',
+  'https://picsum.photos/id/1036/1200/800',
+  'https://picsum.photos/id/1037/1200/800',
+  'https://picsum.photos/id/1038/1200/800',
+  'https://picsum.photos/id/1039/1200/800',
+  'https://picsum.photos/id/1040/1200/800',
+  'https://picsum.photos/id/1041/1200/800',
+  'https://picsum.photos/id/1042/1200/800',
+  'https://picsum.photos/id/1043/1200/800',
+  'https://picsum.photos/id/1044/1200/800',
+  'https://picsum.photos/id/1045/1200/800',
+  'https://picsum.photos/id/1046/1200/800',
+  'https://picsum.photos/id/1047/1200/800',
+  'https://picsum.photos/id/1048/1200/800',
+  'https://picsum.photos/id/1049/1200/800',
+  'https://picsum.photos/id/1050/1200/800'
 ]
 
 const selected = ref<string[]>([])
