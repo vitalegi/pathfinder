@@ -94,9 +94,9 @@ class MediaServiceTest {
         assertEquals(500L, actual.sizeBytes());
         assertEquals("image/jpeg", actual.contentType());
         assertEquals("sample1.png", actual.storagePath());
-        assertNotNull(actual.previewUrl());
-        assertTrue(actual.previewUrl().contains("sample1.png"));
-        assertTrue(actual.previewUrl().contains("X-Amz-Signature"));
+        assertNotNull(actual.url());
+        assertTrue(actual.url().contains("sample1.png"));
+        assertTrue(actual.url().contains("X-Amz-Signature"));
     }
 
     @Test
@@ -114,8 +114,8 @@ class MediaServiceTest {
         assertEquals(1, result.items().size());
         var item1 = result.items().getFirst();
         assertEquals(imageId, item1.mediaId());
-        assertNotNull(item1.assets().getFirst().previewUrl());
-        assertTrue(item1.assets().getFirst().previewUrl().contains("preview/" + imageId));
+        assertNotNull(item1.assets().getFirst().url());
+        assertTrue(item1.assets().getFirst().url().contains("preview/" + imageId));
         assertNull(result.cursor());
     }
 
