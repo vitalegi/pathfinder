@@ -212,7 +212,7 @@ public class MediaService {
     }
 
     private MediaAssetDto toMediaAsset(Record r) {
-        var previewUrl = s3PresignedUrlService.presign(r.get(MEDIA_ASSET.STORAGE_PATH));
+        var presignedUrl = s3PresignedUrlService.presign(r.get(MEDIA_ASSET.STORAGE_PATH));
 
         return new MediaAssetDto( //
                 r.get(MEDIA_ASSET.MEDIA_ID), //
@@ -224,7 +224,7 @@ public class MediaService {
                 r.get(MEDIA_ASSET.SIZE_BYTES), //
                 r.get(MEDIA_ASSET.CONTENT_TYPE), //
                 r.get(MEDIA_ASSET.STORAGE_PATH), //
-                previewUrl //
+                presignedUrl //
         );
     }
 }

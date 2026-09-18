@@ -15,6 +15,6 @@ public record MediaAssetDto( //
                              Long sizeBytes, //
                              String contentType, //
                              String storagePath, //
-                             String previewUrl //
+                             String url //
 ) {
 }

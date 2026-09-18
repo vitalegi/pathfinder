@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import HomeView from '../views/HomeView.vue'
+import { useAuthStore } from '@/stores/auth'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -21,8 +22,39 @@ const router = createRouter({
       path: '/gallery',
       name: 'gallery',
       component: () => import('../views/GalleryView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/callback',
+      name: 'callback',
+      component: () => import('../views/CallbackView.vue'),
+    },
+    {
+      path: '/session-expired',
+      name: 'session-expired',
+      component: () => import('../views/SessionExpiredView.vue'),
     },
   ],
+})
+
+let bootstrapPromise: Promise<boolean> | null = null
+
+router.beforeEach(async (to) => {
+  const auth = useAuthStore()
+
+  // Il bootstrap in main.ts è fire-and-forget: qui aspettiamo che finisca
+  // prima di decidere, altrimenti il primo guard rischia di leggere uno
+  // stato non ancora aggiornato. auth.refresh() ha già coalescing, quindi
+  // chiamarlo di nuovo qui non genera una seconda richiesta se è già
+  // in corso quella lanciata da main.ts.
+  if (!bootstrapPromise) {
+    bootstrapPromise = auth.refresh()
+  }
+  await bootstrapPromise
+
+  if (to.meta.requiresAuth && !auth.isAuthenticated) {
+    return { name: 'home' }
+  }
 })
 
 export default router

@@ -6,16 +6,20 @@ import io.quarkus.security.identity.SecurityIdentity;
 import it.vitalegi.pathfinder.client.TokenResponse;
 import it.vitalegi.pathfinder.dto.CallbackRequest;
 import it.vitalegi.pathfinder.service.CognitoAuthService;
+import it.vitalegi.pathfinder.util.JWTUtil;
 import jakarta.inject.Inject;
+import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.CookieParam;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
+import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.Context;
+import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.NewCookie;
 import jakarta.ws.rs.core.Response;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
-import org.eclipse.microprofile.jwt.JsonWebToken;
+import org.jboss.logging.Logger;
 
 import java.net.URI;
 import java.net.URLEncoder;
@@ -25,7 +29,8 @@ import java.util.Map;
 
 @Path("/auth")
 public class AuthResource {
-
+    @Inject
+    Logger log;
     @Inject
     CognitoAuthService authService;
 
@@ -43,17 +48,19 @@ public class AuthResource {
 
     @POST
     @Path("/callback")
+    @Consumes(MediaType.APPLICATION_JSON)
     public Response callback(CallbackRequest request) {
         TokenResponse tokens = null;
         try {
             tokens = authService.exchangeCode(request.code(), request.codeVerifier());
         } catch (Exception e) {
-            throw new UnauthorizedException();
+            log.errorf("callback call failed. %s: %s", e.getClass().getSimpleName(), e.getMessage());
+            throw new UnauthorizedException(e);
         }
 
         var refreshCookie = new NewCookie.Builder("refresh_token") //
                 .value(tokens.refreshToken()) //
-                .path("/auth") //
+                .path("/api/auth") //
                 .httpOnly(true) //
                 .secure(true) //
                 .sameSite(NewCookie.SameSite.STRICT) //
@@ -65,20 +72,26 @@ public class AuthResource {
 
     @POST
     @Path("/refresh")
+    @Produces(MediaType.APPLICATION_JSON)
     public Response refresh(@CookieParam("refresh_token") String refreshToken) {
         if (refreshToken == null) {
             return Response.status(Response.Status.UNAUTHORIZED).build();
         }
-        var tokens = authService.refresh(refreshToken);
-        return Response.ok(Map.of("access_token", tokens.accessToken(), "id_token", tokens.idToken())).build();
+        try {
+            var tokens = authService.refresh(refreshToken);
+            return Response.ok(Map.of("access_token", tokens.accessToken(), "id_token", tokens.idToken())).build();
+        } catch (Exception e) {
+            log.errorf("refresh call failed. %s: %s", e.getClass().getSimpleName(), e.getMessage());
+            return Response.status(Response.Status.UNAUTHORIZED).build();
+        }
     }
 
     @GET
     @Path("/logout")
     public Response logout() {
-        NewCookie expired = new NewCookie.Builder("refresh_token") //
+        var expired = new NewCookie.Builder("refresh_token") //
                 .value("") //
-                .path("/auth") //
+                .path("/api/auth") //
                 .httpOnly(true) //
                 .secure(true) //
                 .sameSite(NewCookie.SameSite.STRICT) //
@@ -93,8 +106,12 @@ public class AuthResource {
     @GET
     @Path("/me")
     @Authenticated
+    @Produces(MediaType.APPLICATION_JSON)
     public Response me(@Context SecurityIdentity identity) {
-        var jwt = (JsonWebToken) identity.getPrincipal();
-        return Response.ok(Map.of("sub", jwt.getSubject(), "email", jwt.getClaim("email"))).build();
+        var sub = JWTUtil.getSub(identity);
+        if (sub == null) {
+            return Response.ok().build();
+        }
+        return Response.ok(Map.of("sub", sub)).build();
     }
 }
