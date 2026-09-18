@@ -9,11 +9,16 @@
 // - "full": /original/{hash}.{ext} — limite 100MB, poche entry grandi (foto/video)
 // Eviction: LRU per entrambe, basata sull'ordine di accesso più recente.
 
-const CACHE_VERSION = 'v1'
+// IMPORTANTE: incrementare ad ogni deploy che tocca questo file (o anche solo
+// per forzare un aggiornamento). Il browser aggiorna il service worker
+// registrato SOLO se il contenuto byte-a-byte di sw.js è diverso da quello
+// già installato: skipWaiting/clients.claim non bastano se il file resta
+// identico, perché in quel caso l'update non viene nemmeno rilevato.
+const CACHE_VERSION = 'v2'
 const PREVIEW_CACHE = `pathfinder-preview-${CACHE_VERSION}`
 const FULL_CACHE = `pathfinder-full-${CACHE_VERSION}`
 
-const PREVIEW_LIMIT_BYTES = 10 * 1024 * 1024 // 10MB
+const PREVIEW_LIMIT_BYTES = 30 * 1024 * 1024 // 30MB
 const FULL_LIMIT_BYTES = 100 * 1024 * 1024 // 100MB
 
 const CURRENT_CACHES = new Set([PREVIEW_CACHE, FULL_CACHE])
@@ -42,6 +47,8 @@ self.addEventListener('activate', (event) => {
  */
 function resolveCacheName(url) {
   if (url.pathname.startsWith('/preview/')) return PREVIEW_CACHE
+  if (url.pathname.startsWith('/thumb-small/')) return PREVIEW_CACHE
+  if (url.pathname.startsWith('/thumb-large/')) return PREVIEW_CACHE
   if (url.pathname.startsWith('/original/')) return FULL_CACHE
   return null
 }
@@ -129,7 +136,5 @@ self.addEventListener('fetch', (event) => {
     return // richiesta non gestita dal SW, passa alla rete normalmente
   }
 
-  event.respondWith(
-    handleMediaRequest(event, cacheName).catch(() => fetch(event.request)),
-  )
+  event.respondWith(handleMediaRequest(event, cacheName).catch(() => fetch(event.request)))
 })
