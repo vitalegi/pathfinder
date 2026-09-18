@@ -9,7 +9,7 @@ describe('apiFetch', () => {
     vi.restoreAllMocks()
   })
 
-  it('su 200 non tenta refresh e passa l\'access token', async () => {
+  it("su 200 non tenta refresh e passa l'access token", async () => {
     const auth = useAuthStore()
     auth.accessToken = 'valid-token'
 
@@ -19,7 +19,7 @@ describe('apiFetch', () => {
 
     expect(response.status).toBe(200)
     expect(fetch).toHaveBeenCalledTimes(1)
-    const [, options] = (fetch as ReturnType<typeof vi.fn>).mock.calls[0]
+    const [, options] = (fetch as ReturnType<typeof vi.fn>).mock.calls[0] || []
     expect((options.headers as Headers).get('Authorization')).toBe('Bearer valid-token')
   })
 
@@ -73,7 +73,7 @@ describe('apiFetch', () => {
     expect(fetch).toHaveBeenCalledTimes(2)
   })
 
-  it('skipAuth evita sia il refresh su 401 sia l\'header Authorization', async () => {
+  it("skipAuth evita sia il refresh su 401 sia l'header Authorization", async () => {
     const auth = useAuthStore()
     auth.accessToken = 'some-token'
 
@@ -84,7 +84,7 @@ describe('apiFetch', () => {
 
     expect(response.status).toBe(401)
     expect(refreshSpy).not.toHaveBeenCalled()
-    const [, options] = (fetch as ReturnType<typeof vi.fn>).mock.calls[0]
+    const [, options] = (fetch as ReturnType<typeof vi.fn>).mock.calls[0] || []
     expect((options.headers as Headers).has('Authorization')).toBe(false)
   })
 })

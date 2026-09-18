@@ -11,9 +11,9 @@ describe('useAuthStore', () => {
 
   describe('login / loginWithProvider', () => {
     beforeEach(() => {
-      // jsdom non permette di riassegnare window.location.href direttamente
-      delete (window as unknown as { location?: unknown }).location
-      window.location = { href: '' } as unknown as Location
+      vi.stubGlobal('location', {
+        href: '',
+      })
     })
 
     it('login genera un code_verifier e reindirizza a Hosted UI con code_challenge S256', async () => {
@@ -121,8 +121,9 @@ describe('useAuthStore', () => {
 
   describe('logout', () => {
     it('resetta lo stato locale e naviga verso /api/auth/logout', () => {
-      delete (window as unknown as { location?: unknown }).location
-      window.location = { href: '' } as unknown as Location
+      vi.stubGlobal('location', {
+        href: '',
+      })
 
       const auth = useAuthStore()
       auth.accessToken = 'at'
