@@ -1,4 +1,4 @@
-it.vitalegi.pathfinder:pathfinder-be:quarkus:0.0.12
+it.vitalegi.pathfinder:pathfinder-be:quarkus:0.0.13
 +- io.quarkus:quarkus-rest:jar:3.39.2:compile
 |  +- io.quarkus:quarkus-rest-common:jar:3.39.2:compile (version managed from 3.39.2)
 |  |  +- io.quarkus.resteasy.reactive:resteasy-reactive-common:jar:3.39.2:compile (version managed from 3.39.2)
