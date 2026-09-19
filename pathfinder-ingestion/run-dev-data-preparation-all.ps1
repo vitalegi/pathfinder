@@ -13,6 +13,7 @@ if (-not (Test-Path -Path $sourcePath)) {
 # Esegue il container Docker
 docker run `
     --rm `
+    --env-file C:/a/projects/pathfinder/pathfinder-ingestion/.env.dev `
     -v "${sourcePath}:/app/input" `
     -v "C:\a\tmp\pathfinder_data_dev:/app/output" `
     vitalegi/pathfinder-ingestion `
