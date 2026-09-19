@@ -8,18 +8,27 @@
 // - "preview": /preview/{hash}.jpg — limite 10MB, tante entry piccole
 // - "full": /original/{hash}.{ext} — limite 100MB, poche entry grandi (foto/video)
 // Eviction: LRU per entrambe, basata sull'ordine di accesso più recente.
+//
+// TTL: ogni entry ha vita massima TTL_MS (attualmente 2 minuti). Allo scadere
+// va considerata assente e rimossa, indipendentemente dallo spazio occupato.
+// Valore volutamente basso in questa fase, da allungare quando lo stack sarà
+// stabilizzato. Il TTL è un filtro "duro" applicato prima dell'eviction LRU:
+// una entry scaduta è invisibile a prescindere dallo spazio libero.
 
 // IMPORTANTE: incrementare ad ogni deploy che tocca questo file (o anche solo
 // per forzare un aggiornamento). Il browser aggiorna il service worker
 // registrato SOLO se il contenuto byte-a-byte di sw.js è diverso da quello
 // già installato: skipWaiting/clients.claim non bastano se il file resta
 // identico, perché in quel caso l'update non viene nemmeno rilevato.
-const CACHE_VERSION = 'v4'
+const CACHE_VERSION = 'v5'
 const PREVIEW_CACHE = `pathfinder-preview-${CACHE_VERSION}`
 const FULL_CACHE = `pathfinder-full-${CACHE_VERSION}`
 
 const PREVIEW_LIMIT_BYTES = 30 * 1024 * 1024 // 30MB
 const FULL_LIMIT_BYTES = 100 * 1024 * 1024 // 100MB
+
+const TTL_MS = 2 * 60 * 1000 // 2 minuti
+const CACHED_AT_HEADER = 'sw-cached-at'
 
 const CURRENT_CACHES = new Set([PREVIEW_CACHE, FULL_CACHE])
 
@@ -36,6 +45,7 @@ self.addEventListener('activate', (event) => {
           .filter((name) => name.startsWith('pathfinder-') && !CURRENT_CACHES.has(name))
           .map((name) => caches.delete(name)),
       )
+      await Promise.all([purgeExpired(PREVIEW_CACHE), purgeExpired(FULL_CACHE)])
       await self.clients.claim()
     })(),
   )
@@ -75,9 +85,54 @@ async function responseSizeBytes(response) {
 }
 
 /**
+ * Clona la response aggiungendo l'header interno con il timestamp di
+ * inserimento, necessario per calcolare la scadenza TTL in lettura
+ * (il Cache API non tiene traccia nativamente di quando una entry è stata
+ * scritta).
+ */
+async function withCachedAt(response) {
+  const blob = await response.clone().blob()
+  const headers = new Headers(response.headers)
+  headers.set(CACHED_AT_HEADER, Date.now().toString())
+  return new Response(blob, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  })
+}
+
+function cachedAt(response) {
+  const raw = response.headers.get(CACHED_AT_HEADER)
+  return raw ? parseInt(raw, 10) : 0
+}
+
+function isExpired(response) {
+  return Date.now() - cachedAt(response) > TTL_MS
+}
+
+/**
+ * Rimuove da una cache tutte le entry con TTL scaduto, a prescindere
+ * dallo spazio occupato. Va eseguita sia opportunisticamente ad ogni
+ * fetch sia su 'activate'.
+ */
+async function purgeExpired(cacheName) {
+  const cache = await caches.open(cacheName)
+  const keys = await cache.keys()
+  await Promise.all(
+    keys.map(async (request) => {
+      const response = await cache.match(request)
+      if (response && isExpired(response)) {
+        await cache.delete(request)
+      }
+    }),
+  )
+}
+
+/**
  * Rimuove le entry più vecchie (LRU) finché la cache non torna sotto il limite.
  * L'ordine di iterazione di cache.keys() riflette l'ordine di inserimento;
  * ad ogni hit spostiamo l'entry in fondo (touch) per simulare recency.
+ * Si applica solo a entry non scadute: quelle scadute le toglie già purgeExpired.
  */
 async function trimCache(cacheName) {
   const limit = limitForCache(cacheName)
@@ -115,14 +170,19 @@ async function handleMediaRequest(event, cacheName) {
 
   const cached = await cache.match(key, { ignoreSearch: true })
   if (cached) {
-    // hit: fire-and-forget touch per aggiornare la recency, risposta immediata
-    void touch(cache, key, cached.clone())
-    return cached
+    if (isExpired(cached)) {
+      await cache.delete(key)
+    } else {
+      // hit valido: fire-and-forget touch per aggiornare la recency, risposta immediata
+      void touch(cache, key, cached.clone())
+      return cached
+    }
   }
 
   const networkResponse = await fetch(event.request)
   if (networkResponse.ok) {
-    await cache.put(key, networkResponse.clone())
+    const withMeta = await withCachedAt(networkResponse.clone())
+    await cache.put(key, withMeta)
     void trimCache(cacheName)
   }
   return networkResponse
@@ -137,4 +197,7 @@ self.addEventListener('fetch', (event) => {
   }
 
   event.respondWith(handleMediaRequest(event, cacheName).catch(() => fetch(event.request)))
+
+  // Pulizia opportunistica delle entry scadute, senza bloccare la risposta.
+  event.waitUntil(purgeExpired(cacheName))
 })

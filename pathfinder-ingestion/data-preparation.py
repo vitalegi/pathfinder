@@ -22,7 +22,8 @@ from PIL import Image
 from pillow_heif import register_heif_opener
 
 from ingestion_common import PHOTO_EXT, VIDEO_EXT, ALL_EXT, PIPELINE_VERSION, \
-    UPLOADED_CSV_NAME, read_uploaded_versions, remove_uploaded_entry, run, sha256_of
+    UPLOADED_CSV_NAME, ASSET_CLEANUP_CSV_NAME, read_uploaded_versions, remove_uploaded_entry, \
+    append_cleanup_entries, run, sha256_of
 
 register_heif_opener()
 
@@ -205,7 +206,7 @@ def to_strict_camel_case(s: str) -> str:
 def generate_asset(source_file: Path, sha256: str, output_dir: Path, asset_type: str, size: int,
                     subdir: str, keep_as_video: bool, is_image: bool, is_video: bool,
                     duration: Optional[float]) -> tuple[Optional[dict], Optional[str]]:
-    subdir_path = output_dir / "v1" / subdir
+    subdir_path = output_dir / f"v{PIPELINE_VERSION}" / subdir
     subdir_path.mkdir(parents=True, exist_ok=True)
 
     if is_image:
@@ -234,8 +235,12 @@ def generate_asset(source_file: Path, sha256: str, output_dir: Path, asset_type:
         "height": height,
         "sizeBytes": out_path.stat().st_size,
         "contentType": content_type,
-        # storagePath SENZA il prefisso "output/", relativo alla root del bucket
-        "storagePath": f"v1/{subdir}/{out_path.name}",
+        # storagePath SENZA il prefisso "output/", relativo alla root del bucket.
+        # Include PIPELINE_VERSION: cambiare i parametri di generazione (es. la
+        # dimensione di una thumbnail) e bumpare la versione produce un path
+        # nuovo, evitando che client con l'asset già scaricato/cachato mostrino
+        # il contenuto vecchio finché non ricaricano esplicitamente.
+        "storagePath": f"v{PIPELINE_VERSION}/{subdir}/{out_path.name}",
     }, None
 
 
@@ -346,6 +351,7 @@ def main():
     metadata_dir.mkdir(parents=True, exist_ok=True)
 
     uploaded_csv = output_dir / UPLOADED_CSV_NAME
+    cleanup_csv = output_dir / ASSET_CLEANUP_CSV_NAME
     log_path = output_dir / "preparation.log.jsonl"
     log_file = open(log_path, "a", encoding="utf-8")
 
@@ -378,6 +384,24 @@ def main():
                 log_event(log_file, {"stage": "reprocess", "hash": file_hash, "file": str(file),
                                       "reason": f"versione pipeline aggiornata ({recorded_version} -> {PIPELINE_VERSION}), rielaboro"})
                 remove_uploaded_entry(uploaded_csv, file_hash)
+
+                # Il manifest della versione precedente sta per essere sovrascritto:
+                # prima di perderlo, salvo gli storagePath che referenziava, così
+                # data-ingestion.py potrà eliminare i corrispondenti asset orfani su S3
+                # (il path della nuova versione è diverso, quindi i vecchi non
+                # verrebbero mai più referenziati né sovrascritti).
+                old_manifest_path = metadata_dir / f"{file_hash}.json"
+                if old_manifest_path.exists():
+                    try:
+                        old_manifest = json.loads(old_manifest_path.read_text(encoding="utf-8"))
+                        old_storage_paths = [a["storagePath"] for a in old_manifest.get("mediaAssets", [])]
+                        append_cleanup_entries(
+                            cleanup_csv, file_hash, old_storage_paths,
+                            recorded_version, datetime.now(timezone.utc).isoformat(),
+                        )
+                    except (json.JSONDecodeError, KeyError) as e:
+                        log_event(log_file, {"stage": "cleanup-scan", "hash": file_hash, "file": str(file),
+                                              "reason": f"impossibile leggere il manifest precedente per il cleanup S3: {e}"})
 
         print(f"[{idx}/{total}] {file}")
         try:

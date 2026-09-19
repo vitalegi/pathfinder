@@ -4,6 +4,11 @@ caricato con successo alla versione pipeline corrente: invia il manifest a
 POST /internal/ingest, e se accettato carica i 4 asset (mai il file sorgente
 originale) su S3.
 
+Al termine, elimina da S3 gli asset orfani lasciati da eventuali reprocess
+(vedi ASSET_CLEANUP_CSV_NAME in ingestion_common.py): lo storagePath cambia
+ad ogni bump di PIPELINE_VERSION, quindi i vecchi path non sono più
+referenziati da nessun manifest e vanno rimossi esplicitamente.
+
 Richiede un file .env nella cartella corrente con:
     INGEST_API_URL=https://backend.example.com/internal/ingest
     INGEST_API_KEY=...
@@ -32,7 +37,8 @@ from dotenv import load_dotenv
 import os
 
 from ingestion_common import PIPELINE_VERSION, UPLOADED_CSV_NAME, UPLOAD_FAILURES_CSV_NAME, \
-    read_uploaded_versions, append_csv_row, sha256_of
+    ASSET_CLEANUP_CSV_NAME, read_uploaded_versions, append_csv_row, sha256_of, \
+    read_cleanup_entries, remove_cleanup_entries
 
 # Campi di servizio aggiunti da data-preparation.py, da NON inviare al backend
 INTERNAL_FIELDS_PREFIX = "_"
@@ -112,6 +118,37 @@ def process_manifest(manifest_path: Path, output_dir: Path, api_url: str, api_ke
     append_csv_row(uploaded_csv, sha256, filename, timestamp, "OK")
 
 
+def cleanup_orphaned_assets(output_dir: Path, s3_client, bucket: str) -> None:
+    """
+    Elimina da S3 gli asset delle versioni precedenti, lasciati orfani da un
+    bump di PIPELINE_VERSION (il nuovo storagePath è diverso da quello vecchio,
+    quindi il vecchio va rimosso esplicitamente).
+
+    Eseguita DOPO il ciclo di ingestion: così, se l'upload/ingest della nuova
+    versione fallisce per un file, l'asset vecchio resta disponibile invece di
+    lasciare temporaneamente il media senza nessun asset valido.
+    """
+    cleanup_csv = output_dir / ASSET_CLEANUP_CSV_NAME
+    entries = read_cleanup_entries(cleanup_csv)
+    if not entries:
+        return
+
+    print(f"\nCleanup asset orfani: {len(entries)} da valutare")
+    deleted = set()
+    for entry in entries:
+        storage_path = entry["storagePath"]
+        try:
+            s3_client.delete_object(Bucket=bucket, Key=storage_path)
+            deleted.add(storage_path)
+            print(f"  [DELETED] {storage_path} (sha256 {entry['sha256']}, da v{entry['fromVersion']})")
+        except Exception as e:
+            # Lascio la riga nel CSV: verrà ritentata al prossimo run.
+            print(f"  [KO] {storage_path}: {e}")
+
+    remove_cleanup_entries(cleanup_csv, deleted)
+    print(f"Cleanup completato: {len(deleted)}/{len(entries)} eliminati.")
+
+
 def main():
     load_dotenv()
 
@@ -162,6 +199,8 @@ def main():
 
         print(f"[{idx}/{total}] {manifest_path.name}")
         process_manifest(manifest_path, output_dir, api_url, api_key, s3_client, bucket, uploaded_csv, failures_csv)
+
+    cleanup_orphaned_assets(output_dir, s3_client, bucket)
 
 
 if __name__ == "__main__":

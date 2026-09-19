@@ -24,6 +24,14 @@ UPLOADED_CSV_NAME = "uploaded.csv"
 UPLOAD_FAILURES_CSV_NAME = "upload-failures.csv"
 CSV_HEADER = ["sha256", "filename", "timestamp", "version", "status"]
 
+# Elenco di storagePath S3 diventati orfani per via di un bump di PIPELINE_VERSION
+# (il nuovo path include la versione, quindi il vecchio non viene più referenziato
+# da nessun manifest e va eliminato esplicitamente da S3, altrimenti resta lì
+# per sempre). Scritto da data-preparation.py al momento del reprocess, consumato
+# e ripulito da data-ingestion.py dopo l'eliminazione effettiva su S3.
+ASSET_CLEANUP_CSV_NAME = "asset-cleanup.csv"
+CLEANUP_CSV_HEADER = ["sha256", "storagePath", "fromVersion", "timestamp"]
+
 
 def run(cmd: list[str]) -> subprocess.CompletedProcess:
     return subprocess.run(cmd, capture_output=True, text=True, check=False)
@@ -79,3 +87,43 @@ def append_csv_row(csv_path: Path, sha256: str, filename: str, timestamp: str, s
             "version": PIPELINE_VERSION,
             "status": status,
         })
+
+
+def append_cleanup_entries(csv_path: Path, sha256: str, storage_paths: list[str],
+                            from_version: int, timestamp: str) -> None:
+    """Accoda una riga per ogni storagePath diventato orfano dopo un reprocess."""
+    if not storage_paths:
+        return
+    is_new = not csv_path.exists()
+    with open(csv_path, "a", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=CLEANUP_CSV_HEADER)
+        if is_new:
+            pass  # stesso formato posizionale degli altri CSV, niente header
+        for storage_path in storage_paths:
+            writer.writerow({
+                "sha256": sha256,
+                "storagePath": storage_path,
+                "fromVersion": from_version,
+                "timestamp": timestamp,
+            })
+
+
+def read_cleanup_entries(csv_path: Path) -> list[dict]:
+    """Ritorna tutte le righe del CSV di cleanup, file assente = lista vuota."""
+    if not csv_path.exists():
+        return []
+    with open(csv_path, "r", newline="", encoding="utf-8") as f:
+        return list(csv.DictReader(f, fieldnames=CLEANUP_CSV_HEADER))
+
+
+def remove_cleanup_entries(csv_path: Path, deleted_storage_paths: set[str]) -> None:
+    """Rimuove dal CSV le righe i cui storagePath sono stati eliminati con successo da S3."""
+    if not csv_path.exists() or not deleted_storage_paths:
+        return
+    with open(csv_path, "r", newline="", encoding="utf-8") as f:
+        rows = list(csv.DictReader(f, fieldnames=CLEANUP_CSV_HEADER))
+    remaining = [r for r in rows if r["storagePath"] not in deleted_storage_paths]
+    with open(csv_path, "w", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=CLEANUP_CSV_HEADER)
+        for r in remaining:
+            writer.writerow(r)
