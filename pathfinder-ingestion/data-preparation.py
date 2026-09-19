@@ -27,13 +27,13 @@ from ingestion_common import PHOTO_EXT, VIDEO_EXT, ALL_EXT, PIPELINE_VERSION, \
 
 register_heif_opener()
 
-# 161 -> THUMB_SMALL, 300 -> THUMB_LARGE, 600 -> PREVIEW, 1920 -> ORIGINAL
+# 300 -> THUMB_SMALL, 600 -> THUMB_LARGE, 1200 -> PREVIEW, 1920 -> ORIGINAL
 # keep_as_video: se il sorgente è un video, l'asset generato resta un video (True)
 # o diventa un singolo frame estratto come immagine (False, usato per i due THUMB).
 ASSET_SPECS = [
-    ("THUMB_SMALL", 161, "thumb_small", False),
-    ("THUMB_LARGE", 300, "thumb_large", False),
-    ("PREVIEW", 600, "preview", True),
+    ("THUMB_SMALL", 300, "thumb_small", False),
+    ("THUMB_LARGE", 600, "thumb_large", False),
+    ("PREVIEW", 1200, "preview", True),
     ("ORIGINAL", 1920, "original", True),
 ]
 
@@ -183,19 +183,20 @@ def make_image_asset(path: Path, out_path: Path, size: int) -> tuple[bool, Optio
 def make_video_frame_asset(path: Path, out_path: Path, duration: Optional[float], size: int) -> tuple[bool, Optional[str]]:
     seek = "00:00:05" if duration and duration >= 5.1 else "00:00:00"
     result = run(["ffmpeg", "-ss", seek, "-i", str(path), "-vf",
-                  f"scale={size}:{size}:force_original_aspect_ratio=decrease",
+                  f"scale={size}:{size}:force_original_aspect_ratio=decrease:force_divisible_by=2",
                   "-frames:v", "1", str(out_path), "-y"])
+    
     if out_path.exists() and out_path.stat().st_size > 0:
         return True, None
-    return False, f"ffmpeg: {result.stderr.strip()[-300:]}"
+    return False, f"ffmpeg: {result.stderr.strip()}"
 
 
 def make_video_scaled_asset(path: Path, out_path: Path, size: int) -> tuple[bool, Optional[str]]:
     result = run(["ffmpeg", "-i", str(path), "-vf",
-                  f"scale={size}:{size}:force_original_aspect_ratio=decrease", str(out_path), "-y"])
+                  f"scale={size}:{size}:force_original_aspect_ratio=decrease:force_divisible_by=2", str(out_path), "-y"])
     if out_path.exists() and out_path.stat().st_size > 0:
         return True, None
-    return False, f"ffmpeg: {result.stderr.strip()[-300:]}"
+    return False, f"ffmpeg: {result.stderr.strip()}"
 
 
 def to_strict_camel_case(s: str) -> str:

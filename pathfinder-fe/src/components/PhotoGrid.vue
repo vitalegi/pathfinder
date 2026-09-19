@@ -48,7 +48,7 @@ const emit = defineEmits<{
 }>()
 
 function thumbUrl(item: MediaSummaryDto): string {
-  return pickAsset(item, ['THUMB_SMALL', 'THUMB_LARGE', 'PREVIEW'])?.url ?? ''
+  return pickAsset(item, ['THUMB_LARGE', 'PREVIEW'])?.url ?? ''
 }
 
 let timer: number | null = null
