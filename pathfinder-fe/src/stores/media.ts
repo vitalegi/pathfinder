@@ -1,6 +1,11 @@
 import { defineStore } from 'pinia'
 import { apiFetchJson } from '@/apiClient'
-import type { MediaSearchRequestDto, MediaSummaryDto, PageResponse, TagFilterDto } from '@/types/media'
+import type {
+  MediaSearchRequestDto,
+  MediaSummaryDto,
+  PageResponse,
+  TagFilterDto,
+} from '@/types/media'
 import type { Kind } from '@/types/media'
 
 export interface GalleryFilters {
@@ -18,7 +23,7 @@ interface MediaState {
   filters: GalleryFilters
 }
 
-const DEFAULT_PAGE_SIZE = 60
+const DEFAULT_PAGE_SIZE = 30
 
 function defaultFilters(): GalleryFilters {
   return { tagFilters: [], type: null, sortDir: 'desc' }

@@ -27,7 +27,7 @@ const FULL_CACHE = `pathfinder-full-${CACHE_VERSION}`
 const PREVIEW_LIMIT_BYTES = 30 * 1024 * 1024 // 30MB
 const FULL_LIMIT_BYTES = 100 * 1024 * 1024 // 100MB
 
-const TTL_MS = 2 * 60 * 1000 // 2 minuti
+const TTL_MS = 7 * 24 * 60 * 60 * 1000 // 7 giorni
 const CACHED_AT_HEADER = 'sw-cached-at'
 
 const CURRENT_CACHES = new Set([PREVIEW_CACHE, FULL_CACHE])
