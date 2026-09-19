@@ -38,10 +38,21 @@ window.addEventListener('beforeinstallprompt', (event) => {
 
 // Registrazione service worker per la cache degli asset media presigned
 if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.addEventListener('message', (event) => {
+    if (event.data?.type === 'sw-log') {
+      console.debug('[SW]', ...event.data.args)
+    }
+  })
+
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch((error) => {
-      console.error('Registrazione service worker fallita', error)
-    })
+    navigator.serviceWorker
+      .register('/sw.js') //
+      .then((ok) => {
+        console.debug('Registrazione service worker riuscita')
+      })
+      .catch((error) => {
+        console.error('Registrazione service worker fallita', error)
+      })
   })
 }
 

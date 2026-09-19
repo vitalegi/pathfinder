@@ -11,7 +11,13 @@
       @touchend="cancelLongPress"
       @touchmove="cancelLongPress"
     >
-      <img :src="thumbUrl(item)" class="photo" :alt="item.filename" loading="lazy" />
+      <img
+        :src="thumbUrl(item)"
+        class="photo"
+        :alt="item.filename"
+        loading="lazy"
+        crossorigin="anonymous"
+      />
 
       <div v-if="item.type === 'VIDEO'" class="play-icon">▶</div>
 

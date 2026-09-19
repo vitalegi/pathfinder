@@ -20,17 +20,26 @@
 // registrato SOLO se il contenuto byte-a-byte di sw.js è diverso da quello
 // già installato: skipWaiting/clients.claim non bastano se il file resta
 // identico, perché in quel caso l'update non viene nemmeno rilevato.
-const CACHE_VERSION = 'v5'
+const CACHE_VERSION = 'v6'
 const PREVIEW_CACHE = `pathfinder-preview-${CACHE_VERSION}`
 const FULL_CACHE = `pathfinder-full-${CACHE_VERSION}`
 
-const PREVIEW_LIMIT_BYTES = 30 * 1024 * 1024 // 30MB
+const S3_HOSTNAME_SUFFIX = '.s3.eu-south-1.amazonaws.com'
+
+const PREVIEW_LIMIT_BYTES = 2 * 1024 * 1024 * 1024 // 2GB
 const FULL_LIMIT_BYTES = 100 * 1024 * 1024 // 100MB
 
 const TTL_MS = 7 * 24 * 60 * 60 * 1000 // 7 giorni
 const CACHED_AT_HEADER = 'sw-cached-at'
 
 const CURRENT_CACHES = new Set([PREVIEW_CACHE, FULL_CACHE])
+
+function log(...args) {
+  console.debug(...args) // resta comunque utile se la console del SW funziona
+  self.clients.matchAll().then((clients) => {
+    clients.forEach((client) => client.postMessage({ type: 'sw-log', args }))
+  })
+}
 
 self.addEventListener('install', (event) => {
   self.skipWaiting()
@@ -56,10 +65,10 @@ self.addEventListener('activate', (event) => {
  * Ritorna null se la richiesta non è un asset media da cachare.
  */
 function resolveCacheName(url) {
-  if (url.pathname.startsWith('/preview/')) return PREVIEW_CACHE
-  if (url.pathname.startsWith('/thumb-small/')) return PREVIEW_CACHE
-  if (url.pathname.startsWith('/thumb-large/')) return PREVIEW_CACHE
-  if (url.pathname.startsWith('/original/')) return FULL_CACHE
+  if (url.pathname.includes('/preview/')) return PREVIEW_CACHE
+  if (url.pathname.includes('/thumb_small/')) return PREVIEW_CACHE
+  if (url.pathname.includes('/thumb_large/')) return PREVIEW_CACHE
+  if (url.pathname.includes('/original/')) return FULL_CACHE
   return null
 }
 
@@ -73,6 +82,10 @@ function limitForCache(cacheName) {
  */
 function cacheKeyFor(url) {
   return new Request(url.origin + url.pathname)
+}
+
+function cacheKeyStringify(key) {
+  return JSON.stringify({ url: key.url })
 }
 
 async function responseSizeBytes(response) {
@@ -171,14 +184,16 @@ async function handleMediaRequest(event, cacheName) {
   const cached = await cache.match(key, { ignoreSearch: true })
   if (cached) {
     if (isExpired(cached)) {
+      log('TTL scaduto per ' + cacheKeyStringify(key))
       await cache.delete(key)
     } else {
+      log('HIT per ' + cacheKeyStringify(key))
       // hit valido: fire-and-forget touch per aggiornare la recency, risposta immediata
       void touch(cache, key, cached.clone())
       return cached
     }
   }
-
+  log('MISS per ' + cacheKeyStringify(key))
   const networkResponse = await fetch(event.request)
   if (networkResponse.ok) {
     const withMeta = await withCachedAt(networkResponse.clone())
@@ -190,7 +205,12 @@ async function handleMediaRequest(event, cacheName) {
 
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url)
+  if (!url.hostname.endsWith(S3_HOSTNAME_SUFFIX)) {
+    return
+  }
+
   const cacheName = resolveCacheName(url)
+  log('url: ' + url + ' cacheName: ' + cacheName)
 
   if (!cacheName || event.request.method !== 'GET') {
     return // richiesta non gestita dal SW, passa alla rete normalmente
