@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import Menubar from 'primevue/menubar'
 import Button from 'primevue/button'
 import { useAuthStore } from '@/stores/auth'
@@ -8,6 +8,11 @@ import InstallPrompt from '@/components/InstallPrompt.vue'
 
 const auth = useAuthStore()
 const router = useRouter()
+const route = useRoute()
+
+// La galleria ha una toolbar dedicata (filtro, menu con logout, Seleziona),
+// quindi qui nascondiamo la Menubar generica per non duplicarla.
+const showGlobalMenubar = computed(() => route.name !== 'gallery')
 
 // command invece di url: url renderizza un vero <a href>, che scatena una
 // navigazione browser nativa (reload completo) invece che client-side
@@ -22,9 +27,15 @@ function handleLogout() {
 </script>
 
 <template>
-  <Menubar :model="items">
+  <Menubar v-if="showGlobalMenubar" :model="items">
     <template #end>
-      <Button v-if="auth.isAuthenticated" label="Esci" severity="secondary" text @click="handleLogout" />
+      <Button
+        v-if="auth.isAuthenticated"
+        label="Esci"
+        severity="secondary"
+        text
+        @click="handleLogout"
+      />
     </template>
   </Menubar>
 

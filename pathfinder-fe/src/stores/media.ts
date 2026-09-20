@@ -23,7 +23,8 @@ interface MediaState {
   filters: GalleryFilters
 }
 
-const DEFAULT_PAGE_SIZE = 30
+const DEFAULT_PAGE_SIZE_FIRST_BATCH = 12
+const DEFAULT_PAGE_SIZE = 6
 
 function defaultFilters(): GalleryFilters {
   return { tagFilters: [], type: null, sortDir: 'desc' }
@@ -75,7 +76,7 @@ export const useMediaStore = defineStore('media', {
         maxLon: null,
         sortDir: this.filters.sortDir,
         cursor: this.cursor,
-        pageSize: DEFAULT_PAGE_SIZE,
+        pageSize: this.cursor === null ? DEFAULT_PAGE_SIZE_FIRST_BATCH : DEFAULT_PAGE_SIZE,
       }
 
       try {

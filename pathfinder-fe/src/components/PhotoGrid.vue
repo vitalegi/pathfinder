@@ -5,11 +5,10 @@
       :key="item.mediaId"
       :id="`photo-${item.mediaId}`"
       class="photo-wrapper"
-      @click="onClick(item.mediaId)"
-      @contextmenu.prevent="emit('toggleSelection', item.mediaId)"
-      @touchstart="startLongPress(item.mediaId)"
-      @touchend="cancelLongPress"
-      @touchmove="cancelLongPress"
+      @pointerdown="onPointerDown(item.mediaId, $event)"
+      @pointerup="onPointerUp(item.mediaId, $event)"
+      @pointerleave="onPointerLeave"
+      @pointercancel="onPointerCancel(item.mediaId, $event)"
     >
       <img
         :src="thumbUrl(item)"
@@ -21,17 +20,20 @@
 
       <div v-if="item.type === 'VIDEO'" class="play-icon">▶</div>
 
-      <div
-        v-if="selected.length > 0"
-        class="check"
-        @click.stop="emit('toggleSelection', item.mediaId)"
-      >
+      <div v-if="selectionMode" class="check" @click.stop="emit('toggleSelection', item.mediaId)">
         {{ selectionIndex(item.mediaId) ?? '○' }}
       </div>
     </div>
 
-    <div ref="sentinel" class="sentinel"></div>
-    <div v-if="loading" class="loading">Caricamento…</div>
+    <div ref="sentinel" class="sentinel">
+      <Button
+        v-if="!loading"
+        label="Carica di più"
+        style="margin-top: 40px"
+        text
+        @click="emit('loadMore')"
+      />
+    </div>
   </div>
 </template>
 
@@ -39,10 +41,12 @@
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { MediaSummaryDto } from '@/types/media'
 import { pickAsset } from '@/types/media'
+import Button from 'primevue/button'
 
 const props = defineProps<{
   items: MediaSummaryDto[]
   selected: string[]
+  selectionMode: boolean
   loading: boolean
   hasMore: boolean
 }>()
@@ -57,35 +61,104 @@ function thumbUrl(item: MediaSummaryDto): string {
   return pickAsset(item, ['THUMB_LARGE', 'PREVIEW'])?.url ?? ''
 }
 
-let timer: number | null = null
-let longPressTriggered = false
-
-function startLongPress(mediaId: string) {
-  longPressTriggered = false
-  timer = window.setTimeout(() => {
-    longPressTriggered = true
-    emit('toggleSelection', mediaId)
-  }, 500)
+function selectionIndex(mediaId: string) {
+  const index = props.selected.indexOf(mediaId)
+  return index >= 0 ? index + 1 : null
 }
 
+// --- Interazione: mouse (desktop) e touch (mobile) hanno regole diverse ---
+//
+// Desktop: il click sull'anteprima apre SEMPRE il media; la selezione si
+// gestisce solo cliccando sul pallino in alto a destra (niente più tasto
+// destro, era un'azione duplicata rispetto al pulsante "Seleziona").
+//
+// Mobile: fuori dalla modalità selezione, tap apre e long-press avvia la
+// selezione; una volta in modalità selezione il significato si inverte —
+// tap seleziona/deseleziona, long-press apre comunque il media.
+let longPressTimer: number | null = null
+let longPressTriggered = false
+let isTouchInteraction = false
+
 function cancelLongPress() {
-  if (timer) {
-    clearTimeout(timer)
-    timer = null
+  if (longPressTimer) {
+    clearTimeout(longPressTimer)
+    longPressTimer = null
   }
 }
 
-function onClick(mediaId: string) {
+function resetStatus() {
+  cancelLongPress()
+  isTouchInteraction = false
+  longPressTriggered = false
+}
+
+function onPointerLeave(event: PointerEvent) {
+  if (!event.isPrimary) {
+    resetStatus()
+    return
+  }
+  if (!isTouchInteraction) {
+    return
+  }
+  resetStatus()
+}
+
+function onPointerDown(mediaId: string, event: PointerEvent) {
+  if (!event.isPrimary) {
+    resetStatus()
+    return
+  }
+  // on a mouse, not left click ==> reset and ignore
+  if (event.pointerType === 'mouse' && event.button !== 0) {
+    isTouchInteraction = false
+    longPressTriggered = false
+    return
+  }
+  isTouchInteraction = true
+  longPressTriggered = false
+  longPressTimer = window.setTimeout(() => {
+    longPressTriggered = true
+    if (props.selectionMode) {
+      emit('open', mediaId)
+    } else {
+      emit('toggleSelection', mediaId)
+    }
+  }, 500)
+}
+
+function onPointerUp(mediaId: string, event: PointerEvent) {
+  if (!event.isPrimary) {
+    resetStatus()
+    return
+  }
+  if (!isTouchInteraction) {
+    return
+  }
+  cancelLongPress()
+
+  // In entrambi i casi (tap gestito qui, o long-press già scattato sopra)
+  // preveniamo il click sintetico che il browser genera dopo touchend, per
+  // non eseguire l'azione una seconda volta tramite onClick.
+  event.preventDefault()
+
   if (longPressTriggered) {
     longPressTriggered = false
     return
   }
-  emit('open', mediaId)
+
+  if (props.selectionMode) emit('toggleSelection', mediaId)
+  else emit('open', mediaId)
 }
 
-function selectionIndex(mediaId: string) {
-  const index = props.selected.indexOf(mediaId)
-  return index >= 0 ? index + 1 : null
+function onPointerCancel(mediaId: string, event: PointerEvent) {
+  if (!event.isPrimary) {
+    resetStatus()
+    return
+  }
+  if (!isTouchInteraction) {
+    return
+  }
+  resetStatus()
 }
 
 // --- Infinite scroll: IntersectionObserver su un sentinel in fondo alla griglia ---
@@ -102,7 +175,7 @@ function setupObserver() {
         emit('loadMore')
       }
     },
-    { rootMargin: '400px' }, // trigger un po' prima di raggiungere il fondo
+    { rootMargin: '200px' }, // trigger un po' prima di raggiungere il fondo
   )
   observer.observe(sentinel.value)
 }
@@ -130,6 +203,16 @@ watch(sentinel, setupObserver)
   object-fit: cover;
   display: block;
   background: #e5e7eb;
+
+  /* Blocca il popup/anteprima di iOS Safari */
+  -webkit-touch-callout: none;
+
+  /* Evita che l'immagine venga evidenziata/selezionata */
+  -webkit-user-select: none;
+  user-select: none;
+
+  /* Impedisce il drag&drop nativo dell'immagine */
+  -webkit-user-drag: none;
 }
 
 .play-icon {
@@ -160,7 +243,6 @@ watch(sentinel, setupObserver)
 
 .sentinel {
   grid-column: 1 / -1;
-  height: 1px;
 }
 
 .loading {

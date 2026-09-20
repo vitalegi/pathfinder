@@ -3,8 +3,11 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import PhotoGrid from '@/components/PhotoGrid.vue'
 import PhotoViewer from '@/components/PhotoViewer.vue'
+import GalleryToolbar from '@/components/GalleryToolbar.vue'
+import FilterSheet from '@/components/FilterSheet.vue'
+import SelectionBar from '@/components/SelectionBar.vue'
 import { useMediaStore } from '@/stores/media'
-import type { Kind } from '@/types/media'
+import type { Kind, TagFilterDto } from '@/types/media'
 
 const props = defineProps<{ mediaId?: string }>()
 
@@ -13,16 +16,30 @@ const router = useRouter()
 const mediaStore = useMediaStore()
 
 const selectedIds = ref<string[]>([])
+const selectionMode = ref(false)
+const filtersOpen = ref(false)
+
+function parseTagFiltersFromQuery(raw: unknown): TagFilterDto[] {
+  if (typeof raw !== 'string' || !raw) return []
+  try {
+    const parsed = JSON.parse(raw)
+    if (Array.isArray(parsed)) return parsed as TagFilterDto[]
+  } catch {
+    // query string malformata (es. modificata a mano): la ignoriamo
+  }
+  return []
+}
 
 // Bootstrap: se è la prima volta in questa sessione (store vuoto), legge i
-// filtri dalla query string e carica la prima pagina. Se lo store ha già
-// dati (si torna da un overlay o da un'altra route), non tocca nulla:
-// scroll e dati restano quelli di prima, nessun refetch.
+// filtri (incluso tagFilters) dalla query string e carica la prima pagina.
+// Se lo store ha già dati (si torna da un overlay o da un'altra route), non
+// tocca nulla: scroll e dati restano quelli di prima, nessun refetch.
 onMounted(async () => {
   if (mediaStore.items.length === 0) {
     const sortDir = route.query.sort === 'asc' ? 'asc' : 'desc'
     const type = (route.query.type as Kind | undefined) ?? null
-    mediaStore.filters = { tagFilters: [], type, sortDir }
+    const tagFilters = parseTagFiltersFromQuery(route.query.tags)
+    mediaStore.filters = { tagFilters, type, sortDir }
     await mediaStore.fetchNextPage()
   }
 })
@@ -40,9 +57,24 @@ const hasNext = computed(
 function toggleSelection(mediaId: string) {
   const index = selectedIds.value.indexOf(mediaId)
   if (index >= 0) {
-    selectedIds.value = [...selectedIds.value.slice(0, index), ...selectedIds.value.slice(index + 1)]
+    selectedIds.value = [
+      ...selectedIds.value.slice(0, index),
+      ...selectedIds.value.slice(index + 1),
+    ]
   } else {
     selectedIds.value = [...selectedIds.value, mediaId]
+    // Selezionare un elemento (long-press, tasto destro, check nel viewer)
+    // attiva la modalità selezione anche se non partita dal bottone "Seleziona".
+    selectionMode.value = true
+  }
+}
+
+function toggleSelectionMode() {
+  if (selectionMode.value) {
+    selectionMode.value = false
+    selectedIds.value = []
+  } else {
+    selectionMode.value = true
   }
 }
 
@@ -53,10 +85,6 @@ function toggleSelection(mediaId: string) {
 let openedInternally = props.mediaId === undefined
 
 function openPhoto(mediaId: string) {
-  if (selectedIds.value.length > 0) {
-    toggleSelection(mediaId)
-    return
-  }
   openedInternally = true
   router.push({ name: 'gallery', params: { mediaId }, query: route.query })
 }
@@ -89,8 +117,27 @@ function loadMore() {
   void mediaStore.fetchNextPage()
 }
 
-// Se i filtri cambiano altrove (UI filtri, non ancora implementata), sync
-// automatico con la query string per far sopravvivere il F5.
+async function applyFilters(payload: { tagFilters: TagFilterDto[]; sortDir: 'asc' | 'desc' }) {
+  await mediaStore.setFilters(payload)
+}
+
+// Azioni sulla selezione multipla: endpoint backend non ancora esposti
+// (definiti solo a livello di contratto: POST /media/share, /media/download,
+// /media/delete). Wiring pronto, da completare quando saranno disponibili.
+async function shareSelected() {
+  // TODO: POST /media/share con selectedIds, poi apertura pannello share di sistema
+}
+
+async function downloadSelected() {
+  // TODO: POST /media/download con selectedIds, poi download dello zip risultante
+}
+
+async function deleteSelected() {
+  // TODO: POST /media/delete con selectedIds (soft-delete)
+}
+
+// Se i filtri cambiano (bottom sheet), sync automatico con la query string
+// per far sopravvivere il F5.
 watch(
   () => mediaStore.filters,
   (filters) => {
@@ -98,6 +145,8 @@ watch(
     query.sort = filters.sortDir
     if (filters.type) query.type = filters.type
     else delete query.type
+    if (filters.tagFilters.length > 0) query.tags = JSON.stringify(filters.tagFilters)
+    else delete query.tags
     router.replace({ query })
   },
   { deep: true },
@@ -105,12 +154,18 @@ watch(
 </script>
 
 <template>
-  <div class="selection-counter" v-if="selectedIds.length > 0">{{ selectedIds.length }} selezionate</div>
+  <GalleryToolbar
+    v-show="!currentMedia"
+    :selection-mode="selectionMode"
+    @open-filters="filtersOpen = true"
+    @toggle-selection-mode="toggleSelectionMode"
+  />
 
   <PhotoGrid
     v-show="!currentMedia"
     :items="mediaStore.items"
     :selected="selectedIds"
+    :selection-mode="selectionMode"
     :loading="mediaStore.loading"
     :has-more="mediaStore.hasMore"
     @open="openPhoto"
@@ -129,15 +184,19 @@ watch(
     @next="goToOffset(1)"
     @toggle-selection="toggleSelection(currentMedia.mediaId)"
   />
-</template>
 
-<style scoped>
-.selection-counter {
-  position: sticky;
-  top: 0;
-  text-align: right;
-  padding: 1rem;
-  background: white;
-  z-index: 100;
-}
-</style>
+  <FilterSheet
+    v-model:visible="filtersOpen"
+    :tag-filters="mediaStore.filters.tagFilters"
+    :sort-dir="mediaStore.filters.sortDir"
+    @apply="applyFilters"
+  />
+
+  <SelectionBar
+    v-if="selectionMode"
+    :count="selectedIds.length"
+    @share="shareSelected"
+    @download="downloadSelected"
+    @delete="deleteSelected"
+  />
+</template>
