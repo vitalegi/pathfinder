@@ -1,3 +1,52 @@
+<template>
+  <div :inert="!!currentMedia" class="gallery-page">
+    <GalleryToolbar
+      :selection-mode="selectionMode"
+      @open-filters="filtersOpen = true"
+      @toggle-selection-mode="toggleSelectionMode"
+    />
+
+    <PhotoGrid
+      class="gallery-page__grid"
+      :items="mediaStore.items"
+      :selected="selectedIds"
+      :selection-mode="selectionMode"
+      :loading="mediaStore.loading"
+      :has-more="mediaStore.hasMore"
+      @open="openPhoto"
+      @toggle-selection="toggleSelection"
+      @load-more="loadMore"
+    />
+  </div>
+
+  <PhotoViewer
+    v-if="currentMedia"
+    :media="currentMedia"
+    :selected="selectedIds"
+    :has-prev="hasPrev"
+    :has-next="hasNext"
+    @close="closePhoto"
+    @prev="goToOffset(-1)"
+    @next="goToOffset(1)"
+    @toggle-selection="toggleSelection(currentMedia.mediaId)"
+  />
+
+  <FilterSheet
+    v-model:visible="filtersOpen"
+    :tag-filters="mediaStore.filters.tagFilters"
+    :sort-dir="mediaStore.filters.sortDir"
+    @apply="applyFilters"
+  />
+
+  <SelectionBar
+    v-if="selectionMode"
+    :count="selectedIds.length"
+    @share="shareSelected"
+    @download="downloadSelected"
+    @delete="deleteSelected"
+  />
+</template>
+
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -153,50 +202,20 @@ watch(
 )
 </script>
 
-<template>
-  <GalleryToolbar
-    v-show="!currentMedia"
-    :selection-mode="selectionMode"
-    @open-filters="filtersOpen = true"
-    @toggle-selection-mode="toggleSelectionMode"
-  />
+<style scoped>
+/* PhotoGrid ora scrolla al suo interno (necessario per la
+   virtualizzazione), quindi gli serve un'altezza esplicita invece che
+   crescere con il contenuto come faceva prima con lo scroll di pagina.
+   `calc` sottrae il padding-top di 2rem impostato su .container in
+   App.vue, unico offset esterno da tenere in conto qui. */
+.gallery-page {
+  display: flex;
+  flex-direction: column;
+  height: calc(100dvh - 2rem);
+}
 
-  <PhotoGrid
-    v-show="!currentMedia"
-    :items="mediaStore.items"
-    :selected="selectedIds"
-    :selection-mode="selectionMode"
-    :loading="mediaStore.loading"
-    :has-more="mediaStore.hasMore"
-    @open="openPhoto"
-    @toggle-selection="toggleSelection"
-    @load-more="loadMore"
-  />
-
-  <PhotoViewer
-    v-if="currentMedia"
-    :media="currentMedia"
-    :selected="selectedIds"
-    :has-prev="hasPrev"
-    :has-next="hasNext"
-    @close="closePhoto"
-    @prev="goToOffset(-1)"
-    @next="goToOffset(1)"
-    @toggle-selection="toggleSelection(currentMedia.mediaId)"
-  />
-
-  <FilterSheet
-    v-model:visible="filtersOpen"
-    :tag-filters="mediaStore.filters.tagFilters"
-    :sort-dir="mediaStore.filters.sortDir"
-    @apply="applyFilters"
-  />
-
-  <SelectionBar
-    v-if="selectionMode"
-    :count="selectedIds.length"
-    @share="shareSelected"
-    @download="downloadSelected"
-    @delete="deleteSelected"
-  />
-</template>
+.gallery-page__grid {
+  flex: 1;
+  min-height: 0;
+}
+</style>

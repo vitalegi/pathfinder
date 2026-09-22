@@ -1,47 +1,44 @@
 <template>
-  <div class="gallery">
-    <div
-      v-for="item in items"
-      :key="item.mediaId"
-      :id="`photo-${item.mediaId}`"
-      class="photo-wrapper"
-      @pointerdown="onPointerDown(item.mediaId, $event)"
-      @pointerup="onPointerUp(item.mediaId, $event)"
-      @pointerleave="onPointerLeave"
-      @pointercancel="onPointerCancel(item.mediaId, $event)"
-    >
-      <img
-        :src="thumbUrl(item)"
-        class="photo"
-        :alt="item.filename"
-        loading="lazy"
-        crossorigin="anonymous"
-      />
-
-      <div v-if="item.type === 'VIDEO'" class="play-icon">▶</div>
-
-      <div v-if="selectionMode" class="check" @click.stop="emit('toggleSelection', item.mediaId)">
-        {{ selectionIndex(item.mediaId) ?? '○' }}
+  <div ref="scrollEl" class="gallery-scroll">
+    <div class="gallery-spacer" :style="{ height: `${rowVirtualizer.getTotalSize()}px` }">
+      <div
+        v-for="virtualRow in rowVirtualizer.getVirtualItems()"
+        :key="elementKey(virtualRow.key)"
+        class="gallery-row"
+        :style="{
+          transform: `translateY(${virtualRow.start}px)`,
+          gridTemplateColumns: `repeat(${columns}, ${cellSize}px)`,
+          gap: `${GAP}px`,
+        }"
+      >
+        <PhotoCell
+          v-for="item in rows[virtualRow.index]"
+          :key="item.mediaId"
+          :item="item"
+          :selection-mode="selectionMode"
+          :is-selected="selected.includes(item.mediaId)"
+          :selection-index="selectionIndexOf(item.mediaId)"
+          :style="{ width: `${cellSize}px`, height: `${cellSize}px` }"
+          @open="emit('open', $event)"
+          @toggle-selection="emit('toggleSelection', $event)"
+        />
       </div>
     </div>
 
-    <div ref="sentinel" class="sentinel">
-      <Button
-        v-if="!loading"
-        label="Carica di più"
-        style="margin-top: 40px"
-        text
-        @click="emit('loadMore')"
-      />
+    <div v-if="loading" class="status-row">Caricamento…</div>
+    <div v-else-if="hasMore" class="status-row">
+      <Button label="Carica di più" text @click="emit('loadMore')" />
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
+import { useVirtualizer } from '@tanstack/vue-virtual'
 import type { MediaSummaryDto } from '@/types/media'
-import { pickAsset } from '@/types/media'
+import PhotoCell from '@/components/PhotoCell.vue'
 import Button from 'primevue/button'
+import { useElementWidth } from '@/composables/useElementWidth'
 
 const props = defineProps<{
   items: MediaSummaryDto[]
@@ -57,196 +54,120 @@ const emit = defineEmits<{
   loadMore: []
 }>()
 
-function thumbUrl(item: MediaSummaryDto): string {
-  return pickAsset(item, ['THUMB_LARGE', 'PREVIEW'])?.url ?? ''
+// --- Layout: colonne fisse su mobile, variabili (300px per cella) su desktop ---
+// Stesse regole già in uso prima della virtualizzazione, solo spostate qui
+// perché ora servono anche per calcolare l'altezza stimata di ogni riga.
+const GAP = 6
+const MOBILE_BREAKPOINT = 640
+const DESKTOP_CELL_TARGET = 300
+
+const scrollEl = ref<HTMLElement | null>(null)
+const containerWidth = useElementWidth(scrollEl)
+
+const columns = computed(() => {
+  const width = containerWidth.value
+  if (width <= 0) return 3
+  if (width < MOBILE_BREAKPOINT) return 3
+  return Math.max(3, Math.floor((width + GAP) / (DESKTOP_CELL_TARGET + GAP)))
+})
+
+const cellSize = computed(() => {
+  const width = containerWidth.value
+  if (width <= 0 || columns.value <= 0) return 0
+  return Math.floor((width - GAP * (columns.value - 1)) / columns.value)
+})
+
+const rowHeight = computed(() => cellSize.value + GAP)
+
+// --- Righe: ogni riga virtuale contiene `columns` foto ---
+function chunk<T>(arr: T[], size: number): T[][] {
+  if (size <= 0) return []
+  const result: T[][] = []
+  for (let i = 0; i < arr.length; i += size) {
+    result.push(arr.slice(i, i + size))
+  }
+  return result
 }
 
-function selectionIndex(mediaId: string) {
+const rows = computed(() => chunk(props.items, columns.value))
+
+function selectionIndexOf(mediaId: string): number | null {
   const index = props.selected.indexOf(mediaId)
   return index >= 0 ? index + 1 : null
 }
 
-// --- Interazione: mouse (desktop) e touch (mobile) hanno regole diverse ---
-//
-// Desktop: il click sull'anteprima apre SEMPRE il media; la selezione si
-// gestisce solo cliccando sul pallino in alto a destra (niente più tasto
-// destro, era un'azione duplicata rispetto al pulsante "Seleziona").
-//
-// Mobile: fuori dalla modalità selezione, tap apre e long-press avvia la
-// selezione; una volta in modalità selezione il significato si inverte —
-// tap seleziona/deseleziona, long-press apre comunque il media.
-let longPressTimer: number | null = null
-let longPressTriggered = false
-let isTouchInteraction = false
-
-function cancelLongPress() {
-  if (longPressTimer) {
-    clearTimeout(longPressTimer)
-    longPressTimer = null
+function elementKey(key: number | string | bigint): number | string {
+  if (typeof key === 'bigint') {
+    return key.toString()
   }
+  return key
 }
 
-function resetStatus() {
-  cancelLongPress()
-  isTouchInteraction = false
-  longPressTriggered = false
-}
+// --- Virtualizzatore verticale: una riga = un item virtuale ---
+// Righe di altezza nota e fissa (celle sempre quadrate), quindi niente
+// misurazione dinamica: estimateSize basta ed è sempre esatto.
+const rowVirtualizer = useVirtualizer(
+  computed(() => ({
+    count: rows.value.length,
+    getScrollElement: () => scrollEl.value,
+    estimateSize: () => rowHeight.value,
+    overscan: 6,
+  })),
+)
 
-function onPointerLeave(event: PointerEvent) {
-  if (!event.isPrimary) {
-    resetStatus()
-    return
-  }
-  if (!isTouchInteraction) {
-    return
-  }
-  resetStatus()
-}
+// estimateSize cambia quando cambia rowHeight (resize finestra), ma il
+// virtualizzatore mette in cache l'altezza già calcolata per le righe già
+// viste: senza questo watcher, ridimensionando la finestra le celle si
+// adattano in larghezza (legata direttamente a cellSize via style) ma lo
+// spazio verticale tra le righe resta quello vecchio. measure() forza lo
+// scarto della cache e il ricalcolo con il nuovo estimateSize.
+watch(rowHeight, () => rowVirtualizer.value.measure())
 
-function onPointerDown(mediaId: string, event: PointerEvent) {
-  if (!event.isPrimary) {
-    resetStatus()
-    return
-  }
-  // on a mouse, not left click ==> reset and ignore
-  if (event.pointerType === 'mouse' && event.button !== 0) {
-    isTouchInteraction = false
-    longPressTriggered = false
-    return
-  }
-  isTouchInteraction = true
-  longPressTriggered = false
-  longPressTimer = window.setTimeout(() => {
-    longPressTriggered = true
-    if (props.selectionMode) {
-      emit('open', mediaId)
-    } else {
-      emit('toggleSelection', mediaId)
+// --- Trigger caricamento pagina successiva ---
+// Sostituisce il vecchio IntersectionObserver su un sentinel: qui il
+// sentinel non è garantito essere renderizzato, quindi controlliamo
+// direttamente l'ultimo indice visibile rispetto al totale righe caricate.
+watch(
+  () => rowVirtualizer.value.getVirtualItems(),
+  (virtualItems) => {
+    const last = virtualItems[virtualItems.length - 1]
+    if (!last) return
+    if (last.index >= rows.value.length - 1 && props.hasMore && !props.loading) {
+      emit('loadMore')
     }
-  }, 500)
-}
-
-function onPointerUp(mediaId: string, event: PointerEvent) {
-  if (!event.isPrimary) {
-    resetStatus()
-    return
-  }
-  if (!isTouchInteraction) {
-    return
-  }
-  cancelLongPress()
-
-  // In entrambi i casi (tap gestito qui, o long-press già scattato sopra)
-  // preveniamo il click sintetico che il browser genera dopo touchend, per
-  // non eseguire l'azione una seconda volta tramite onClick.
-  event.preventDefault()
-
-  if (longPressTriggered) {
-    longPressTriggered = false
-    return
-  }
-
-  if (props.selectionMode) emit('toggleSelection', mediaId)
-  else emit('open', mediaId)
-}
-
-function onPointerCancel(mediaId: string, event: PointerEvent) {
-  if (!event.isPrimary) {
-    resetStatus()
-    return
-  }
-  if (!isTouchInteraction) {
-    return
-  }
-  resetStatus()
-}
-
-// --- Infinite scroll: IntersectionObserver su un sentinel in fondo alla griglia ---
-const sentinel = ref<HTMLElement | null>(null)
-let observer: IntersectionObserver | null = null
-
-function setupObserver() {
-  observer?.disconnect()
-  if (!sentinel.value) return
-
-  observer = new IntersectionObserver(
-    (entries) => {
-      if (entries[0]?.isIntersecting && props.hasMore && !props.loading) {
-        emit('loadMore')
-      }
-    },
-    { rootMargin: '200px' }, // trigger un po' prima di raggiungere il fondo
-  )
-  observer.observe(sentinel.value)
-}
-
-onMounted(setupObserver)
-onBeforeUnmount(() => observer?.disconnect())
-watch(sentinel, setupObserver)
+  },
+)
 </script>
 
 <style scoped>
-.gallery {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  grid-auto-rows: 1fr;
-  gap: 4px;
+.gallery-scroll {
+  height: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+
+  /* Firefox */
+  scrollbar-width: none;
 }
 
-.photo-wrapper {
+.gallery-scroll::-webkit-scrollbar {
+  /* Chrome, Safari, Edge */
+  display: none;
+}
+
+.gallery-spacer {
   position: relative;
-}
-
-.photo {
   width: 100%;
-  aspect-ratio: 1;
-  object-fit: cover;
-  display: block;
-  background: #e5e7eb;
-
-  /* Blocca il popup/anteprima di iOS Safari */
-  -webkit-touch-callout: none;
-
-  /* Evita che l'immagine venga evidenziata/selezionata */
-  -webkit-user-select: none;
-  user-select: none;
-
-  /* Impedisce il drag&drop nativo dell'immagine */
-  -webkit-user-drag: none;
 }
 
-.play-icon {
+.gallery-row {
   position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  color: white;
-  font-size: 1.5rem;
-  text-shadow: 0 0 6px rgba(0, 0, 0, 0.6);
-  pointer-events: none;
-}
-
-.check {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: white;
-  display: flex;
+  top: 0;
+  left: 0;
+  display: grid;
   justify-content: center;
-  align-items: center;
-  font-weight: bold;
-  cursor: pointer;
 }
 
-.sentinel {
-  grid-column: 1 / -1;
-}
-
-.loading {
-  grid-column: 1 / -1;
+.status-row {
   text-align: center;
   padding: 1rem;
   color: #6b7280;

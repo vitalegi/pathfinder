@@ -17,6 +17,7 @@
   },
   "dependencies": {
     "@primeuix/themes": "^3.0.0",
+    "@tanstack/vue-virtual": "^3.13.39",
     "pinia": "^4.0.2",
     "primeicons": "^8.0.0",
     "primevue": "^5.0.1",

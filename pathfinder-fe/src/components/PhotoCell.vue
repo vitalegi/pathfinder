@@ -1,0 +1,214 @@
+<template>
+  <div
+    class="photo-wrapper"
+    :id="`photo-${item.mediaId}`"
+    @pointerdown="onPointerDown"
+    @pointerup="onPointerUp"
+    @pointerleave="onPointerLeave"
+    @pointercancel="onPointerCancel"
+  >
+    <img
+      v-if="canLoad"
+      :src="thumbUrl"
+      class="photo"
+      :alt="item.filename"
+      crossorigin="anonymous"
+      @load="onSettled"
+      @error="onSettled"
+    />
+    <div v-else class="photo photo--placeholder" aria-hidden="true" />
+
+    <div v-if="item.type === 'VIDEO'" class="play-icon">▶</div>
+
+    <div v-if="selectionMode" class="check" @click.stop="emit('toggleSelection', item.mediaId)">
+      {{ selectionIndex ?? '○' }}
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import type { MediaSummaryDto } from '@/types/media'
+import { pickAsset } from '@/types/media'
+import { releaseLoadSlot, requestLoadSlot } from '@/composables/useImageLoadQueue'
+
+const props = defineProps<{
+  item: MediaSummaryDto
+  selectionMode: boolean
+  isSelected: boolean
+  selectionIndex: number | null
+}>()
+
+const emit = defineEmits<{
+  open: [mediaId: string]
+  toggleSelection: [mediaId: string]
+}>()
+
+const thumbUrl = computed(() => pickAsset(props.item, ['THUMB_LARGE', 'PREVIEW'])?.url ?? '')
+
+// --- Limite di caricamenti in parallelo ---
+// La cella non monta l'<img> finché non riceve uno slot dalla coda
+// condivisa: il montaggio da parte del virtual scroller (viewport +
+// overscan) può già avvenire per più celle insieme, ma il fetch/decode
+// dell'immagine vera e propria parte solo per un numero limitato alla
+// volta. Sostituisce `loading="lazy"`, ormai ridondante: il virtual
+// scroller già non monta le celle lontane dal viewport, quindi il
+// controllo di "quanto è vicino" non serve più — qui si controlla invece
+// "quanti caricamenti sono attivi ora".
+const canLoad = ref(false)
+let loadToken: symbol | null = null
+let slotGranted = false
+
+function releaseSlotIfHeld() {
+  if (loadToken) {
+    releaseLoadSlot(loadToken, slotGranted)
+    loadToken = null
+    slotGranted = false
+  }
+}
+
+function onSettled() {
+  releaseSlotIfHeld()
+}
+
+onMounted(() => {
+  loadToken = requestLoadSlot(() => {
+    slotGranted = true
+    canLoad.value = true
+  })
+})
+
+onBeforeUnmount(releaseSlotIfHeld)
+
+// --- Interazione: mouse (desktop) e touch (mobile) hanno regole diverse ---
+// Logica invariata rispetto a prima, solo spostata dal componente griglia
+// al singolo componente cella: qui riguarda un solo item, non serve più
+// distinguere quale mediaId ha generato l'evento.
+let longPressTimer: number | null = null
+let longPressTriggered = false
+let isTouchInteraction = false
+
+function cancelLongPress() {
+  if (longPressTimer) {
+    clearTimeout(longPressTimer)
+    longPressTimer = null
+  }
+}
+
+function resetStatus() {
+  cancelLongPress()
+  isTouchInteraction = false
+  longPressTriggered = false
+}
+
+function onPointerLeave(event: PointerEvent) {
+  if (!event.isPrimary) {
+    resetStatus()
+    return
+  }
+  if (!isTouchInteraction) {
+    return
+  }
+  resetStatus()
+}
+
+function onPointerDown(event: PointerEvent) {
+  if (!event.isPrimary) {
+    resetStatus()
+    return
+  }
+  if (event.pointerType === 'mouse' && event.button !== 0) {
+    isTouchInteraction = false
+    longPressTriggered = false
+    return
+  }
+  isTouchInteraction = true
+  longPressTriggered = false
+  longPressTimer = window.setTimeout(() => {
+    longPressTriggered = true
+    if (props.selectionMode) {
+      emit('open', props.item.mediaId)
+    } else {
+      emit('toggleSelection', props.item.mediaId)
+    }
+  }, 500)
+}
+
+function onPointerUp(event: PointerEvent) {
+  if (!event.isPrimary) {
+    resetStatus()
+    return
+  }
+  if (!isTouchInteraction) {
+    return
+  }
+  cancelLongPress()
+
+  event.preventDefault()
+
+  if (longPressTriggered) {
+    longPressTriggered = false
+    return
+  }
+
+  if (props.selectionMode) emit('toggleSelection', props.item.mediaId)
+  else emit('open', props.item.mediaId)
+}
+
+function onPointerCancel(event: PointerEvent) {
+  if (!event.isPrimary) {
+    resetStatus()
+    return
+  }
+  if (!isTouchInteraction) {
+    return
+  }
+  resetStatus()
+}
+</script>
+
+<style scoped>
+.photo-wrapper {
+  position: relative;
+}
+
+.photo {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  display: block;
+  background: #e5e7eb;
+
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.play-icon {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  color: white;
+  font-size: 1.5rem;
+  text-shadow: 0 0 6px rgba(0, 0, 0, 0.6);
+  pointer-events: none;
+}
+
+.check {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: white;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-weight: bold;
+  cursor: pointer;
+}
+</style>
