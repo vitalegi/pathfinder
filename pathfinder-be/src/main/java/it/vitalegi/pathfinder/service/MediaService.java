@@ -17,6 +17,7 @@ import org.jooq.DSLContext;
 import org.jooq.Record;
 import org.jooq.SortField;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -40,9 +41,9 @@ public class MediaService {
     DSLContext dsl;
     @Inject
     MediaRepository mediaRepository;
-
     @Inject
-    S3PresignedUrlService s3PresignedUrlService;
+    SecureLinkService secureLinkService;
+
 
     public void deleteMediaById(UUID mediaId) {
         mediaRepository.deleteById(mediaId);
@@ -212,7 +213,7 @@ public class MediaService {
     }
 
     private MediaAssetDto toMediaAsset(Record r) {
-        var presignedUrl = s3PresignedUrlService.presign(r.get(MEDIA_ASSET.STORAGE_PATH));
+        var presignedUrl = secureLinkService.buildSecureLink(r.get(MEDIA_ASSET.STORAGE_PATH), Duration.ofDays(365));
 
         return new MediaAssetDto( //
                 r.get(MEDIA_ASSET.MEDIA_ID), //
