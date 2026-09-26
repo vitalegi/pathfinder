@@ -1,12 +1,14 @@
 package it.vitalegi.pathfinder.repository;
 
 import it.vitalegi.pathfinder.dto.AddMediaDto;
+import it.vitalegi.pathfinder.dto.MediaDto;
 import it.vitalegi.pathfinder.generated.jooq.tables.pojos.Media;
 import it.vitalegi.pathfinder.model.MediaSearchCriteria;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import org.jooq.Condition;
 import org.jooq.DSLContext;
+import org.jooq.Record;
 import org.jooq.Record1;
 import org.jooq.Select;
 
@@ -80,5 +82,29 @@ public class MediaRepository {
         var tagConditions = tagFilters.stream().map(tf -> MEDIA_TAG_VALUE.TAG_ID.eq(tf.tagId()).and(MEDIA_TAG_VALUE.VALUE.in(tf.values()))).reduce(Condition::or).orElseThrow();
 
         return dsl.select(MEDIA_TAG_VALUE.MEDIA_ID).from(MEDIA_TAG_VALUE).where(tagConditions).groupBy(MEDIA_TAG_VALUE.MEDIA_ID).having(countDistinct(MEDIA_TAG_VALUE.TAG_ID).eq(tagFilters.size()));
+    }
+
+    public List<MediaDto> findByMediaIds(List<UUID> mediaIds) {
+        return dsl.selectFrom(MEDIA) //
+                .where( //
+                        MEDIA.MEDIA_ID.in(mediaIds) //
+                ).fetch().map(this::toMedia);
+    }
+
+    private MediaDto toMedia(Record r) {
+        return new MediaDto( //
+                r.get(MEDIA.MEDIA_ID), //
+                r.get(MEDIA.FILENAME), //
+                r.get(MEDIA.KIND), //
+                r.get(MEDIA.GPS_LATITUDE), //
+                r.get(MEDIA.GPS_LONGITUDE), //
+                r.get(MEDIA.GPS_ALTITUDE), //
+                r.get(MEDIA.TAKEN_AT), //
+                r.get(MEDIA.WIDTH), //
+                r.get(MEDIA.HEIGHT), //
+                r.get(MEDIA.SIZE_BYTES), //
+                r.get(MEDIA.DURATION_MILLISECONDS), //
+                r.get(MEDIA.CONTENT_TYPE) //
+        );
     }
 }

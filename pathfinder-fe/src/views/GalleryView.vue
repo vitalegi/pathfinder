@@ -57,6 +57,7 @@ import FilterSheet from '@/components/FilterSheet.vue'
 import SelectionBar from '@/components/SelectionBar.vue'
 import { useMediaStore } from '@/stores/media'
 import type { Kind, TagFilterDto } from '@/types/media'
+import { downloadMedia } from '@/services/mediaDownload'
 
 const props = defineProps<{ mediaId?: string }>()
 
@@ -178,7 +179,7 @@ async function shareSelected() {
 }
 
 async function downloadSelected() {
-  // TODO: POST /media/download con selectedIds, poi download dello zip risultante
+  void downloadMedia(selectedIds.value)
 }
 
 async function deleteSelected() {

@@ -1,10 +1,14 @@
 package it.vitalegi.pathfinder.repository;
 
+import it.vitalegi.pathfinder.constant.MediaAssetType;
 import it.vitalegi.pathfinder.dto.AddMediaAssetDto;
+import it.vitalegi.pathfinder.dto.MediaAssetDto;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import org.jooq.DSLContext;
+import org.jooq.Record;
 
+import java.util.List;
 import java.util.UUID;
 
 import static it.vitalegi.pathfinder.generated.jooq.Tables.MEDIA_ASSET;
@@ -50,5 +54,28 @@ public class MediaAssetRepository {
 
     public void deleteByMediaId(UUID mediaId) {
         dsl.deleteFrom(MEDIA_ASSET).where(MEDIA_ASSET.MEDIA_ID.eq(mediaId)).execute();
+    }
+
+    public List<MediaAssetDto> findByMediaIdsAndType(List<UUID> mediaIds, MediaAssetType type) {
+        return dsl.selectFrom(MEDIA_ASSET) //
+                .where( //
+                        MEDIA_ASSET.MEDIA_ID.in(mediaIds) //
+                                .and(MEDIA_ASSET.MEDIA_ASSET_TYPE.eq(type)) //
+                ).fetch().map(this::toMediaAsset);
+    }
+
+    private MediaAssetDto toMediaAsset(Record r) {
+        return new MediaAssetDto( //
+                r.get(MEDIA_ASSET.MEDIA_ID), //
+                r.get(MEDIA_ASSET.MEDIA_ASSET_ID), //
+                r.get(MEDIA_ASSET.MEDIA_ASSET_TYPE), //
+                r.get(MEDIA_ASSET.ASSET_KIND), //
+                r.get(MEDIA_ASSET.WIDTH), //
+                r.get(MEDIA_ASSET.HEIGHT), //
+                r.get(MEDIA_ASSET.SIZE_BYTES), //
+                r.get(MEDIA_ASSET.CONTENT_TYPE), //
+                r.get(MEDIA_ASSET.STORAGE_PATH), //
+                null//
+        );
     }
 }

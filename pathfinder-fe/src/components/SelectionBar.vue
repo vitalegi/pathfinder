@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import Button from 'primevue/button'
+import LockButton from '@/components/LockButton.vue'
 
 const props = defineProps<{
   count: number
@@ -20,31 +20,25 @@ function label(): string {
   <div class="selection-bar">
     <div class="selection-count">{{ label() }}</div>
     <div class="selection-actions">
-      <Button
+      <!--<LockButton
         icon="pi pi-share-alt"
-        text
-        rounded
+        ariaLabel="Condividi"
         :disabled="count === 0"
-        aria-label="Condividi"
         @click="emit('share')"
-      />
-      <Button
+      />-->
+      <LockButton
         icon="pi pi-download"
-        text
-        rounded
+        ariaLabel="Scarica"
         :disabled="count === 0"
-        aria-label="Scarica"
         @click="emit('download')"
       />
-      <Button
+      <!--<LockButton
         icon="pi pi-trash"
-        text
-        rounded
         severity="danger"
+        ariaLabel="Elimina"
         :disabled="count === 0"
-        aria-label="Elimina"
         @click="emit('delete')"
-      />
+      />-->
     </div>
   </div>
 </template>

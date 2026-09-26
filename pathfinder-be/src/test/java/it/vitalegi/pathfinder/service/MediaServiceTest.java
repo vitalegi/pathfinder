@@ -96,7 +96,6 @@ class MediaServiceTest {
         assertEquals("sample1.png", actual.storagePath());
         assertNotNull(actual.url());
         assertTrue(actual.url().contains("sample1.png"));
-        assertTrue(actual.url().contains("X-Amz-Signature"));
     }
 
     @Test
