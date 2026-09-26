@@ -170,10 +170,6 @@ function onPointerCancel(event: PointerEvent) {
   }
   resetStatus()
 }
-
-function onClickOnSelectionCounter() {
-  emit('toggleSelection', props.item.mediaId)
-}
 </script>
 
 <style scoped>
@@ -198,11 +194,11 @@ function onClickOnSelectionCounter() {
 .check {
   position: absolute;
   background-color: var(--p-primary-50);
-  top: 8px;
-  right: 8px;
+  top: 6px;
+  right: 6px;
   border-radius: 50%;
-  width: 28px;
-  height: 28px;
+  width: 26px;
+  height: 26px;
 }
 
 .play-icon {
