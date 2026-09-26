@@ -18,15 +18,15 @@
     <div v-else class="photo photo--placeholder" aria-hidden="true" />
 
     <div v-if="item.kind === 'VIDEO'" class="play-icon">▶</div>
-
-    <div
-      v-if="selectionMode"
+    <Button
+      v-if="selectionMode && selectionIndex"
+      severity="primary"
+      outlined
       class="check"
-      @click.stop="emit('toggleSelection', item.mediaId)"
-      @click="onClickOnSelectionCounter"
+      @click="emit('toggleSelection', item.mediaId)"
     >
-      {{ selectionIndex ?? '○' }}
-    </div>
+      {{ selectionIndex ?? '' }}
+    </Button>
   </div>
 </template>
 
@@ -35,6 +35,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import type { MediaSummaryDto } from '@/types/media'
 import { pickAsset } from '@/types/media'
 import { releaseLoadSlot, requestLoadSlot } from '@/composables/useImageLoadQueue'
+import { Button } from 'primevue'
 
 const props = defineProps<{
   item: MediaSummaryDto
@@ -194,6 +195,16 @@ function onClickOnSelectionCounter() {
   -webkit-user-drag: none;
 }
 
+.check {
+  position: absolute;
+  background-color: var(--p-primary-50);
+  top: 8px;
+  right: 8px;
+  border-radius: 50%;
+  width: 28px;
+  height: 28px;
+}
+
 .play-icon {
   position: absolute;
   top: 50%;
@@ -203,20 +214,7 @@ function onClickOnSelectionCounter() {
   font-size: 1.5rem;
   text-shadow: 0 0 6px rgba(0, 0, 0, 0.6);
   pointer-events: none;
-}
-
-.check {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: white;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  font-weight: bold;
-  cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
 }
 </style>

@@ -1,3 +1,16 @@
+<template>
+  <Button
+    :icon="icon"
+    text
+    size="large"
+    rounded
+    :severity="severity"
+    :disabled="disabled || locked"
+    :aria-label="ariaLabel"
+    @click="onClick"
+  />
+</template>
+
 <script setup lang="ts">
 import { ref } from 'vue'
 import Button from 'primevue/button'
@@ -35,15 +48,3 @@ function onClick(): void {
   }, props.lockMs)
 }
 </script>
-
-<template>
-  <Button
-    :icon="icon"
-    text
-    rounded
-    :severity="severity"
-    :disabled="disabled || locked"
-    :aria-label="ariaLabel"
-    @click="onClick"
-  />
-</template>

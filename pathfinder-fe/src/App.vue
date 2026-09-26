@@ -50,7 +50,7 @@ function handleLogout() {
 .container {
   max-width: 1200px;
   margin: 0 auto;
-  padding-top: 2rem;
+  padding-top: 1rem;
   text-align: center;
 }
 </style>

@@ -1,7 +1,49 @@
+<template>
+  <div class="viewer" @touchstart="onTouchStart" @touchend="onTouchEnd">
+    <Button outlined class="check" severity="secondary" @click="emit('toggleSelection')">
+      {{ selectionIndex ?? '' }}
+    </Button>
+    <Button class="close" severity="secondary" @click="emit('close')" aria-label="Chiudi">✕</Button>
+
+    <Button
+      v-if="!isTouch && hasPrev"
+      class="nav prev"
+      outlined
+      severity="secondary"
+      @click="emit('prev')"
+      aria-label="Precedente"
+    >
+      <span class="pi pi-angle-left" style="font-size: 40px"></span>
+    </Button>
+    <Button
+      v-if="!isTouch && hasNext"
+      class="nav next"
+      outlined
+      severity="secondary"
+      @click="emit('next')"
+      aria-label="Successivo"
+    >
+      <span class="pi pi-angle-right" style="font-size: 40px"></span>
+    </Button>
+
+    <video
+      v-if="media.kind === 'VIDEO'"
+      :src="assetUrl('video')"
+      class="media"
+      controls
+      autoplay
+      playsinline
+    ></video>
+    <img v-else :src="assetUrl('photo')" class="media" :alt="media.filename" />
+  </div>
+</template>
+
 <script setup lang="ts">
 import type { MediaSummaryDto } from '@/types/media'
 import { pickAsset } from '@/types/media'
 import { useIsTouchDevice } from '@/composables/useIsTouchDevice'
+import { computed } from 'vue'
+import { Button } from 'primevue'
 
 const props = defineProps<{
   media: MediaSummaryDto
@@ -19,10 +61,10 @@ const emit = defineEmits<{
 
 const { isTouch } = useIsTouchDevice()
 
-function selectionIndex(mediaId: string) {
-  const index = props.selected.indexOf(mediaId)
+const selectionIndex = computed(() => {
+  const index = props.selected.indexOf(props.media.mediaId)
   return index >= 0 ? index + 1 : null
-}
+})
 
 function assetUrl(kind: 'photo' | 'video'): string {
   return kind === 'photo'
@@ -48,43 +90,6 @@ function onTouchEnd(event: TouchEvent) {
 let touchStartX: number | null = null
 </script>
 
-<template>
-  <div class="viewer" @touchstart="onTouchStart" @touchend="onTouchEnd">
-    <div class="check" @click.stop="emit('toggleSelection')">
-      {{ selectionIndex(media.mediaId) ?? '○' }}
-    </div>
-
-    <button class="close" @click="emit('close')" aria-label="Chiudi">✕</button>
-
-    <button
-      v-if="!isTouch && hasPrev"
-      class="nav prev"
-      @click="emit('prev')"
-      aria-label="Precedente"
-    >
-      ‹
-    </button>
-    <button
-      v-if="!isTouch && hasNext"
-      class="nav next"
-      @click="emit('next')"
-      aria-label="Successivo"
-    >
-      ›
-    </button>
-
-    <video
-      v-if="media.kind === 'VIDEO'"
-      :src="assetUrl('video')"
-      class="media"
-      controls
-      autoplay
-      playsinline
-    ></video>
-    <img v-else :src="assetUrl('photo')" class="media" :alt="media.filename" />
-  </div>
-</template>
-
 <style scoped>
 .viewer {
   position: fixed;
@@ -102,35 +107,27 @@ let touchStartX: number | null = null
   display: block;
 }
 
+.p-button {
+  width: 36px;
+  height: 36px;
+}
+
 .check {
   position: fixed;
   top: 20px;
   right: 70px;
-  width: 36px;
-  height: 36px;
+  font-size: 16px;
   border-radius: 50%;
-  background: white;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  font-size: 20px;
-  font-weight: bold;
-  z-index: 1000;
-  cursor: pointer;
 }
 
 .close {
   position: fixed;
   top: 20px;
   right: 20px;
-  width: 36px;
-  height: 36px;
   border-radius: 50%;
-  background: white;
   border: none;
-  font-size: 18px;
+  font-size: 20px;
   z-index: 1000;
-  cursor: pointer;
 }
 
 .nav {
@@ -140,11 +137,7 @@ let touchStartX: number | null = null
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.85);
-  border: none;
-  font-size: 24px;
-  z-index: 1000;
-  cursor: pointer;
+  font-size: 40px;
 }
 
 .prev {

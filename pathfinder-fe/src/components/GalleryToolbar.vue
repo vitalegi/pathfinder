@@ -1,3 +1,34 @@
+<template>
+  <div class="gallery-toolbar">
+    <div class="toolbar-left">
+      <Button
+        icon="pi pi-filter"
+        size="large"
+        text
+        rounded
+        aria-label="Filtri"
+        @click="emit('openFilters')"
+      />
+      <Button
+        icon="pi pi-ellipsis-v"
+        size="large"
+        text
+        rounded
+        aria-label="Altre opzioni"
+        @click="toggleMenu"
+      />
+      <Menu ref="menu" :model="menuItems" popup />
+    </div>
+    <div class="toolbar-right">
+      <Button
+        :label="selectionMode ? 'Annulla' : 'Seleziona'"
+        text
+        @click="emit('toggleSelectionMode')"
+      />
+    </div>
+  </div>
+</template>
+
 <script setup lang="ts">
 import { ref } from 'vue'
 import Button from 'primevue/button'
@@ -28,23 +59,6 @@ function toggleMenu(event: Event) {
   menu.value?.toggle(event)
 }
 </script>
-
-<template>
-  <div class="gallery-toolbar">
-    <div class="toolbar-left">
-      <Button icon="pi pi-filter" text rounded aria-label="Filtri" @click="emit('openFilters')" />
-      <Button icon="pi pi-ellipsis-v" text rounded aria-label="Altre opzioni" @click="toggleMenu" />
-      <Menu ref="menu" :model="menuItems" popup />
-    </div>
-    <div class="toolbar-right">
-      <Button
-        :label="selectionMode ? 'Annulla' : 'Seleziona'"
-        text
-        @click="emit('toggleSelectionMode')"
-      />
-    </div>
-  </div>
-</template>
 
 <style scoped>
 .gallery-toolbar {
