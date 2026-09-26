@@ -9,7 +9,7 @@ import java.util.UUID;
 public record MediaSummaryDto( //
                                UUID mediaId, //
                                String filename, //
-                               Kind type, //
+                               Kind kind, //
                                Double gpsLatitude, //
                                Double gpsLongitude, //
                                Double gpsAltitude, //

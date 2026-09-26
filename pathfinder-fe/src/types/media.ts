@@ -1,4 +1,4 @@
-export type Kind = 'PHOTO' | 'VIDEO'
+export type Kind = 'IMAGE' | 'VIDEO'
 
 export type MediaAssetType = 'THUMB_SMALL' | 'THUMB_LARGE' | 'PREVIEW' | 'ORIGINAL'
 
@@ -18,7 +18,7 @@ export interface MediaAssetDto {
 export interface MediaSummaryDto {
   mediaId: string
   filename: string
-  type: Kind
+  kind: Kind
   gpsLatitude: number | null
   gpsLongitude: number | null
   gpsAltitude: number | null
@@ -38,7 +38,7 @@ export interface TagFilterDto {
 
 export interface MediaSearchRequestDto {
   tagFilters: TagFilterDto[] | null
-  type: Kind | null
+  kinds: Kind[] | null
   takenAfter: string | null
   takenBefore: string | null
   minWidth: number | null

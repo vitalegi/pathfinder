@@ -8,7 +8,7 @@ import java.util.UUID;
 
 public record MediaSearchRequestDto(
         List<TagFilterDto> tagFilters,
-        Kind type,
+        List<Kind> kinds,
         Instant takenAfter,
         Instant takenBefore,
         Integer minWidth,

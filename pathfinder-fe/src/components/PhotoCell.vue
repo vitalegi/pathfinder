@@ -18,7 +18,7 @@
     />
     <div v-else class="photo photo--placeholder" aria-hidden="true" />
 
-    <div v-if="item.type === 'VIDEO'" class="play-icon">▶</div>
+    <div v-if="item.kind === 'VIDEO'" class="play-icon">▶</div>
 
     <div v-if="selectionMode" class="check" @click.stop="emit('toggleSelection', item.mediaId)">
       {{ selectionIndex ?? '○' }}

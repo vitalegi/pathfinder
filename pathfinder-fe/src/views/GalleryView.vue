@@ -35,6 +35,7 @@
     v-model:visible="filtersOpen"
     :tag-filters="mediaStore.filters.tagFilters"
     :sort-dir="mediaStore.filters.sortDir"
+    :kind="mediaStore.filters.kind"
     @apply="applyFilters"
   />
 
@@ -80,6 +81,17 @@ function parseTagFiltersFromQuery(raw: unknown): TagFilterDto[] {
   return []
 }
 
+function parseKindFiltersFromQuery(raw: unknown): Kind[] {
+  if (typeof raw !== 'string' || !raw) return []
+  try {
+    const parsed = JSON.parse(raw)
+    if (Array.isArray(parsed)) return parsed as Kind[]
+  } catch {
+    // query string malformata (es. modificata a mano): la ignoriamo
+  }
+  return []
+}
+
 // Bootstrap: se è la prima volta in questa sessione (store vuoto), legge i
 // filtri (incluso tagFilters) dalla query string e carica la prima pagina.
 // Se lo store ha già dati (si torna da un overlay o da un'altra route), non
@@ -87,9 +99,9 @@ function parseTagFiltersFromQuery(raw: unknown): TagFilterDto[] {
 onMounted(async () => {
   if (mediaStore.items.length === 0) {
     const sortDir = route.query.sort === 'asc' ? 'asc' : 'desc'
-    const type = (route.query.type as Kind | undefined) ?? null
+    const kind = parseKindFiltersFromQuery(route.query.kind)
     const tagFilters = parseTagFiltersFromQuery(route.query.tags)
-    mediaStore.filters = { tagFilters, type, sortDir }
+    mediaStore.filters = { tagFilters, kind, sortDir }
     await mediaStore.fetchNextPage()
   }
 })
@@ -193,10 +205,10 @@ watch(
   (filters) => {
     const query: Record<string, string> = { ...(route.query as Record<string, string>) }
     query.sort = filters.sortDir
-    if (filters.type) query.type = filters.type
-    else delete query.type
     if (filters.tagFilters.length > 0) query.tags = JSON.stringify(filters.tagFilters)
     else delete query.tags
+    if (filters.kind) query.kind = JSON.stringify(filters.kind)
+    else delete query.kind
     router.replace({ query })
   },
   { deep: true },

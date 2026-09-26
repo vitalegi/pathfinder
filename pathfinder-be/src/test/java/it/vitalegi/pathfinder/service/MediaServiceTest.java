@@ -106,7 +106,7 @@ class MediaServiceTest {
         insertAsset(imageId, MediaAssetType.PREVIEW, Kind.IMAGE, "preview/" + imageId + ".jpg");
         insertAsset(videoId, MediaAssetType.PREVIEW, Kind.IMAGE, "preview/" + videoId + ".jpg");
 
-        var request = new MediaSearchRequestDto(null, Kind.IMAGE, null, null, null, null, null, null, null, null, null, null, SortDirection.DESC, null, null);
+        var request = new MediaSearchRequestDto(null, List.of(Kind.IMAGE), null, null, null, null, null, null, null, null, null, null, SortDirection.DESC, null, null);
 
         var result = mediaService.search(request);
 

@@ -57,7 +57,7 @@ let touchStartX: number | null = null
     <button v-if="hasNext" class="nav next" @click="emit('next')" aria-label="Successivo">›</button>
 
     <video
-      v-if="media.type === 'VIDEO'"
+      v-if="media.kind === 'VIDEO'"
       :src="assetUrl('video')"
       class="media"
       controls

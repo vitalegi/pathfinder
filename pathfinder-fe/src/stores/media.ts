@@ -10,7 +10,7 @@ import type { Kind } from '@/types/media'
 
 export interface GalleryFilters {
   tagFilters: TagFilterDto[]
-  type: Kind | null
+  kind: Kind[]
   sortDir: 'asc' | 'desc'
 }
 
@@ -27,7 +27,7 @@ const DEFAULT_PAGE_SIZE_FIRST_BATCH = 12
 const DEFAULT_PAGE_SIZE = 6
 
 function defaultFilters(): GalleryFilters {
-  return { tagFilters: [], type: null, sortDir: 'desc' }
+  return { tagFilters: [], kind: [], sortDir: 'desc' }
 }
 
 export const useMediaStore = defineStore('media', {
@@ -63,7 +63,7 @@ export const useMediaStore = defineStore('media', {
 
       const request: MediaSearchRequestDto = {
         tagFilters: this.filters.tagFilters.length ? this.filters.tagFilters : null,
-        type: this.filters.type,
+        kinds: this.filters.kind,
         takenAfter: null,
         takenBefore: null,
         minWidth: null,

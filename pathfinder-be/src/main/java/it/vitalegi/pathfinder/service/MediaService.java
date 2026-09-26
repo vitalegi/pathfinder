@@ -67,24 +67,15 @@ public class MediaService {
         var tagFilters = toTagFilters(request.tagFilters());
         var conditions = buildConditions(request, tagFilters, sortDir, cursorTakenAt, cursorMediaId);
 
-        List<SortField<?>> sortFields = SortDirection.ASC.equals(sortDir)
-                ? List.of(MEDIA.TAKEN_AT.asc(), MEDIA.MEDIA_ID.asc())
-                : List.of(MEDIA.TAKEN_AT.desc(), MEDIA.MEDIA_ID.desc());
+        List<SortField<?>> sortFields = SortDirection.ASC.equals(sortDir) ? List.of(MEDIA.TAKEN_AT.asc(), MEDIA.MEDIA_ID.asc()) : List.of(MEDIA.TAKEN_AT.desc(), MEDIA.MEDIA_ID.desc());
 
-        var rows = dsl.select(MEDIA.fields())
-                .from(MEDIA)
-                .where(conditions)
-                .orderBy(sortFields)
-                .limit(pageSize + 1)
-                .fetch();
+        var rows = dsl.select(MEDIA.fields()).from(MEDIA).where(conditions).orderBy(sortFields).limit(pageSize + 1).fetch();
 
         var hasMore = rows.size() > pageSize;
         List<Record> pageRows = hasMore ? rows.subList(0, pageSize) : rows;
 
         var assetsByMediaId = fetchAssets(pageRows);
-        var items = pageRows.stream()
-                .map(m -> toSummary(m, assetsByMediaId.getOrDefault(m.get(MEDIA.MEDIA_ID), List.of())))
-                .toList();
+        var items = pageRows.stream().map(m -> toSummary(m, assetsByMediaId.getOrDefault(m.get(MEDIA.MEDIA_ID), List.of()))).toList();
 
         String nextCursor = null;
         if (hasMore && !pageRows.isEmpty()) {
@@ -95,30 +86,19 @@ public class MediaService {
         return new PageResponse<>(items, nextCursor);
     }
 
-    private List<Condition> buildConditions(MediaSearchRequestDto request,
-                                            List<MediaSearchCriteria.TagFilter> tagFilters,
-                                            String sortDir,
-                                            Instant cursorTakenAt,
-                                            UUID cursorMediaId) {
+    private List<Condition> buildConditions(MediaSearchRequestDto request, List<MediaSearchCriteria.TagFilter> tagFilters, String sortDir, Instant cursorTakenAt, UUID cursorMediaId) {
         var conditions = new ArrayList<Condition>();
 
         if (!tagFilters.isEmpty()) {
-            var tagConditions = tagFilters.stream()
-                    .map(tf -> MEDIA_TAG_VALUE.TAG_ID.eq(tf.tagId()).and(MEDIA_TAG_VALUE.VALUE.in(tf.values())))
-                    .reduce(Condition::or)
-                    .orElseThrow();
+            var tagConditions = tagFilters.stream().map(tf -> MEDIA_TAG_VALUE.TAG_ID.eq(tf.tagId()).and(MEDIA_TAG_VALUE.VALUE.in(tf.values()))).reduce(Condition::or).orElseThrow();
 
-            var matchingMediaIds = dsl.select(MEDIA_TAG_VALUE.MEDIA_ID)
-                    .from(MEDIA_TAG_VALUE)
-                    .where(tagConditions)
-                    .groupBy(MEDIA_TAG_VALUE.MEDIA_ID)
-                    .having(countDistinct(MEDIA_TAG_VALUE.TAG_ID).eq(tagFilters.size()));
+            var matchingMediaIds = dsl.select(MEDIA_TAG_VALUE.MEDIA_ID).from(MEDIA_TAG_VALUE).where(tagConditions).groupBy(MEDIA_TAG_VALUE.MEDIA_ID).having(countDistinct(MEDIA_TAG_VALUE.TAG_ID).eq(tagFilters.size()));
 
             conditions.add(MEDIA.MEDIA_ID.in(matchingMediaIds));
         }
 
-        if (request.type() != null) {
-            conditions.add(MEDIA.KIND.eq(request.type()));
+        if (request.kinds() != null && !request.kinds().isEmpty()) {
+            conditions.add(MEDIA.KIND.in(request.kinds()));
         }
         if (request.takenAfter() != null) {
             conditions.add(MEDIA.TAKEN_AT.ge(request.takenAfter()));
@@ -186,13 +166,7 @@ public class MediaService {
         }
         var mediaIds = pageRows.stream().map(r -> r.get(MEDIA.MEDIA_ID)).toList();
 
-        return dsl.select(MEDIA_ASSET.fields())
-                .from(MEDIA_ASSET)
-                .where(MEDIA_ASSET.MEDIA_ID.in(mediaIds))
-                .fetch()
-                .stream()
-                .map(this::toMediaAsset)
-                .collect(Collectors.groupingBy(MediaAssetDto::mediaId));
+        return dsl.select(MEDIA_ASSET.fields()).from(MEDIA_ASSET).where(MEDIA_ASSET.MEDIA_ID.in(mediaIds)).fetch().stream().map(this::toMediaAsset).collect(Collectors.groupingBy(MediaAssetDto::mediaId));
     }
 
     private MediaSummaryDto toSummary(Record m, List<MediaAssetDto> assets) {
