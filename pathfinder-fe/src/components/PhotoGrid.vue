@@ -57,7 +57,7 @@ const emit = defineEmits<{
 // --- Layout: colonne fisse su mobile, variabili (300px per cella) su desktop ---
 // Stesse regole già in uso prima della virtualizzazione, solo spostate qui
 // perché ora servono anche per calcolare l'altezza stimata di ogni riga.
-const GAP = 6
+const GAP = 1
 const MOBILE_BREAKPOINT = 640
 const DESKTOP_CELL_TARGET = 300
 
