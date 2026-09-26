@@ -36,9 +36,6 @@ The following files have been resolved:
    io.netty:netty-tcnative-classes:jar:2.0.81.Final:compile -- module io.netty.tcnative.classes.openssl
    io.netty:netty-transport-native-unix-common:jar:4.1.137.Final:compile -- module io.netty.transport.unix.common [auto]
    io.netty:netty-transport:jar:4.1.137.Final:compile -- module io.netty.transport [auto]
-   io.quarkiverse.amazonservices:quarkus-amazon-common-spi:jar:3.22.0:compile -- module quarkus.amazon.common.spi (auto)
-   io.quarkiverse.amazonservices:quarkus-amazon-common:jar:3.22.0:compile -- module quarkus.amazon.common (auto)
-   io.quarkiverse.amazonservices:quarkus-amazon-s3:jar:3.22.0:compile -- module quarkus.amazon.s3 (auto)
    io.quarkus.arc:arc-processor:jar:3.39.2:test -- module arc.processor (auto)
    io.quarkus.arc:arc:jar:3.39.2:compile -- module io.quarkus.arc
    io.quarkus.gizmo:gizmo2:jar:2.1.1:test -- module io.quarkus.gizmo2
@@ -295,33 +292,4 @@ The following files have been resolved:
    org.slf4j:slf4j-api:jar:2.0.18:compile -- module org.slf4j
    org.wildfly.common:wildfly-common:jar:2.0.1:compile -- module org.wildfly.common
    org.wiremock:wiremock-standalone:jar:3.13.2:test -- module wiremock.standalone (auto)
-   software.amazon.awssdk:annotations:jar:2.51.4:compile -- module software.amazon.awssdk.annotations [auto]
-   software.amazon.awssdk:arns:jar:2.51.4:compile -- module software.amazon.awssdk.arns [auto]
-   software.amazon.awssdk:auth:jar:2.51.4:compile -- module software.amazon.awssdk.auth [auto]
-   software.amazon.awssdk:aws-core:jar:2.51.4:compile -- module software.amazon.awssdk.awscore [auto]
-   software.amazon.awssdk:aws-query-protocol:jar:2.51.4:compile -- module software.amazon.awssdk.protocols.query [auto]
-   software.amazon.awssdk:aws-xml-protocol:jar:2.51.4:compile -- module software.amazon.awssdk.protocols.xml [auto]
-   software.amazon.awssdk:checksums-spi:jar:2.51.4:compile -- module software.amazon.awssdk.checksums.spi [auto]
-   software.amazon.awssdk:checksums:jar:2.51.4:compile -- module software.amazon.awssdk.checksums [auto]
-   software.amazon.awssdk:crt-core:jar:2.51.4:compile -- module software.amazon.awssdk.crtcore [auto]
-   software.amazon.awssdk:endpoints-spi:jar:2.51.4:compile -- module software.amazon.awssdk.endpoints [auto]
-   software.amazon.awssdk:http-auth-aws-eventstream:jar:2.51.4:compile -- module software.amazon.awssdk.http.auth.aws.eventstream [auto]
-   software.amazon.awssdk:http-auth-aws:jar:2.51.4:compile -- module software.amazon.awssdk.http.auth.aws [auto]
-   software.amazon.awssdk:http-auth-spi:jar:2.51.4:compile -- module software.amazon.awssdk.http.auth.spi [auto]
-   software.amazon.awssdk:http-auth:jar:2.51.4:compile -- module software.amazon.awssdk.http.auth [auto]
-   software.amazon.awssdk:http-client-spi:jar:2.51.4:compile -- module software.amazon.awssdk.http [auto]
-   software.amazon.awssdk:identity-spi:jar:2.51.4:compile -- module software.amazon.awssdk.identity.spi [auto]
-   software.amazon.awssdk:json-utils:jar:2.51.4:compile -- module software.amazon.awssdk.protocols.jsoncore [auto]
-   software.amazon.awssdk:metrics-spi:jar:2.51.4:compile -- module software.amazon.awssdk.metrics [auto]
-   software.amazon.awssdk:profiles:jar:2.51.4:compile -- module software.amazon.awssdk.profiles [auto]
-   software.amazon.awssdk:protocol-core:jar:2.51.4:compile -- module software.amazon.awssdk.protocols.core [auto]
-   software.amazon.awssdk:regions:jar:2.51.4:compile -- module software.amazon.awssdk.regions [auto]
-   software.amazon.awssdk:retries-spi:jar:2.51.4:compile -- module software.amazon.awssdk.retries.api [auto]
-   software.amazon.awssdk:retries:jar:2.51.4:compile -- module software.amazon.awssdk.retries [auto]
-   software.amazon.awssdk:s3:jar:2.51.4:compile -- module software.amazon.awssdk.services.s3 [auto]
-   software.amazon.awssdk:sdk-core:jar:2.51.4:compile -- module software.amazon.awssdk.core [auto]
-   software.amazon.awssdk:third-party-jackson-core:jar:2.51.4:compile -- module software.amazon.awssdk.thirdparty.jackson.core [auto]
-   software.amazon.awssdk:utils-lite:jar:2.51.4:compile -- module software.amazon.awssdk.utilslite [auto]
-   software.amazon.awssdk:utils:jar:2.51.4:compile -- module software.amazon.awssdk.utils [auto]
-   software.amazon.eventstream:eventstream:jar:1.0.1:compile -- module software.amazon.eventstream [auto]
 

@@ -1,4 +1,4 @@
-it.vitalegi.pathfinder:pathfinder-be:quarkus:0.0.14
+it.vitalegi.pathfinder:pathfinder-be:quarkus:0.0.15
 +- io.quarkus:quarkus-rest:jar:3.39.2:compile
 |  +- io.quarkus:quarkus-rest-common:jar:3.39.2:compile (version managed from 3.39.2)
 |  |  +- io.quarkus.resteasy.reactive:resteasy-reactive-common:jar:3.39.2:compile (version managed from 3.39.2)
@@ -48,7 +48,8 @@ it.vitalegi.pathfinder:pathfinder-be:quarkus:0.0.14
 |  |  |  \- (jakarta.inject:jakarta.inject-api:jar:2.0.1:compile - version managed from 2.0.1; omitted for duplicate)
 |  |  +- jakarta.ws.rs:jakarta.ws.rs-api:jar:3.1.0:compile (version managed from 3.1.0)
 |  |  +- (jakarta.annotation:jakarta.annotation-api:jar:3.0.0:compile - version managed from 3.0.0; omitted for duplicate)
-|  |  +- (org.jboss.logging:commons-logging-jboss-logging:jar:2.0.0.Final:compile - version managed from 2.0.0.Final; omitted for duplicate)
+|  |  +- org.jboss.logging:commons-logging-jboss-logging:jar:2.0.0.Final:compile (version managed from 2.0.0.Final)
+|  |  |  \- (org.jboss.logging:jboss-logging:jar:3.6.3.Final:compile - version managed from 3.6.2.Final; omitted for duplicate)
 |  |  +- jakarta.xml.bind:jakarta.xml.bind-api:jar:4.0.5:compile (version managed from 4.0.5)
 |  |  |  \- jakarta.activation:jakarta.activation-api:jar:2.1.4:compile (version managed from 2.1.4)
 |  |  \- org.jboss.logging:jboss-logging:jar:3.6.3.Final:compile (version managed from 3.6.3.Final)
@@ -425,169 +426,6 @@ it.vitalegi.pathfinder:pathfinder-be:quarkus:0.0.14
 |  +- (io.quarkus:quarkus-core:jar:3.39.2:compile - version managed from 3.39.2; omitted for duplicate)
 |  \- org.eclipse.microprofile.context-propagation:microprofile-context-propagation-api:jar:1.3:compile (version managed from 1.3)
 +- org.projectlombok:lombok:jar:1.18.48:provided
-+- io.quarkiverse.amazonservices:quarkus-amazon-s3:jar:3.22.0:compile
-|  +- (io.quarkus:quarkus-core:jar:3.39.2:compile - version managed from 3.38.1; omitted for duplicate)
-|  +- (io.quarkus:quarkus-arc:jar:3.39.2:compile - version managed from 3.38.1; omitted for duplicate)
-|  +- io.quarkiverse.amazonservices:quarkus-amazon-common:jar:3.22.0:compile
-|  |  +- (io.quarkus:quarkus-core:jar:3.39.2:compile - version managed from 3.38.1; omitted for duplicate)
-|  |  +- (io.quarkus:quarkus-arc:jar:3.39.2:compile - version managed from 3.38.1; omitted for duplicate)
-|  |  +- software.amazon.awssdk:sdk-core:jar:2.51.4:compile
-|  |  |  +- (software.amazon.awssdk:annotations:jar:2.51.4:compile - omitted for duplicate)
-|  |  |  +- (software.amazon.awssdk:http-client-spi:jar:2.51.4:compile - omitted for duplicate)
-|  |  |  +- (software.amazon.awssdk:metrics-spi:jar:2.51.4:compile - omitted for duplicate)
-|  |  |  +- (software.amazon.awssdk:endpoints-spi:jar:2.51.4:compile - omitted for duplicate)
-|  |  |  +- (software.amazon.awssdk:http-auth-spi:jar:2.51.4:compile - omitted for duplicate)
-|  |  |  +- (software.amazon.awssdk:http-auth-aws:jar:2.51.4:compile - omitted for duplicate)
-|  |  |  +- (software.amazon.awssdk:checksums-spi:jar:2.51.4:compile - omitted for duplicate)
-|  |  |  +- (software.amazon.awssdk:checksums:jar:2.51.4:compile - omitted for duplicate)
-|  |  |  +- (software.amazon.awssdk:identity-spi:jar:2.51.4:compile - omitted for duplicate)
-|  |  |  +- (software.amazon.awssdk:utils:jar:2.51.4:compile - omitted for duplicate)
-|  |  |  +- (software.amazon.awssdk:profiles:jar:2.51.4:compile - omitted for duplicate)
-|  |  |  +- (software.amazon.awssdk:retries-spi:jar:2.51.4:compile - omitted for duplicate)
-|  |  |  +- software.amazon.awssdk:retries:jar:2.51.4:compile
-|  |  |  |  +- (software.amazon.awssdk:retries-spi:jar:2.51.4:compile - omitted for duplicate)
-|  |  |  |  +- (software.amazon.awssdk:annotations:jar:2.51.4:compile - omitted for duplicate)
-|  |  |  |  \- (software.amazon.awssdk:utils:jar:2.51.4:compile - omitted for duplicate)
-|  |  |  +- (org.slf4j:slf4j-api:jar:2.0.18:compile - version managed from 1.7.36; omitted for duplicate)
-|  |  |  \- (org.reactivestreams:reactive-streams:jar:1.0.4:compile - version managed from 1.0.4; omitted for duplicate)
-|  |  +- software.amazon.awssdk:aws-core:jar:2.51.4:compile
-|  |  |  +- (software.amazon.awssdk:annotations:jar:2.51.4:compile - omitted for duplicate)
-|  |  |  +- (software.amazon.awssdk:regions:jar:2.51.4:compile - omitted for duplicate)
-|  |  |  +- (software.amazon.awssdk:auth:jar:2.51.4:compile - omitted for duplicate)
-|  |  |  +- (software.amazon.awssdk:http-auth-spi:jar:2.51.4:compile - omitted for duplicate)
-|  |  |  +- (software.amazon.awssdk:identity-spi:jar:2.51.4:compile - omitted for duplicate)
-|  |  |  +- (software.amazon.awssdk:http-auth:jar:2.51.4:compile - omitted for duplicate)
-|  |  |  +- (software.amazon.awssdk:profiles:jar:2.51.4:compile - omitted for duplicate)
-|  |  |  +- (software.amazon.awssdk:sdk-core:jar:2.51.4:compile - omitted for duplicate)
-|  |  |  +- (software.amazon.awssdk:http-client-spi:jar:2.51.4:compile - omitted for duplicate)
-|  |  |  +- (software.amazon.awssdk:metrics-spi:jar:2.51.4:compile - omitted for duplicate)
-|  |  |  +- (software.amazon.awssdk:endpoints-spi:jar:2.51.4:compile - omitted for duplicate)
-|  |  |  +- (software.amazon.awssdk:utils:jar:2.51.4:compile - omitted for duplicate)
-|  |  |  +- (software.amazon.awssdk:retries-spi:jar:2.51.4:compile - omitted for duplicate)
-|  |  |  +- (software.amazon.awssdk:retries:jar:2.51.4:compile - omitted for duplicate)
-|  |  |  +- software.amazon.eventstream:eventstream:jar:1.0.1:compile
-|  |  |  \- software.amazon.awssdk:utils-lite:jar:2.51.4:compile
-|  |  |     \- (software.amazon.awssdk:annotations:jar:2.51.4:compile - omitted for duplicate)
-|  |  +- software.amazon.awssdk:regions:jar:2.51.4:compile
-|  |  |  +- (software.amazon.awssdk:annotations:jar:2.51.4:compile - omitted for duplicate)
-|  |  |  +- (software.amazon.awssdk:utils:jar:2.51.4:compile - omitted for duplicate)
-|  |  |  +- (software.amazon.awssdk:sdk-core:jar:2.51.4:compile - omitted for duplicate)
-|  |  |  +- (software.amazon.awssdk:profiles:jar:2.51.4:compile - omitted for duplicate)
-|  |  |  +- (software.amazon.awssdk:json-utils:jar:2.51.4:compile - omitted for duplicate)
-|  |  |  \- (org.slf4j:slf4j-api:jar:2.0.18:compile - version managed from 1.7.36; omitted for duplicate)
-|  |  +- software.amazon.awssdk:auth:jar:2.51.4:compile
-|  |  |  +- (software.amazon.awssdk:annotations:jar:2.51.4:compile - omitted for duplicate)
-|  |  |  +- (software.amazon.awssdk:utils:jar:2.51.4:compile - omitted for duplicate)
-|  |  |  +- (software.amazon.awssdk:sdk-core:jar:2.51.4:compile - omitted for duplicate)
-|  |  |  +- (software.amazon.awssdk:identity-spi:jar:2.51.4:compile - omitted for duplicate)
-|  |  |  +- (software.amazon.awssdk:regions:jar:2.51.4:compile - omitted for duplicate)
-|  |  |  +- (software.amazon.awssdk:profiles:jar:2.51.4:compile - omitted for duplicate)
-|  |  |  +- (software.amazon.awssdk:http-client-spi:jar:2.51.4:compile - omitted for duplicate)
-|  |  |  +- (software.amazon.awssdk:json-utils:jar:2.51.4:compile - omitted for duplicate)
-|  |  |  +- (software.amazon.awssdk:http-auth-aws:jar:2.51.4:compile - omitted for duplicate)
-|  |  |  +- software.amazon.awssdk:http-auth-aws-eventstream:jar:2.51.4:compile
-|  |  |  |  +- (software.amazon.awssdk:annotations:jar:2.51.4:compile - omitted for duplicate)
-|  |  |  |  \- (software.amazon.eventstream:eventstream:jar:1.0.1:compile - omitted for duplicate)
-|  |  |  +- (software.amazon.awssdk:http-auth:jar:2.51.4:compile - omitted for duplicate)
-|  |  |  +- (software.amazon.awssdk:http-auth-spi:jar:2.51.4:compile - omitted for duplicate)
-|  |  |  +- (software.amazon.awssdk:checksums-spi:jar:2.51.4:compile - omitted for duplicate)
-|  |  |  \- (software.amazon.eventstream:eventstream:jar:1.0.1:compile - omitted for duplicate)
-|  |  +- software.amazon.awssdk:http-client-spi:jar:2.51.4:compile
-|  |  |  +- (software.amazon.awssdk:annotations:jar:2.51.4:compile - omitted for duplicate)
-|  |  |  +- (software.amazon.awssdk:utils:jar:2.51.4:compile - omitted for duplicate)
-|  |  |  +- (software.amazon.awssdk:metrics-spi:jar:2.51.4:compile - omitted for duplicate)
-|  |  |  \- (org.reactivestreams:reactive-streams:jar:1.0.4:compile - version managed from 1.0.4; omitted for duplicate)
-|  |  +- io.quarkiverse.amazonservices:quarkus-amazon-common-spi:jar:3.22.0:compile
-|  |  |  +- (io.quarkus:quarkus-core:jar:3.39.2:compile - version managed from 3.38.1; omitted for duplicate)
-|  |  |  +- (io.quarkus:quarkus-arc:jar:3.39.2:compile - version managed from 3.38.1; omitted for duplicate)
-|  |  |  +- (software.amazon.awssdk:http-client-spi:jar:2.51.4:compile - omitted for duplicate)
-|  |  |  +- (software.amazon.awssdk:sdk-core:jar:2.51.4:compile - omitted for duplicate)
-|  |  |  \- (software.amazon.awssdk:aws-core:jar:2.51.4:compile - omitted for duplicate)
-|  |  +- (org.jboss.logging:commons-logging-jboss-logging:jar:2.0.0.Final:compile - version managed from 2.0.0.Final; omitted for duplicate)
-|  |  \- (io.quarkus:quarkus-devservices:jar:3.39.2:compile - version managed from 3.38.1; omitted for duplicate)
-|  +- software.amazon.awssdk:s3:jar:2.51.4:compile
-|  |  +- software.amazon.awssdk:aws-xml-protocol:jar:2.51.4:compile
-|  |  |  +- software.amazon.awssdk:aws-query-protocol:jar:2.51.4:compile
-|  |  |  |  +- (software.amazon.awssdk:protocol-core:jar:2.51.4:compile - omitted for duplicate)
-|  |  |  |  +- (software.amazon.awssdk:aws-core:jar:2.51.4:compile - omitted for duplicate)
-|  |  |  |  +- (software.amazon.awssdk:sdk-core:jar:2.51.4:compile - omitted for duplicate)
-|  |  |  |  +- (software.amazon.awssdk:annotations:jar:2.51.4:compile - omitted for duplicate)
-|  |  |  |  +- (software.amazon.awssdk:http-client-spi:jar:2.51.4:compile - omitted for duplicate)
-|  |  |  |  \- (software.amazon.awssdk:utils:jar:2.51.4:compile - omitted for duplicate)
-|  |  |  +- (software.amazon.awssdk:protocol-core:jar:2.51.4:compile - omitted for duplicate)
-|  |  |  +- (software.amazon.awssdk:aws-core:jar:2.51.4:compile - omitted for duplicate)
-|  |  |  +- (software.amazon.awssdk:sdk-core:jar:2.51.4:compile - omitted for duplicate)
-|  |  |  +- (software.amazon.awssdk:annotations:jar:2.51.4:compile - omitted for duplicate)
-|  |  |  +- (software.amazon.awssdk:http-client-spi:jar:2.51.4:compile - omitted for duplicate)
-|  |  |  \- (software.amazon.awssdk:utils:jar:2.51.4:compile - omitted for duplicate)
-|  |  +- software.amazon.awssdk:protocol-core:jar:2.51.4:compile
-|  |  |  +- (software.amazon.awssdk:sdk-core:jar:2.51.4:compile - omitted for duplicate)
-|  |  |  +- (software.amazon.awssdk:annotations:jar:2.51.4:compile - omitted for duplicate)
-|  |  |  +- (software.amazon.awssdk:utils:jar:2.51.4:compile - omitted for duplicate)
-|  |  |  \- (software.amazon.awssdk:http-client-spi:jar:2.51.4:compile - omitted for duplicate)
-|  |  +- software.amazon.awssdk:arns:jar:2.51.4:compile
-|  |  |  +- (software.amazon.awssdk:annotations:jar:2.51.4:compile - omitted for duplicate)
-|  |  |  \- (software.amazon.awssdk:utils:jar:2.51.4:compile - omitted for duplicate)
-|  |  +- software.amazon.awssdk:profiles:jar:2.51.4:compile
-|  |  |  +- (software.amazon.awssdk:utils:jar:2.51.4:compile - omitted for duplicate)
-|  |  |  \- (software.amazon.awssdk:annotations:jar:2.51.4:compile - omitted for duplicate)
-|  |  +- software.amazon.awssdk:crt-core:jar:2.51.4:compile
-|  |  |  +- (software.amazon.awssdk:annotations:jar:2.51.4:compile - omitted for duplicate)
-|  |  |  \- (software.amazon.awssdk:utils:jar:2.51.4:compile - omitted for duplicate)
-|  |  +- software.amazon.awssdk:http-auth:jar:2.51.4:compile
-|  |  |  +- (software.amazon.awssdk:annotations:jar:2.51.4:compile - omitted for duplicate)
-|  |  |  +- (software.amazon.awssdk:utils:jar:2.51.4:compile - omitted for duplicate)
-|  |  |  +- (software.amazon.awssdk:http-client-spi:jar:2.51.4:compile - omitted for duplicate)
-|  |  |  +- (software.amazon.awssdk:http-auth-spi:jar:2.51.4:compile - omitted for duplicate)
-|  |  |  \- (software.amazon.awssdk:identity-spi:jar:2.51.4:compile - omitted for duplicate)
-|  |  +- software.amazon.awssdk:identity-spi:jar:2.51.4:compile
-|  |  |  +- (software.amazon.awssdk:annotations:jar:2.51.4:compile - omitted for duplicate)
-|  |  |  \- (software.amazon.awssdk:utils:jar:2.51.4:compile - omitted for duplicate)
-|  |  +- software.amazon.awssdk:http-auth-spi:jar:2.51.4:compile
-|  |  |  +- (software.amazon.awssdk:annotations:jar:2.51.4:compile - omitted for duplicate)
-|  |  |  +- (software.amazon.awssdk:utils:jar:2.51.4:compile - omitted for duplicate)
-|  |  |  +- (software.amazon.awssdk:http-client-spi:jar:2.51.4:compile - omitted for duplicate)
-|  |  |  +- (software.amazon.awssdk:checksums-spi:jar:2.51.4:compile - omitted for duplicate)
-|  |  |  +- (org.reactivestreams:reactive-streams:jar:1.0.4:compile - version managed from 1.0.4; omitted for duplicate)
-|  |  |  \- (software.amazon.awssdk:identity-spi:jar:2.51.4:compile - omitted for duplicate)
-|  |  +- software.amazon.awssdk:http-auth-aws:jar:2.51.4:compile
-|  |  |  +- (software.amazon.awssdk:annotations:jar:2.51.4:compile - omitted for duplicate)
-|  |  |  +- (software.amazon.awssdk:utils:jar:2.51.4:compile - omitted for duplicate)
-|  |  |  +- (software.amazon.awssdk:identity-spi:jar:2.51.4:compile - omitted for duplicate)
-|  |  |  +- (software.amazon.awssdk:http-client-spi:jar:2.51.4:compile - omitted for duplicate)
-|  |  |  +- (software.amazon.awssdk:http-auth-spi:jar:2.51.4:compile - omitted for duplicate)
-|  |  |  +- (software.amazon.awssdk:checksums-spi:jar:2.51.4:compile - omitted for duplicate)
-|  |  |  \- (software.amazon.awssdk:checksums:jar:2.51.4:compile - omitted for duplicate)
-|  |  +- software.amazon.awssdk:checksums:jar:2.51.4:compile
-|  |  |  +- (software.amazon.awssdk:annotations:jar:2.51.4:compile - omitted for duplicate)
-|  |  |  +- (software.amazon.awssdk:checksums-spi:jar:2.51.4:compile - omitted for duplicate)
-|  |  |  \- (software.amazon.awssdk:utils:jar:2.51.4:compile - omitted for duplicate)
-|  |  +- software.amazon.awssdk:checksums-spi:jar:2.51.4:compile
-|  |  |  \- (software.amazon.awssdk:annotations:jar:2.51.4:compile - omitted for duplicate)
-|  |  +- software.amazon.awssdk:retries-spi:jar:2.51.4:compile
-|  |  |  +- (software.amazon.awssdk:annotations:jar:2.51.4:compile - omitted for duplicate)
-|  |  |  \- (software.amazon.awssdk:utils:jar:2.51.4:compile - omitted for duplicate)
-|  |  +- (software.amazon.awssdk:sdk-core:jar:2.51.4:compile - omitted for duplicate)
-|  |  +- (software.amazon.awssdk:auth:jar:2.51.4:compile - omitted for duplicate)
-|  |  +- (software.amazon.awssdk:http-client-spi:jar:2.51.4:compile - omitted for duplicate)
-|  |  +- (software.amazon.awssdk:regions:jar:2.51.4:compile - omitted for duplicate)
-|  |  +- software.amazon.awssdk:annotations:jar:2.51.4:compile
-|  |  +- software.amazon.awssdk:utils:jar:2.51.4:compile
-|  |  |  +- (org.reactivestreams:reactive-streams:jar:1.0.4:compile - version managed from 1.0.4; omitted for duplicate)
-|  |  |  +- (software.amazon.awssdk:annotations:jar:2.51.4:compile - omitted for duplicate)
-|  |  |  \- (org.slf4j:slf4j-api:jar:2.0.18:compile - version managed from 1.7.36; omitted for duplicate)
-|  |  +- (software.amazon.awssdk:aws-core:jar:2.51.4:compile - omitted for duplicate)
-|  |  +- software.amazon.awssdk:metrics-spi:jar:2.51.4:compile
-|  |  |  +- (software.amazon.awssdk:annotations:jar:2.51.4:compile - omitted for duplicate)
-|  |  |  \- (software.amazon.awssdk:utils:jar:2.51.4:compile - omitted for duplicate)
-|  |  +- software.amazon.awssdk:json-utils:jar:2.51.4:compile
-|  |  |  +- (software.amazon.awssdk:utils:jar:2.51.4:compile - omitted for duplicate)
-|  |  |  +- (software.amazon.awssdk:annotations:jar:2.51.4:compile - omitted for duplicate)
-|  |  |  \- software.amazon.awssdk:third-party-jackson-core:jar:2.51.4:compile
-|  |  \- software.amazon.awssdk:endpoints-spi:jar:2.51.4:compile
-|  |     \- (software.amazon.awssdk:annotations:jar:2.51.4:compile - omitted for duplicate)
-|  \- org.jboss.logging:commons-logging-jboss-logging:jar:2.0.0.Final:compile (version managed from 2.0.0.Final)
-|     \- (org.jboss.logging:jboss-logging:jar:3.6.3.Final:compile - version managed from 3.6.2.Final; omitted for duplicate)
 +- org.jooq:jooq:jar:3.21.8:compile
 |  \- io.r2dbc:r2dbc-spi:jar:1.0.0.RELEASE:compile
 |     \- org.reactivestreams:reactive-streams:jar:1.0.4:compile (version managed from 1.0.3)
