@@ -27,28 +27,35 @@ services:
         max-size: "10m"
         max-file: "3"
 
-  # Presente SOLO quando richiesto esplicitamente col profile "localstack"
-  # (locale e dev lo attivano, prod no: lì si usa S3 reale).
-  s3:
-    image: localstack/localstack:stable
-    container_name: pathfinder-s3
-    profiles: ["localstack"]
+  pathfinder-media:
+    image: nginxinc/nginx-unprivileged:1.31-alpine
+    container_name: pathfinder-media
     restart: unless-stopped
-    ports:
-      - "50101:4566"
-    environment:
-      SERVICES: s3
-      START_WEB: "0"
-      PERSISTENCE: "1"
-      LOCALSTACK_AUTH_TOKEN: ${LOCALSTACK_AUTH_TOKEN}
+    user: "101:101"
+    tmpfs:
+      - /tmp:uid=101,gid=101
+      - /var/cache/nginx:uid=101,gid=101
+      - /var/run:uid=101,gid=101
+      - /etc/nginx/conf.d:uid=101,gid=101
     volumes:
-      - pathfinder_s3data:/var/lib/localstack
-    logging:
-      driver: json-file
-      options:
-        max-size: "10m"
-        max-file: "3"
-
+      - C:/a/tmp/pathfinder_data_dev:/media:ro
+      - ./pathfinder-media/nginx.conf.template:/etc/nginx/templates/default.conf.template:ro
+    environment:
+      MEDIA_SECURE_LINK_SECRET: secret123
+    ports:
+      - "50101:8080"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "wget",
+          "--no-verbose",
+          "--tries=1",
+          "--spider",
+          "http://127.0.0.1:8080/healthz",
+        ]
+      interval: 30s
+      timeout: 3s
+      retries: 3
 volumes:
   pathfinder_pgdata:
-  pathfinder_s3data:
