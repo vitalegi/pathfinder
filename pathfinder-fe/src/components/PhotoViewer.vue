@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { MediaSummaryDto } from '@/types/media'
 import { pickAsset } from '@/types/media'
+import { useIsTouchDevice } from '@/composables/useIsTouchDevice'
 
 const props = defineProps<{
   media: MediaSummaryDto
@@ -15,6 +16,8 @@ const emit = defineEmits<{
   next: []
   toggleSelection: []
 }>()
+
+const { isTouch } = useIsTouchDevice()
 
 function selectionIndex(mediaId: string) {
   const index = props.selected.indexOf(mediaId)
@@ -53,8 +56,22 @@ let touchStartX: number | null = null
 
     <button class="close" @click="emit('close')" aria-label="Chiudi">✕</button>
 
-    <button v-if="hasPrev" class="nav prev" @click="emit('prev')" aria-label="Precedente">‹</button>
-    <button v-if="hasNext" class="nav next" @click="emit('next')" aria-label="Successivo">›</button>
+    <button
+      v-if="!isTouch && hasPrev"
+      class="nav prev"
+      @click="emit('prev')"
+      aria-label="Precedente"
+    >
+      ‹
+    </button>
+    <button
+      v-if="!isTouch && hasNext"
+      class="nav next"
+      @click="emit('next')"
+      aria-label="Successivo"
+    >
+      ›
+    </button>
 
     <video
       v-if="media.kind === 'VIDEO'"
