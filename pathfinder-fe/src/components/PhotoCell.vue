@@ -19,7 +19,12 @@
 
     <div v-if="item.kind === 'VIDEO'" class="play-icon">▶</div>
 
-    <div v-if="selectionMode" class="check" @click.stop="emit('toggleSelection', item.mediaId)">
+    <div
+      v-if="selectionMode"
+      class="check"
+      @click.stop="emit('toggleSelection', item.mediaId)"
+      @click="onClickOnSelectionCounter"
+    >
       {{ selectionIndex ?? '○' }}
     </div>
   </div>
@@ -163,6 +168,10 @@ function onPointerCancel(event: PointerEvent) {
     return
   }
   resetStatus()
+}
+
+function onClickOnSelectionCounter() {
+  emit('toggleSelection', props.item.mediaId)
 }
 </script>
 
