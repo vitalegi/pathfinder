@@ -12,7 +12,6 @@
       :src="thumbUrl"
       class="photo"
       :alt="item.filename"
-      crossorigin="anonymous"
       @load="onSettled"
       @error="onSettled"
     />

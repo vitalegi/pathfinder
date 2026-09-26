@@ -80,15 +80,8 @@ let touchStartX: number | null = null
       controls
       autoplay
       playsinline
-      crossorigin="anonymous"
     ></video>
-    <img
-      v-else
-      :src="assetUrl('photo')"
-      class="media"
-      :alt="media.filename"
-      crossorigin="anonymous"
-    />
+    <img v-else :src="assetUrl('photo')" class="media" :alt="media.filename" />
   </div>
 </template>
 
