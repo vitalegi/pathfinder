@@ -9,64 +9,6 @@ cd pathfinder-ingestion
 docker build -t vitalegi/pathfinder-ingestion .
 ```
 
-### Run
-
-Scans the entire folder, generates all media / json
-
-```powershell
-docker run  `
-    --rm `
-    -v "C:\a\projects\pathfinder\sample:/app/input" `
-    -v "C:\a\projects\pathfinder\output:/app/output" `
-    vitalegi/pathfinder-ingestion `
-    data-preparation.py `
-    "/app/input" `
-    "/app/output"
-```
-
-Scans one exact file inside source dir
-
-```powershell
-
-docker run  `
-    --rm `
-    -v "C:\a\projects\pathfinder\sample:/app/input" `
-    -v "C:\a\projects\pathfinder\output:/app/output" `
-    vitalegi/pathfinder-ingestion `
-    data-preparation.py `
-    "/app/input" `
-    "/app/output" `
-    --file "/app/input/20260704-20260705 Valmalenco/IMG_1234.heic"
-```
-
-Uploads all files in output dir not already successfully uploaded
-
-```powershell
-docker run  `
-    --rm `
-    --env-file C:/a/projects/pathfinder/pathfinder-ingestion/.env.dockerized `
-    -v "C:\a\projects\pathfinder\output:/app/output" `
-    --network pathfinder-net `
-    vitalegi/pathfinder-ingestion `
-     data-ingestion.py `
-     "/app/output"
-```
-
-Uploads one file. --file path is relative to the source file
-
-```powershell
-docker run  `
-    --rm `
-    --env-file C:/a/projects/pathfinder/pathfinder-ingestion/.env.dockerized `
-    -v "C:\a\projects\pathfinder\sample:/app/input" `
-    -v "C:\a\projects\pathfinder\output:/app/output" `
-    --network pathfinder-net `
-    vitalegi/pathfinder-ingestion `
-     data-ingestion.py  `
-     "/app/output" `
-     --file "/app/input/20260704-20260705 Valmalenco/IMG_1234.heic"
-```
-
 ## Windows
 
 ### Setup
@@ -82,7 +24,16 @@ pip install -r requirements.txt
 
 copy .env.example .env
 # set proper variables
+```
 
+### Inizializzare dipendenze python
+
+```powershell
+# in una venv pulita, dentro pathfinder-ingestion
+python -m venv .venv
+.\.venv\Scripts\activate
+pip install Pillow pillow-heif requests python-dotenv paramiko
+pip freeze > requirements.txt
 ```
 
 #### Exiftool

@@ -6,6 +6,7 @@ lavoro locale (vedi data-ingestion.py per l'invio).
 Uso:
     python data-preparation.py <source_dir> <output_dir>
     python data-preparation.py <source_dir> <output_dir> --file <path/al/file>
+    python data-preparation.py <source_dir> <output_dir> --limit 200
 
 NON ESEGUITO in questo ambiente (nessun accesso a rete/exiftool/ffmpeg qui):
 trattalo come bozza da testare, non come codice verificato.
@@ -22,25 +23,50 @@ from PIL import Image
 from pillow_heif import register_heif_opener
 
 from ingestion_common import PHOTO_EXT, VIDEO_EXT, ALL_EXT, PIPELINE_VERSION, \
-    UPLOADED_CSV_NAME, ASSET_CLEANUP_CSV_NAME, read_uploaded_versions, remove_uploaded_entry, \
-    append_cleanup_entries, run, sha256_of
+    UPLOADED_CSV_NAME, ASSET_CLEANUP_CSV_NAME, CONTENT_TYPE_BY_EXT, read_uploaded_versions, \
+    remove_uploaded_entry, append_cleanup_entries, run, sha256_of
 
 register_heif_opener()
 
-# 300 -> THUMB_SMALL, 600 -> THUMB_LARGE, 1200 -> PREVIEW, 1920 -> ORIGINAL
+# 300 -> THUMB_SMALL, 600 -> THUMB_LARGE, 1200 -> PREVIEW.
+# ORIGINAL non ha una size: non viene ridimensionato né ri-codificato, è una copia
+# 1:1 del file sorgente (stessa estensione, stessi byte), per non perdere qualità
+# né metadati rispetto al file caricato dall'utente.
 # keep_as_video: se il sorgente è un video, l'asset generato resta un video (True)
 # o diventa un singolo frame estratto come immagine (False, usato per i due THUMB).
+# Per ORIGINAL questo flag non è usato: si copia il file così com'è, video o
+# immagine che sia.
 ASSET_SPECS = [
     ("THUMB_SMALL", 300, "thumb_small", False),
     ("THUMB_LARGE", 600, "thumb_large", False),
     ("PREVIEW", 1200, "preview", True),
-    ("ORIGINAL", 1920, "original", True),
+    ("ORIGINAL", None, "original", True),
 ]
 
-# Campi EXIF già "consumati" per popolare colonne dirette di Media: non diventano tag.
+# Regex per cartelle che NON devono diventare tag Etichetta/Album — tipicamente
+# cartelle usate dal tool di export/backup per organizzare i file per anno/mese,
+# senza alcun significato di "album" per l'utente.
+# Ogni nome di cartella (solo il singolo nome, non l'intero path) viene confrontato
+# con re.fullmatch contro ognuno di questi pattern: basta un match per escluderla.
+# Esempi già esclusi con i pattern di default: "2020", "2021", "2021-01",
+# "2021-02", "20210000", "20220000".
+# Per aggiungere altre cartelle da escludere, aggiungi qui altre entry re.compile(...).
+EXCLUDED_ALBUM_FOLDER_PATTERNS: list[re.Pattern] = [
+    re.compile(r"\d{4}"),         # anno secco: 2020, 2021, ...
+    re.compile(r"\d{4}-\d{2}"),   # anno-mese: 2021-01, 2021-02, ...
+    re.compile(r"\d{4}0000"),     # anno + 0000: 20210000, 20220000, ...
+]
+
+# Campi EXIF già "consumati" per popolare colonne dirette di Media, o comunque da
+# NON trasformare in tag: non diventano tag.
+# SourceFile non è un dato EXIF vero: è un campo che exiftool include SEMPRE nel suo
+# output JSON (il path assoluto con cui è stato invocato, es. "/app/input/..."),
+# indipendentemente dai tag richiesti in get_exif(). Il manifest ha già il proprio
+# "sourceFile" corretto (relativo a source_dir, senza il prefisso /app/input) come
+# campo di primo livello: qui va solo escluso, non rimappato.
 EXIF_FIELDS_MAPPED_TO_MEDIA = {
     "DateTimeOriginal", "OffsetTimeOriginal", "CreateDate", "OffsetTime",
-    "GPSLatitude", "GPSLongitude", "GPSAltitude",
+    "GPSLatitude", "GPSLongitude", "GPSAltitude", "SourceFile",
 }
 
 # Elenco di regex configurabile per il fallback takenAt dal nome file.
@@ -199,36 +225,85 @@ def make_video_scaled_asset(path: Path, out_path: Path, size: int) -> tuple[bool
     return False, f"ffmpeg: {result.stderr.strip()}"
 
 
+def parse_image_size(size_str: Optional[str]) -> tuple[Optional[int], Optional[int]]:
+    """Parsa l'output di 'exiftool -n -ImageSize' (es. '6000x4000'). Usato come
+    fallback per i formati RAW (.dng/.arw/.cr2) che Pillow non sa aprire, quindi
+    per cui probe_dimensions() sul file copiato non funziona."""
+    if not size_str:
+        return None, None
+    m = re.match(r"^(\d+)x(\d+)$", str(size_str).strip())
+    if not m:
+        return None, None
+    return int(m.group(1)), int(m.group(2))
+
+
 def to_strict_camel_case(s: str) -> str:
     s = re.sub(r"^([A-Z]+)(?=[A-Z][a-z]|\d|$)", lambda m: m.group(1).lower(), s)
     return s[0].lower() + s[1:] if s else s
 
 
-def generate_asset(source_file: Path, sha256: str, output_dir: Path, asset_type: str, size: int,
+def generate_asset(source_file: Path, sha256: str, output_dir: Path, asset_type: str, size: Optional[int],
                     subdir: str, keep_as_video: bool, is_image: bool, is_video: bool,
-                    duration: Optional[float]) -> tuple[Optional[dict], Optional[str]]:
+                    duration: Optional[float], exif_raw: dict) -> tuple[Optional[dict], Optional[str]]:
+    if size is None:
+        # ORIGINAL: nessuna copia locale. Il sorgente arriva da una cartella
+        # OneDrive in modalità "Files On-Demand": scriverne qui una copia
+        # raddoppierebbe temporaneamente lo spazio occupato per ogni file, che
+        # con centinaia di GB di libreria non è sostenibile. L'asset viene
+        # quindi solo descritto nel manifest (dimensioni, contentType,
+        # storagePath): i byte restano quelli del file sorgente, e sarà
+        # data-ingestion.py a leggerli direttamente da lì al momento
+        # dell'upload SFTP (vedi source_dir in quello script).
+        ext = source_file.suffix.lower()
+        result_is_video = is_video
+        content_type = CONTENT_TYPE_BY_EXT.get(ext, "application/octet-stream")
+        width, height = probe_dimensions(source_file, result_is_video)
+        if not result_is_video and (width is None or height is None):
+            # Formati RAW (.dng/.arw/.cr2): Pillow non li apre, ripiego
+            # sull'ImageSize già estratto da exiftool per lo stesso file.
+            width, height = parse_image_size(exif_raw.get("ImageSize"))
+        return {
+            "mediaAssetType": asset_type,
+            "assetKind": "VIDEO" if result_is_video else "IMAGE",
+            "width": width,
+            "height": height,
+            "sizeBytes": source_file.stat().st_size,
+            "contentType": content_type,
+            # storagePath SENZA il prefisso "output/", relativo alla root della cartella
+            # remota (SFTP_REMOTE_BASE_DIR in data-ingestion.py). Include PIPELINE_VERSION:
+            # cambiare i parametri di generazione e bumpare la versione produce un
+            # path nuovo, evitando che client con l'asset già scaricato/cachato
+            # mostrino il contenuto vecchio finché non ricaricano esplicitamente.
+            "storagePath": f"v{PIPELINE_VERSION}/{subdir}/{sha256}{ext}",
+        }, None
+
     subdir_path = output_dir / f"v{PIPELINE_VERSION}" / subdir
     subdir_path.mkdir(parents=True, exist_ok=True)
 
     if is_image:
         out_path = subdir_path / f"{sha256}.jpg"
         ok, error = make_image_asset(source_file, out_path, size)
+        if not ok:
+            return None, error
         result_is_video, content_type = False, "image/jpeg"
+        width, height = probe_dimensions(out_path, result_is_video)
     elif is_video and keep_as_video:
         out_path = subdir_path / f"{sha256}.mp4"
         ok, error = make_video_scaled_asset(source_file, out_path, size)
+        if not ok:
+            return None, error
         result_is_video, content_type = True, "video/mp4"
+        width, height = probe_dimensions(out_path, result_is_video)
     elif is_video:
         out_path = subdir_path / f"{sha256}.jpg"
         ok, error = make_video_frame_asset(source_file, out_path, duration, size)
+        if not ok:
+            return None, error
         result_is_video, content_type = False, "image/jpeg"
+        width, height = probe_dimensions(out_path, result_is_video)
     else:
         return None, "tipo file non riconosciuto"
 
-    if not ok:
-        return None, error
-
-    width, height = probe_dimensions(out_path, result_is_video)
     return {
         "mediaAssetType": asset_type,
         "assetKind": "VIDEO" if result_is_video else "IMAGE",
@@ -236,20 +311,34 @@ def generate_asset(source_file: Path, sha256: str, output_dir: Path, asset_type:
         "height": height,
         "sizeBytes": out_path.stat().st_size,
         "contentType": content_type,
-        # storagePath SENZA il prefisso "output/", relativo alla root del bucket.
-        # Include PIPELINE_VERSION: cambiare i parametri di generazione (es. la
-        # dimensione di una thumbnail) e bumpare la versione produce un path
-        # nuovo, evitando che client con l'asset già scaricato/cachato mostrino
-        # il contenuto vecchio finché non ricaricano esplicitamente.
+        # storagePath SENZA il prefisso "output/", relativo alla root della cartella
+        # remota (SFTP_REMOTE_BASE_DIR in data-ingestion.py). Include PIPELINE_VERSION:
+        # cambiare i parametri di generazione (es. la dimensione di una thumbnail)
+        # e bumpare la versione produce un path nuovo, evitando che client con
+        # l'asset già scaricato/cachato mostrino il contenuto vecchio finché non
+        # ricaricano esplicitamente.
         "storagePath": f"v{PIPELINE_VERSION}/{subdir}/{out_path.name}",
     }, None
 
+def is_excluded_album_folder(folder_name: str) -> bool:
+    """True se folder_name non deve diventare un tag Etichetta/Album
+    (vedi EXCLUDED_ALBUM_FOLDER_PATTERNS)."""
+    return any(pattern.fullmatch(folder_name) for pattern in EXCLUDED_ALBUM_FOLDER_PATTERNS)
+
 
 def build_fs_tags(rel_path: Path) -> list[dict]:
-    """Ogni cartella del path relativo (esclusa la fname) diventa un tag namespace=Cartella."""
+    """
+    Ogni cartella del path relativo (esclusa la fname) diventa un valore del tag
+    namespace=Etichetta, name=Album (stesso tagId per tutte le cartelle: se restasse
+    un tag/namespace diverso per ognuna, selezionare due cartelle nel filtro le
+    metterebbe in AND invece che in OR, dando sempre lista vuota).
+    Le cartelle che matchano EXCLUDED_ALBUM_FOLDER_PATTERNS vengono saltate.
+    """
     tags = []
     for folder_name in rel_path.parent.parts:
-        tags.append({"source": "FOLDER_PATH", "namespace": "Cartella", "name": folder_name, "value": folder_name})
+        if is_excluded_album_folder(folder_name):
+            continue
+        tags.append({"source": "FOLDER_PATH", "namespace": "Etichetta", "name": "Album", "value": folder_name})
     return tags
 
 
@@ -289,7 +378,7 @@ def process_file(source_file: Path, source_dir: Path, output_dir: Path) -> dict:
     for asset_type, size, subdir, keep_as_video in ASSET_SPECS:
         asset_info, error = generate_asset(
             source_file, file_hash, output_dir, asset_type, size, subdir, keep_as_video,
-            is_image, is_video, duration_seconds,
+            is_image, is_video, duration_seconds, exif_raw,
         )
         if asset_info:
             assets.append(asset_info)
@@ -343,6 +432,11 @@ def main():
     parser.add_argument("output_dir", type=Path)
     parser.add_argument("--file", type=Path, default=None,
                          help="Elabora solo questo file (path assoluto o relativo a source_dir)")
+    parser.add_argument("--limit", type=int, default=None,
+                         help="Elabora al massimo N file non ancora aggiornati per invocazione "
+                              "(utile con sorgente OneDrive Files On-Demand e poco spazio libero: "
+                              "si può rilanciare lo script più volte, un lotto alla volta, senza "
+                              "dover scaricare/idratare tutta la libreria in un colpo solo)")
     args = parser.parse_args()
 
     source_dir: Path = args.source_dir.resolve()
@@ -388,8 +482,8 @@ def main():
 
                 # Il manifest della versione precedente sta per essere sovrascritto:
                 # prima di perderlo, salvo gli storagePath che referenziava, così
-                # data-ingestion.py potrà eliminare i corrispondenti asset orfani su S3
-                # (il path della nuova versione è diverso, quindi i vecchi non
+                # data-ingestion.py potrà eliminare i corrispondenti asset orfani sul
+                # remoto (il path della nuova versione è diverso, quindi i vecchi non
                 # verrebbero mai più referenziati né sovrascritti).
                 old_manifest_path = metadata_dir / f"{file_hash}.json"
                 if old_manifest_path.exists():
@@ -402,7 +496,12 @@ def main():
                         )
                     except (json.JSONDecodeError, KeyError) as e:
                         log_event(log_file, {"stage": "cleanup-scan", "hash": file_hash, "file": str(file),
-                                              "reason": f"impossibile leggere il manifest precedente per il cleanup S3: {e}"})
+                                              "reason": f"impossibile leggere il manifest precedente per il cleanup remoto: {e}"})
+
+        if args.limit is not None and processed >= args.limit:
+            print(f"\nLimite di {args.limit} file raggiunto per questa esecuzione, mi fermo qui "
+                  f"(rilancia lo script per continuare con i restanti).")
+            break
 
         print(f"[{idx}/{total}] {file}")
         try:

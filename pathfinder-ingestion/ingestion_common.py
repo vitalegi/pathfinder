@@ -14,21 +14,41 @@ import hashlib
 import subprocess
 from pathlib import Path
 
-PIPELINE_VERSION = 2
+PIPELINE_VERSION = 3
 
 PHOTO_EXT = {".heic", ".jpg", ".jpeg", ".png", ".webp", ".tiff", ".dng", ".arw", ".cr2"}
 VIDEO_EXT = {".mov", ".mp4", ".avi", ".mkv", ".m4v"}
 ALL_EXT = PHOTO_EXT | VIDEO_EXT
 
+# Content-Type per estensione. Serve all'asset ORIGINAL: essendo ora una copia 1:1
+# del file sorgente (non più una versione ridimensionata sempre jpg/mp4), il
+# contentType va dedotto dall'estensione originale.
+CONTENT_TYPE_BY_EXT = {
+    ".heic": "image/heic",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".png": "image/png",
+    ".webp": "image/webp",
+    ".tiff": "image/tiff",
+    ".dng": "image/x-adobe-dng",
+    ".arw": "image/x-sony-arw",
+    ".cr2": "image/x-canon-cr2",
+    ".mov": "video/quicktime",
+    ".mp4": "video/mp4",
+    ".avi": "video/x-msvideo",
+    ".mkv": "video/x-matroska",
+    ".m4v": "video/x-m4v",
+}
+
 UPLOADED_CSV_NAME = "uploaded.csv"
 UPLOAD_FAILURES_CSV_NAME = "upload-failures.csv"
 CSV_HEADER = ["sha256", "filename", "timestamp", "version", "status"]
 
-# Elenco di storagePath S3 diventati orfani per via di un bump di PIPELINE_VERSION
+# Elenco di storagePath diventati orfani sul remoto per via di un bump di PIPELINE_VERSION
 # (il nuovo path include la versione, quindi il vecchio non viene più referenziato
-# da nessun manifest e va eliminato esplicitamente da S3, altrimenti resta lì
+# da nessun manifest e va eliminato esplicitamente dal remoto, altrimenti resta lì
 # per sempre). Scritto da data-preparation.py al momento del reprocess, consumato
-# e ripulito da data-ingestion.py dopo l'eliminazione effettiva su S3.
+# e ripulito da data-ingestion.py dopo l'eliminazione effettiva sul remoto.
 ASSET_CLEANUP_CSV_NAME = "asset-cleanup.csv"
 CLEANUP_CSV_HEADER = ["sha256", "storagePath", "fromVersion", "timestamp"]
 
@@ -117,7 +137,7 @@ def read_cleanup_entries(csv_path: Path) -> list[dict]:
 
 
 def remove_cleanup_entries(csv_path: Path, deleted_storage_paths: set[str]) -> None:
-    """Rimuove dal CSV le righe i cui storagePath sono stati eliminati con successo da S3."""
+    """Rimuove dal CSV le righe i cui storagePath sono stati eliminati con successo dal remoto."""
     if not csv_path.exists() or not deleted_storage_paths:
         return
     with open(csv_path, "r", newline="", encoding="utf-8") as f:
