@@ -206,7 +206,6 @@ def connect_sftp(host: str, port: int, username: str, key_path: str, key_passphr
 
 
 def main():
-    print("xxx")
     load_dotenv()
 
     parser = argparse.ArgumentParser(description="Invia manifest al backend e asset via SFTP")

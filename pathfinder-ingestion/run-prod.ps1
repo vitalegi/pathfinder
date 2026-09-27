@@ -14,14 +14,14 @@ docker pull vitalegi/pathfinder-ingestion:latest
 
 $tmpPath = "C:\a\tmp\pathfinder_data_prod"
 
-For ($i=0; $i -le 100; $i++) {
+For ($i=0; $i -le 10; $i++) {
     docker run `
         --rm `
         --env-file C:/a/projects/pathfinder/pathfinder-ingestion/.env.prod `
         -v "${sourcePath}:/app/input" `
         -v "${tmpPath}:/app/output" `
         vitalegi/pathfinder-ingestion `
-        data-preparation.py /app/input /app/output --limit 100
+        data-preparation.py /app/input /app/output --limit 1000
 
     docker run  `
         --rm `

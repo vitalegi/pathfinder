@@ -449,6 +449,9 @@ def main():
     cleanup_csv = output_dir / ASSET_CLEANUP_CSV_NAME
     log_path = output_dir / "preparation.log.jsonl"
     log_file = open(log_path, "a", encoding="utf-8")
+    
+    log_skipped_path = output_dir / "preparation-skipped.log.jsonl"
+    log_skipped_file = open(log_skipped_path, "a", encoding="utf-8")
 
     if args.file:
         target = args.file.resolve()
@@ -471,7 +474,7 @@ def main():
         recorded_version = uploaded_versions.get(file_hash)
         if recorded_version is not None:
             if recorded_version >= PIPELINE_VERSION:
-                log_event(log_file, {"stage": "skip", "hash": file_hash, "file": str(file),
+                log_event(log_skipped_file, {"stage": "skip", "hash": file_hash, "file": str(file),
                                       "reason": f"già caricato con versione {recorded_version} >= {PIPELINE_VERSION}"})
                 skipped += 1
                 continue
