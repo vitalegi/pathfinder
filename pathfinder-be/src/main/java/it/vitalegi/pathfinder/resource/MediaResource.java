@@ -1,14 +1,18 @@
 package it.vitalegi.pathfinder.resource;
 
 import io.quarkus.security.Authenticated;
+import it.vitalegi.pathfinder.dto.AddMediaTagValueRequest;
+import it.vitalegi.pathfinder.dto.DeleteMediaTagValueRequest;
 import it.vitalegi.pathfinder.dto.MediaSearchRequestDto;
 import it.vitalegi.pathfinder.dto.MediaSummaryDto;
 import it.vitalegi.pathfinder.dto.PageResponse;
 import it.vitalegi.pathfinder.service.DownloadLinkService;
 import it.vitalegi.pathfinder.service.MediaDownloadService;
 import it.vitalegi.pathfinder.service.MediaService;
+import it.vitalegi.pathfinder.service.MediaTagService;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
@@ -35,6 +39,8 @@ public class MediaResource {
     @Inject
     MediaDownloadService mediaDownloadService;
     @Inject
+    MediaTagService mediaTagService;
+    @Inject
     JsonWebToken jwt;
     @Inject
     Logger log;
@@ -48,6 +54,24 @@ public class MediaResource {
         var userId = jwt.getSubject();
         log.infof("Request from %s", userId);
         return mediaService.search(request);
+    }
+
+    @POST
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    @Path("/tag")
+    @Authenticated
+    public void addTag(AddMediaTagValueRequest request) {
+        mediaTagService.addUserTag(request.mediaId(), request.namespace(), request.name(), request.value());
+    }
+
+    @DELETE
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    @Path("/tag")
+    @Authenticated
+    public void removeTag(DeleteMediaTagValueRequest request) {
+        mediaTagService.removeUserTag(request.mediaId(), request.tagId());
     }
 
     @POST

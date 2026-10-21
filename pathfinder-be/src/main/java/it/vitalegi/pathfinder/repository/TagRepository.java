@@ -4,6 +4,7 @@ import it.vitalegi.pathfinder.constant.TagSourceType;
 import it.vitalegi.pathfinder.dto.AddTagDto;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import jakarta.transaction.Transactional;
 import org.jooq.DSLContext;
 
 import java.util.List;
@@ -41,13 +42,26 @@ public class TagRepository {
         dsl.deleteFrom(TAG).where(TAG.TAG_ID.eq(tagId)).execute();
     }
 
+    public void deleteAll() {
+        dsl.deleteFrom(TAG).execute();
+    }
     public List<TagValueRow> findAllTagValues() {
         return dsl.selectDistinct(TAG.NAMESPACE, TAG.TAG_ID, TAG.NAME, TAG.SOURCE, MEDIA_TAG_VALUE.VALUE) //
                 .from(TAG) //
                 .join(MEDIA_TAG_VALUE).on(MEDIA_TAG_VALUE.TAG_ID.eq(TAG.TAG_ID)) //
-                .where(TAG.NAMESPACE.notIn("EXIF"))
-                .orderBy(TAG.NAMESPACE, TAG.NAME, MEDIA_TAG_VALUE.VALUE) //
+                .where(TAG.NAMESPACE.notIn("EXIF")).orderBy(TAG.NAMESPACE, TAG.NAME, MEDIA_TAG_VALUE.VALUE) //
                 .fetch(r -> //\
                         new TagValueRow(r.get(TAG.NAMESPACE), r.get(TAG.TAG_ID), r.get(TAG.NAME), r.get(TAG.SOURCE), r.get(MEDIA_TAG_VALUE.VALUE)));
+    }
+
+    @Transactional
+    public UUID findOrInsertTag(TagSourceType source, String namespace, String name) {
+        return findId(source, namespace, name).orElseGet(() -> insertTag(source, namespace, name));
+    }
+
+    private UUID insertTag(TagSourceType source, String namespace, String name) {
+        var tagId = UUID.randomUUID();
+        insert(new AddTagDto(tagId, source, namespace, name));
+        return tagId;
     }
 }

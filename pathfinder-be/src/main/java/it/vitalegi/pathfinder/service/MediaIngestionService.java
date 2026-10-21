@@ -4,7 +4,6 @@ import it.vitalegi.pathfinder.constant.MediaTagValueType;
 import it.vitalegi.pathfinder.dto.AddMediaAssetDto;
 import it.vitalegi.pathfinder.dto.AddMediaDto;
 import it.vitalegi.pathfinder.dto.AddMediaTagValueDto;
-import it.vitalegi.pathfinder.dto.AddTagDto;
 import it.vitalegi.pathfinder.dto.MediaAssetIngestionDto;
 import it.vitalegi.pathfinder.dto.MediaIngestionDto;
 import it.vitalegi.pathfinder.dto.MediaTagIngestionDto;
@@ -51,8 +50,7 @@ public class MediaIngestionService {
         }
 
         dto.tags().forEach(tagDto -> {
-            var tagId = tagRepository.findId(tagDto.source(), tagDto.namespace(), tagDto.name())
-                    .orElseGet(() -> insertTag(tagDto));
+            var tagId = tagRepository.findOrInsertTag(tagDto.source(), tagDto.namespace(), tagDto.name());
             mediaTagValueRepository.insert(toAddMediaTagValueDto(mediaId, tagId, tagDto));
         });
         dto.mediaAssets().forEach(assetDto -> {
@@ -78,17 +76,6 @@ public class MediaIngestionService {
                 dto.sha256(), //
                 dto.pipelineVersion() //
         );
-    }
-
-    private UUID insertTag(MediaTagIngestionDto tagDto) {
-        var tagId = UUID.randomUUID();
-        tagRepository.insert(new AddTagDto( //
-                tagId, //
-                tagDto.source(), //
-                tagDto.namespace(), //
-                tagDto.name() //
-        ));
-        return tagId;
     }
 
     private AddMediaTagValueDto toAddMediaTagValueDto(UUID mediaId, UUID tagId, MediaTagIngestionDto tagDto) {

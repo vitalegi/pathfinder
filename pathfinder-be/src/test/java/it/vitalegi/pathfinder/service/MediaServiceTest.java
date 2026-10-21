@@ -7,9 +7,6 @@ import it.vitalegi.pathfinder.constant.MediaTagValueType;
 import it.vitalegi.pathfinder.constant.SortDirection;
 import it.vitalegi.pathfinder.constant.TagSourceType;
 import it.vitalegi.pathfinder.dto.AddMediaAssetDto;
-import it.vitalegi.pathfinder.dto.AddMediaDto;
-import it.vitalegi.pathfinder.dto.AddMediaTagValueDto;
-import it.vitalegi.pathfinder.dto.AddTagDto;
 import it.vitalegi.pathfinder.dto.MediaSearchRequestDto;
 import it.vitalegi.pathfinder.dto.MediaSummaryDto;
 import it.vitalegi.pathfinder.repository.MediaAssetRepository;
@@ -17,6 +14,7 @@ import it.vitalegi.pathfinder.repository.MediaRepository;
 import it.vitalegi.pathfinder.repository.MediaTagValueRepository;
 import it.vitalegi.pathfinder.repository.TagRepository;
 import it.vitalegi.pathfinder.util.CursorCodec;
+import it.vitalegi.pathfinder.util.MediaUtil;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.BadRequestException;
 import org.junit.jupiter.api.AfterEach;
@@ -46,6 +44,8 @@ class MediaServiceTest {
     TagRepository tagRepository;
     @Inject
     MediaTagValueRepository mediaTagValueRepository;
+    @Inject
+    MediaUtil mediaUtil;
 
     private final List<UUID> insertedMediaIds = new ArrayList<>();
     private final List<UUID> insertedTagIds = new ArrayList<>();
@@ -249,26 +249,22 @@ class MediaServiceTest {
     }
 
     private UUID insertMedia(Kind kind, String filename, Instant takenAt) {
-        var media = new AddMediaDto(UUID.randomUUID(), filename, kind, 10.0, 15.0, 20.0, takenAt, 30, 40, 1_000L, 50, kind.equals(Kind.IMAGE) ? "image/jpeg" : "video/mp4", UUID.randomUUID().toString(), 1);
-        mediaRepository.insert(media);
-        insertedMediaIds.add(media.mediaId());
-        return media.mediaId();
+        var mediaId = mediaUtil.insertMedia(kind, filename, takenAt);
+        insertedMediaIds.add(mediaId);
+        return mediaId;
     }
 
     private void insertAsset(UUID mediaId, MediaAssetType mediaAssetType, Kind assetKind, String storagePath) {
-        var asset = new AddMediaAssetDto(UUID.randomUUID(), mediaId, mediaAssetType, assetKind, 10, 20, 500L, "image/jpeg", storagePath);
-        mediaAssetRepository.insert(asset);
+        mediaUtil.insertAsset(mediaId, mediaAssetType, assetKind, storagePath);
     }
 
     private UUID insertTag(TagSourceType source, String namespace, String name) {
-        var tag = new AddTagDto(UUID.randomUUID(), source, namespace, name);
-        tagRepository.insert(tag);
-        insertedTagIds.add(tag.tagId());
-        return tag.tagId();
+        var tagId = mediaUtil.insertTag(source, namespace, name);
+        insertedTagIds.add(tagId);
+        return tagId;
     }
 
     private void insertMediaTagValue(UUID mediaId, UUID tagId, MediaTagValueType entrySource, String value) {
-        var mediaTagValue = new AddMediaTagValueDto(UUID.randomUUID(), mediaId, tagId, entrySource, value);
-        mediaTagValueRepository.insert(mediaTagValue);
+        mediaUtil.insertMediaTagValue(mediaId, tagId, entrySource, value);
     }
 }

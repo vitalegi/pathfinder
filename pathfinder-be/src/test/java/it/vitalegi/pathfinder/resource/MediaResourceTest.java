@@ -11,6 +11,8 @@ import it.vitalegi.pathfinder.dto.SignedDownloadLinkDto;
 import it.vitalegi.pathfinder.service.DownloadLinkService;
 import it.vitalegi.pathfinder.service.MediaDownloadService;
 import it.vitalegi.pathfinder.service.MediaService;
+import it.vitalegi.pathfinder.service.MediaTagService;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import java.io.OutputStream;
@@ -31,6 +33,8 @@ import static org.mockito.Mockito.when;
 class MediaResourceTest {
     @InjectMock
     MediaService mediaService;
+    @InjectMock
+    MediaTagService mediaTagService;
     @InjectMock
     DownloadLinkService downloadLinkService;
     @InjectMock
@@ -108,5 +112,77 @@ class MediaResourceTest {
                 .get("/media/download") //
                 .then().statusCode(200);
         verify(mediaDownloadService, times(1)).writeZip(eq(ids), any(OutputStream.class));
+    }
+
+    @Nested
+    class MediaTagAdd {
+        @Test
+        void noToken_401() {
+            given() //
+                    .contentType(ContentType.JSON) //
+                    .body("""
+                            {}
+                            """) //
+                    .when() //
+                    .post("/media/tag") //
+                    .then().statusCode(401);
+
+            verify(mediaTagService, never()).addUserTag(any(), any(), any(), any());
+        }
+
+        @Test
+        @TestSecurity(user = "test-user", roles = {})
+        @OidcSecurity(claims = {@Claim(key = "sub", value = "test-user"), @Claim(key = "email", value = "test@example.com")})
+        void validToken_200() {
+            given() //
+                    .contentType(ContentType.JSON) //
+                    .body("""
+                            {
+                                "mediaId": "c21c77e5-576b-4bcc-805c-26c5ef4cd814",
+                                "namespace": "ns",
+                                "name": "name",
+                                "value": "val"
+                            }
+                            """) //
+                    .when() //
+                    .post("/media/tag") //
+                    .then().statusCode(204);
+            verify(mediaTagService, times(1)).addUserTag(UUID.fromString("c21c77e5-576b-4bcc-805c-26c5ef4cd814"), "ns", "name", "val");
+        }
+    }
+
+    @Nested
+    class MediaTagDelete {
+        @Test
+        void noToken_401() {
+            given() //
+                    .contentType(ContentType.JSON) //
+                    .body("""
+                            {}
+                            """) //
+                    .when() //
+                    .delete("/media/tag") //
+                    .then().statusCode(401);
+
+            verify(mediaTagService, never()).removeUserTag(any(), any());
+        }
+
+        @Test
+        @TestSecurity(user = "test-user", roles = {})
+        @OidcSecurity(claims = {@Claim(key = "sub", value = "test-user"), @Claim(key = "email", value = "test@example.com")})
+        void validToken_200() {
+            given() //
+                    .contentType(ContentType.JSON) //
+                    .body("""
+                            {
+                                "mediaId": "c21c77e5-576b-4bcc-805c-26c5ef4cd814",
+                                "tagId": "d6921a5c-73c3-462c-99ad-648c136851b5"
+                            }
+                            """) //
+                    .when() //
+                    .delete("/media/tag") //
+                    .then().statusCode(204);
+            verify(mediaTagService, times(1)).removeUserTag(UUID.fromString("c21c77e5-576b-4bcc-805c-26c5ef4cd814"), UUID.fromString("d6921a5c-73c3-462c-99ad-648c136851b5"));
+        }
     }
 }

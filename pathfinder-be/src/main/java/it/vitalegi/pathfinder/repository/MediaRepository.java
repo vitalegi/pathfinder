@@ -78,6 +78,10 @@ public class MediaRepository {
         dsl.deleteFrom(MEDIA).where(MEDIA.MEDIA_ID.eq(mediaId)).execute();
     }
 
+    public void deleteAll() {
+        dsl.deleteFrom(MEDIA).execute();
+    }
+
     public Select<Record1<UUID>> matchingMediaIds(List<MediaSearchCriteria.TagFilter> tagFilters) {
         var tagConditions = tagFilters.stream().map(tf -> MEDIA_TAG_VALUE.TAG_ID.eq(tf.tagId()).and(MEDIA_TAG_VALUE.VALUE.in(tf.values()))).reduce(Condition::or).orElseThrow();
 
