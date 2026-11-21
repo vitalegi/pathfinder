@@ -1,16 +1,16 @@
 # --- STAGE 1: Build dell'applicazione ---
-FROM node:lts-alpine AS builder
+FROM node:24-alpine AS builder
 
-# Abilita pnpm tramite corepack
-RUN corepack enable && corepack prepare pnpm@latest --activate
+# Installa pnpm direttamente con npm (senza corepack)
+RUN npm install -g pnpm@12
 
 WORKDIR /app
 
 # Copia i file di definizione dipendenze per sfruttare il caching dei layer
-COPY package.json pnpm-lock.yaml ./
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 
 # Installa le dipendenze
-RUN pnpm install
+RUN pnpm install --frozen-lockfile
 
 # Copia il resto del codice sorgente
 COPY . .
@@ -19,7 +19,7 @@ COPY . .
 RUN pnpm run build
 
 # --- STAGE 2: Serve con Nginx ---
-FROM nginxinc/nginx-unprivileged:1.31-alpine AS runner
+FROM nginx/nginx-unprivileged:1.31-alpine AS runner
 
 # Copia la config con ownership corretta per l'utente non-root
 COPY --chown=nginx:nginx nginx.conf /etc/nginx/conf.d/default.conf
