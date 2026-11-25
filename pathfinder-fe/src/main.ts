@@ -37,24 +37,19 @@ window.addEventListener('beforeinstallprompt', (event) => {
   pwa.captureInstallPrompt(event as never)
 })
 
-// Registrazione service worker per la cache degli asset media presigned
+// Il service worker non è più usato: disinstalla quelli registrati dalle build
+// precedenti e cancella le loro cache (vedi anche public/sw.js).
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.addEventListener('message', (event) => {
-    if (event.data?.type === 'sw-log') {
-      console.debug('[SW]', ...event.data.args)
-    }
-  })
-
-  window.addEventListener('load', () => {
-    navigator.serviceWorker
-      .register('/sw.js') //
-      .then((ok) => {
-        console.debug('Registrazione service worker riuscita')
-      })
-      .catch((error) => {
-        console.error('Registrazione service worker fallita', error)
-      })
-  })
+  void navigator.serviceWorker
+    .getRegistrations()
+    .then((registrations) => Promise.all(registrations.map((r) => r.unregister())))
+    .catch((error) => console.error('Disinstallazione service worker fallita', error))
+}
+if ('caches' in window) {
+  void caches
+    .keys()
+    .then((names) => Promise.all(names.map((name) => caches.delete(name))))
+    .catch((error) => console.error('Pulizia cache service worker fallita', error))
 }
 
 app.mount('#app')

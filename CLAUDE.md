@@ -121,10 +121,11 @@ Ingestion: PC Windows separato → POST /internal/ingest
 - **Filtri (fatti)**: per tag (raggruppati namespace/name) e ordinamento per `takenAt` asc/desc. I filtri attivi sono **riflessi nella query string** e sopravvivono a un F5. Ricerca testuale eventualmente in una seconda fase.
 - **Azioni multiple**: download (zip dal backend) e share (zip dal backend + pannello di condivisione di sistema).
 
-### Service worker — da rimuovere
+### Service worker — rimosso
 - [superato] Cache separate per preview (10 MB) e full-res (100 MB) con LRU; poi TTL di 2 minuti e cache solo per le risposte OK.
-- **Decisione attuale**: rimuovere il service worker e lasciare la cache al browser. Va **disinstallato attivamente** sui dispositivi dove è già registrato, non basta smettere di registrarlo nelle nuove build.
-- **[verificato] Non ancora fatto**: `src/main.ts` registra ancora `/sw.js` (file in `public/sw.js`).
+- **Stato attuale**: niente service worker, la cache è lasciata al browser. `main.ts` non registra più nulla: all'avvio deregistra i worker esistenti e svuota la Cache Storage.
+- `public/sw.js` resta come *kill switch*: cancella le cache, si deregistra e ricarica le pagine. **Non eliminarlo**: senza il file nginx risponderebbe con `index.html` e i worker già installati non si aggiornerebbero mai.
+- Di conseguenza non c'è un vero supporto offline: senza rete l'app non si carica (succedeva già prima, perché il worker non aveva un handler `fetch`).
 
 ## 6. Ingestion
 
@@ -149,7 +150,6 @@ Ingestion: PC Windows separato → POST /internal/ingest
 - Condivisione da mobile (long-press sulla preview): ora condivide un link, deve condividere il **file**.
 
 **Da fare**
-- Rimozione e disinstallazione attiva del service worker
 - Social login (Meta/Google/Apple) e registrazione con email
 - Filtro per tipo di media (immagine/video)
 - Nascondere le frecce del viewer su mobile
@@ -171,7 +171,7 @@ Ingestion: PC Windows separato → POST /internal/ingest
 - Visibilità per utenti/gruppi
 - Registrazione Cognito pubblica
 
-**Già fatto** (non rifare): SSO Cognito completo, filtri per tag e ordinamento, toolbar e bottom sheet, migrazione dei media su storage locale con secure_link, fix del CSP, fix di primeicons, healthcheck e restart, log rotation, prune + alert disco, `.env` 600 + backup, deploy prod di Cognito.
+**Già fatto** (non rifare): SSO Cognito completo, filtri per tag e ordinamento, toolbar e bottom sheet, migrazione dei media su storage locale con secure_link, fix del CSP, fix di primeicons, rimozione di S3 e del service worker, healthcheck e restart, log rotation, prune + alert disco, `.env` 600 + backup, deploy prod di Cognito.
 
 ## 8. Ordine di lavoro concordato in origine
 Scaffold backend → 1 API esposta → setup DB → unit test backend → API REST minime → scaffold frontend → unit test frontend → aggiornamento degli script di ingestion. Poi si riprendono le cose mancanti. Buona parte è già fatta: verificare lo stato reale nel codice.
