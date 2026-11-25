@@ -1,0 +1,178 @@
+# Pathfinder — contesto di progetto
+
+> Documento di passaggio di consegne per Claude Code. Raccoglie decisioni, architettura e stato del progetto discussi finora.
+> Dove una decisione è stata superata, vale l'ultima; le versioni precedenti sono indicate come **[superato]**.
+> I punti marcati **[da verificare]** sono in conflitto o non confermati: controllare il codice prima di agire.
+> Verifica sul codice fatta il 2026-11-25 (v0.0.17): i punti verificati sono marcati **[verificato]**.
+
+## 1. Cos'è
+
+Pathfinder è una PWA personale di galleria foto/video (circa 66k file, ~400 GB di originali raccolti in 6 anni).
+Per ora gli utenti sono 2 e vedono tutto. OneDrive è la *source of truth*: gli originali restano lì e l'app serve solo versioni ridotte e convertite.
+
+- Dominio prod: `https://pathfinder.go-pucci.com` (anche `www.`), API su `https://pathfinder.go-pucci.com/api`
+- Repository GitHub: monorepo `vitalegi/pathfinder` con `pathfinder-be/`, `pathfinder-fe/`, `pathfinder-ingestion/`, `deploy/` (compose, env sample, script di build/deploy), `docs/`
+- Immagini Docker Hub: `vitalegi/pathfinder-fe`, `vitalegi/pathfinder-be`
+- Backend Maven: `it.vitalegi.pathfinder:pathfinder-be`
+
+## 2. Architettura
+
+```
+Internet → Cloudflare Tunnel (cloudflared) → Caddy (container "caddy", :8080)
+                                              ├─ /      → pathfinder-fe (nginx unprivileged, statici Vue)
+                                              └─ /api   → pathfinder-be (Quarkus) → Postgres (backend-net)
+Media: SSD sul Raspberry, serviti da nginx con URL firmati (secure_link)
+Ingestion: PC Windows separato → POST /internal/ingest
+```
+
+- **Host**: Raspberry Pi con Docker, sistema installato su SSD Samsung T5 500 GB (la SD resta come fallback). Utente `pi`.
+- **Stack**: tutto in `/opt/stacks/pathfinder`; Caddy fa da reverse proxy per fe/be in uno stack dedicato, raggiungibile da cloudflared. Caddy rimuove il prefisso `/api` prima di girare la richiesta al backend (il backend espone ad es. `/auth/...`, `/media/...`).
+- **cloudflared**: `/opt/stacks/cloudflared` (config.yml + credenziali montati read-only), stesso tunnel di mangar. Ingress `pathfinder.go-pucci.com` e `www.pathfinder.go-pucci.com` → `http://caddy:8080`. In corso il passaggio a `dhi.io/cloudflared:2026-alpine`. Questa config non è su GitHub ed esiste solo sul Raspberry.
+- **Postgres 18**: stack indipendente, rete `backend-net` (internal), porta 5432 solo su 127.0.0.1. Ha già backup/restore con dump `pg_dump` alle 2:00, upload su S3 con un'utenza dedicata. Non è su GitHub.
+- **Storage media**: **migrato da S3 a storage locale** (SSD) con URL firmati via nginx `secure_link`. Funziona e le prestazioni sono ottime.
+  - [superato] Bucket S3 `pathfinder-media-prod-590183794023-eu-south-1-an` / `pathfinder-media-dev-590183794023-eu-south-1-an` (eu-south-1), presigned URL a 72h.
+  - **[verificato]** Nel backend il codice S3 non c'è più (niente `quarkus-amazon-s3` nel pom, niente client AWS). Restano **residui** da pulire: variabili `S3_*`/`AWS_*` in `deploy/docker-compose.override.yml`, `deploy/docker-compose.prod.yml`, `deploy/env/*.env.sample`, e le istruzioni LocalStack in `README.md`/`docs/DEV.md`.
+  - Il media server è il servizio `pathfinder-media` (`nginx/nginx-unprivileged:1.31-alpine`) in `deploy/docker-compose.yml`, config in `deploy/pathfinder-media/`. La firma è in `SecureLinkService`.
+  - Niente versioning/retention sullo storage (l'originale è su OneDrive e il soft-delete dà già una finestra di recupero).
+
+### Convenzioni degli stack Docker (riferimento: stack mangar)
+- `security_opt: no-new-privileges:true`, `cap_drop: ALL` su tutti i servizi. Per le porte privilegiate si cambia la porta interna, non si aggiungono capability.
+- Utente non-root, `read_only: true` + `tmpfs` mirati, mai `privileged`, mai mount di `/var/run/docker.sock` (niente Watchtower: il deploy è manuale).
+- Rete interna per stack `internal: true` (es. `<stack>-internal-net`), rete `<stack>-egress` separata solo per l'egress del backend, `backend-net` e `cloudflared-net` esterne referenziate con `name` esplicito.
+- Limiti di risorse con le chiavi top-level `mem_limit` / `cpus` / `pids_limit` (non `deploy.resources`).
+- Healthcheck + `restart: unless-stopped` (verificati). Log rotation globale in `daemon.json` (`max-size: 10m`, `max-file: 5`).
+- Tag immagini da env: `PATHFINDER_FE_IMAGE_TAG`, `PATHFINDER_BE_IMAGE_TAG`.
+- `.env` con permessi 600 e backup cifrato fuori dal Raspberry (fatto).
+
+### Operatività sul Raspberry (già attivi)
+- Cron settimanale `docker system prune` + alert sulla soglia del disco
+- Trivy: `/home/pi/scan-images.sh` il lunedì alle 7, report su Discord
+- Metriche Docker raccolte ogni minuto, grafici `plot-*.sh` (gnuplot) ogni 30 minuti; la mappa dei colori sta in un file separato così che a parità di label il colore sia lo stesso
+- CI/CD: build e deploy manuali dal PC di sviluppo (che ha Docker)
+
+## 3. Backend — `pathfinder-be`
+
+- **Quarkus 3.40.1** (JVM, niente native/GraalVM), Java 21, Lombok. Versione progetto 0.0.17.
+- **Persistenza [verificato]**: niente JPA, **jOOQ 3.21.9** (MyBatis non è presente). Codegen con `testcontainers-jooq-codegen-maven-plugin` (Postgres in Testcontainers + migrazioni Flyway). Producer in `jooq/JooqProducer.java`, converter `InstantConverter`, repository in `repository/`.
+- Migrazioni Flyway in `src/main/resources/db/migration` (`migrate-at-start`), ultima `V0.0.4__simplify-schema.sql`.
+- **Dockerfile [verificato]**: è in uso `src/main/docker/Dockerfile.jvm` con `quarkus-container-image-docker` (`quarkus.docker.dockerfile-jvm-path`). Non è multi-stage: copia `target/quarkus-app/` già compilato su `eclipse-temurin:21-jre-alpine`, utente non-root `app`, `java -jar quarkus-run.jar`, `HEALTHCHECK` con curl su `/q/health/live`. Il multi-stage con Maven non esiste. `Dockerfile.native*` sono quelli generati dallo scaffold e non vengono usati.
+- **Variabili d'ambiente** (da `application.properties`): datasource Quarkus, `CORS_ORIGINS`, `QUARKUS_OIDC_*`, `COGNITO_DOMAIN`, `COGNITO_CLIENT_ID`, `COGNITO_REDIRECT_URI`, `COGNITO_LOGOUT_URI`, `COGNITO_LANDING_PAGE_URI`, `INGEST_API_KEY`, `MEDIA_SECURE_LINK_SECRET`, `MEDIA_SECURE_LINK_BASEURL`, `MEDIA_LOCAL_DIR`, `MEDIA_DOWNLOAD_LINK_SECRET` (TTL dei link di download: 120 s). Le `S3_*`/`AWS_*` sono residui.
+
+### Modello dati (stato attuale dopo V0.0.4)
+- **media**: `media_id`, `filename`, `kind` (image/video), coordinate GPS + `gps_altitude`, `width`, `height`, `size_bytes`, `duration_milliseconds`, `content_type`, `taken_at`, `create_date`, `last_updated`, `sha256` (UNIQUE), `pipeline_version`
+- **media_asset**: `media_asset_id`, `media_id`, `asset_kind` (`THUMB_SMALL`/`THUMB_LARGE`/`PREVIEW`/`ORIGINAL`), `width`, `height`, `size_bytes`, `content_type`, `storage_path`. La durata sta solo su media.
+- **tag**: `tag_id`, `source` (`FILE_METADATA`/`FOLDER_PATH`/`USER`), `namespace`, `name`, con UNIQUE(source, namespace, name)
+- **media_tag_value**: `media_tag_id`, `media_id`, `tag_id`, `entry_source` (`AUTOMATIC`/`USER_INPUT`), `value`, con UNIQUE(media_id, tag_id, value)
+  - Più valori per la stessa coppia media/tag sono ammessi (più località, più persone).
+  - Tag "solo etichetta": `value` non è nullable ed è uguale al name o a un valore fisso.
+- Path degli asset costante per media (hash sha256 + estensione, es. `/preview/{hash}.jpg`), mentre cambiano solo i parametri di firma: il path si può usare come chiave di cache.
+- In futuro: associare media e tag a utenti/gruppi per definire coni di visibilità.
+
+### API
+- `POST /media/search` (`@Authenticated`): paginazione **a cursore** (`cursor`, `sortDir`, `pageSize`) [superata la paginazione a offset]. Filtri: `tagFilters`, `type`, `takenAfter`/`takenBefore`, dimensioni, gps. `sortDir` ordina per `takenAt`.
+  - Risposta `PageResponse<T>` = record `(items: List<T>, cursor: String)` (il campo si chiama `cursor`, non `nextCursor`).
+  - Gli item sono `MediaSummaryDto` con una lista di `MediaAssetDto`, ciascuno con l'URL firmato già pronto per tutti i formati.
+- `GET /tags`: namespace → tag → valori distinti, per il pannello dei filtri. Niente `mediaCount`; i tag "solo etichetta" sono una singola entry in `values`.
+- `GET /auth/me`: dati dell'utente dopo il login (il frontend non decodifica l'id_token).
+- Endpoint di callback auth: code exchange lato server, refresh token in cookie `HttpOnly; Secure; SameSite=Strict`.
+- `POST /internal/ingest`: token statico (`INGEST_API_KEY`) + regola Cloudflare Access dedicata.
+- Download/share multipli: il backend genera uno zip in modo **asincrono**. Anche lo share di un singolo file passa dal backend, perché l'app mostra versioni ridotte.
+
+## 4. Autenticazione — AWS Cognito
+
+- Hosted UI, Authorization Code + PKCE. Il backend **valida** soltanto i token e il frontend gestisce il rinnovo.
+- Due User Pool separati, region eu-south-1:
+  - **dev**: "Pathfinder - dev", pool `eu-south-1_UJh9T58Gg`, dominio `https://eu-south-1ujh9t58gg.auth.eu-south-1.amazoncognito.com`, client `4ctta3gqage1imq7b99s8eanr3`
+  - **prod**: dominio `https://eu-south-120jenjaqa.auth.eu-south-1.amazoncognito.com`, client `1bfqvn6joq9rkab3hdl8vscnn1`, redirect `https://pathfinder.go-pucci.com/callback`
+- App Client SPA senza client secret, scope `openid` + `email`.
+- La registrazione self-service è disabilitata: gli account sono creati a mano.
+- Al logout si invalida anche la sessione Hosted UI (redirect al logout endpoint di Cognito), non solo il cookie.
+- **Fatto**: registrazione, login, logout, refresh e validazione a backend.
+- **Prossimo**: social login (Meta, Google, Apple) come IdP federati dentro Cognito, con account linking automatico sulla stessa email, e registrazione con email.
+- Futuro: migrare altri 3-4 applicativi a questo SSO (uno ha utenti esterni).
+
+## 5. Frontend — `pathfinder-fe`
+
+- Vue 3 + PrimeVue + TypeScript, vue-router (guard di autenticazione), Pinia. **Niente axios**.
+- **Auth**: PKCE custom con Web Crypto API (nessuna libreria OIDC), nello store Pinia `useAuthStore`.
+  - Cognito rimanda a `/callback` del frontend, che chiama il backend.
+  - `apiClient` è un wrapper su `fetch` che unisce i refresh dei 401 paralleli. Se il retry dopo il refresh dà ancora 401 fa logout, con una pagina interna e un bottone per tornare al login SSO.
+  - All'avvio, in `main.ts`, parte un refresh "fire and forget" (`void`). C'è poi un refresh proattivo ogni 5 minuti.
+- **Dev**: backend `http://localhost:8080`, frontend `http://localhost:5173`. Il proxy Vite gira `/api` al backend, così il frontend chiama sempre `/api` come in prod.
+- **Container**: nginx unprivileged (`nginxinc/nginx-unprivileged`, con possibile passaggio a `nginx/nginx-unprivileged:1.31-alpine`).
+  - ⚠️ L'header `Content-Security-Policy` in `nginx.conf` va scritto su **una sola riga fisica** (oppure con `set $csp` concatenati). Su più righe produceva un header invalido in produzione: bug già corretto.
+  - ⚠️ In `main.ts` serve l'import del CSS di `primeicons`. Senza, i bottoni icon-only restano vuoti (bug già corretto).
+- **PWA**: si chiama "Pathfinder", con prompt custom "Aggiungi a Home Screen".
+  - Offline e mai autenticato: landing con il bottone di login disabilitato.
+  - Offline e già autenticato: galleria con i media già in cache.
+
+### Pagine e UX
+- Utente non autenticato: landing con l'avvio del login Cognito. Utente autenticato: galleria.
+- **Griglia**: celle quadrate, 3 colonne fisse su mobile; su schermi più grandi il numero di colonne varia con le celle fisse a 300 px. Icona play sulle preview dei video. Infinite scroll.
+- **Asset per contesto**: `THUMB_SMALL` nella griglia (`THUMB_LARGE` quando le colonne diventeranno dinamiche), `PREVIEW` nel viewer (anche per i video), `ORIGINAL` solo su richiesta di qualità massima (funzionalità futura).
+- **Viewer**: overlay sulla stessa route e sullo stesso componente della griglia (`/gallery/:mediaId?` su `GalleryView`), così scroll e dati non si perdono. Con swipe o frecce si passa al media successivo/precedente; all'uscita la griglia torna sul media di partenza. Video senza preload: si mostra la preview finché il video non è pronto, con play/pausa, barra di avanzamento con minutaggio e fast forward se possibile.
+- **Interazione (versione attuale)**:
+  - Desktop: il click sull'anteprima apre sempre il media; si seleziona solo con il pallino in alto a destra. Esc esce dalla selezione. Il tasto destro è stato rimosso. **[verificato]** Lo shift-click a range non è implementato (nel frontend non c'è gestione di `shiftKey`).
+  - Mobile: fuori dalla selezione, tap apre e long-press avvia la selezione; durante la selezione, tap seleziona/deseleziona e long-press apre comunque il media.
+- **Toolbar mobile** (fatta: `GalleryToolbar`, `FilterSheet`, `SelectionBar`, store `tags.ts`):
+  - In alto a destra "Seleziona", che diventa "Annulla" (testuale) durante la selezione.
+  - In alto a sinistra il filtro, che apre un bottom sheet a scomparsa dall'alto, e un menu "⋯" con il logout.
+  - In basso al centro il contatore ("3 selezionati"); in basso a destra condividi/download/elimina.
+- **Filtri (fatti)**: per tag (raggruppati namespace/name) e ordinamento per `takenAt` asc/desc. I filtri attivi sono **riflessi nella query string** e sopravvivono a un F5. Ricerca testuale eventualmente in una seconda fase.
+- **Azioni multiple**: download (zip dal backend) e share (zip dal backend + pannello di condivisione di sistema).
+
+### Service worker — da rimuovere
+- [superato] Cache separate per preview (10 MB) e full-res (100 MB) con LRU; poi TTL di 2 minuti e cache solo per le risposte OK.
+- **Decisione attuale**: rimuovere il service worker e lasciare la cache al browser. Va **disinstallato attivamente** sui dispositivi dove è già registrato, non basta smettere di registrarlo nelle nuove build.
+- **[verificato] Non ancora fatto**: `src/main.ts` registra ancora `/sw.js` (file in `public/sw.js`).
+
+## 6. Ingestion
+
+- Gira su un PC Windows separato. Scansiona i file (dalla sincronizzazione OneDrive dei telefoni), converte tutto in JPEG/MP4, genera le 3 versioni ridotte e un manifest JSON di metadati, poi carica sul backend. Lo storage riceve solo versioni convertite, mai l'originale. Deve essere il più automatico possibile (niente GUI) e non serve che sia in tempo reale.
+- Codice attuale: `pathfinder-ingestion/` (Python, con Dockerfile e script `.ps1`).
+- **Riscrittura in corso**: gli script Python (`data-preparation`, `data-ingestion`, `ingestion_common`) vanno riscritti in **Java 21 + Maven**.
+  - Dipendenze: solo JDK + Jackson + JSch. Parsing manuale degli argomenti, file d'appoggio in CSV.
+  - Due main distinti, preparation e ingestion. ffmpeg ed exiftool vengono invocati da Java.
+- **Regole**:
+  - Se la preparation di un file va a buon fine, ne avvia subito l'ingestion.
+  - Se falliscono i metadati, scrive comunque il manifest parziale e le 3 versioni ridotte ma **non** li invia, così il JSON si può correggere a mano.
+  - Appena il file è preparato scrive una riga `IDLE` in `uploaded.csv`, per non rigenerare le miniature a parità di `PIPELINE_VERSION`.
+  - Il controllo "già elaborato" usa nome + dimensione + data di ultima modifica **senza aprire il file**: con OneDrive Files On-Demand non deve scaricarlo.
+  - Deve restare retrocompatibile con le ~10k foto già caricate, senza re-upload.
+  - Errori: se l'upload fallisce, pulizia di quanto caricato, skip e log. Se falliscono metadati o preview, skip e log. Un manifest malformato fa rifiutare l'intero batch, indicando il record incriminato.
+- **Tag delle cartelle [verificato, già fatto nel Python]**: `data-preparation.py` genera già `source=FOLDER_PATH`, namespace **"Etichetta"**, name **"Album"**, value = nome della cartella (un solo tag, così più voci nel filtro vanno in OR). Esclude le cartelle anno/mese (`EXCLUDED_ALBUM_FOLDER_PATTERNS`). La riscrittura Java deve mantenere lo stesso comportamento. Da verificare se i media già caricati in DB hanno ancora i vecchi tag "cartella".
+- Duplicati da compressioni diverse: non è un problema atteso.
+
+## 7. Backlog
+
+**Alta priorità**
+- Condivisione da mobile (long-press sulla preview): ora condivide un link, deve condividere il **file**.
+
+**Da fare**
+- Rimozione e disinstallazione attiva del service worker
+- Social login (Meta/Google/Apple) e registrazione con email
+- Filtro per tipo di media (immagine/video)
+- Nascondere le frecce del viewer su mobile
+- Eventuale migrazione dei vecchi tag "cartella" già in DB → Etichetta/Album (lo script Python lo fa già per i nuovi file)
+- Pulizia dei residui S3 in `deploy/` e nella documentazione
+- Riscrittura dell'ingestion in Java
+- **URL firmati con cache**: ora il backend rigenera tutti gli URL a ogni refresh. Piano:
+  - container Redis con gli URL firmati (se mancano, generati con scadenza di mesi);
+  - Cloudflare mette in cache le risorse, query string inclusa;
+  - `Cache-Control` sul web server più breve della scadenza dell'URL (giorni/settimane).
+- Provare un deploy separato di codice e immagine: jar/fe compilati sul PC, immagine standard costruita sul Raspberry con i file aggiunti
+- Notifiche ntfy.sh per batch di ingestion falliti e disco sotto soglia
+- Uptime check esterno (es. UptimeRobot)
+
+**Seconda fase**
+- Cancellazione: soft-delete, poi hard-delete da DB e storage dopo 30 giorni
+- Upload manuale dall'app
+- Ricerca testuale
+- Qualità massima (`ORIGINAL`) nel viewer
+- Visibilità per utenti/gruppi
+- Registrazione Cognito pubblica
+
+**Già fatto** (non rifare): SSO Cognito completo, filtri per tag e ordinamento, toolbar e bottom sheet, migrazione dei media su storage locale con secure_link, fix del CSP, fix di primeicons, healthcheck e restart, log rotation, prune + alert disco, `.env` 600 + backup, deploy prod di Cognito.
+
+## 8. Ordine di lavoro concordato in origine
+Scaffold backend → 1 API esposta → setup DB → unit test backend → API REST minime → scaffold frontend → unit test frontend → aggiornamento degli script di ingestion. Poi si riprendono le cose mancanti. Buona parte è già fatta: verificare lo stato reale nel codice.
