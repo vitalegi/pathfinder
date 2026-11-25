@@ -31,7 +31,7 @@ Ingestion: PC Windows separato → POST /internal/ingest
 - **Postgres 18**: stack indipendente, rete `backend-net` (internal), porta 5432 solo su 127.0.0.1. Ha già backup/restore con dump `pg_dump` alle 2:00, upload su S3 con un'utenza dedicata. Non è su GitHub.
 - **Storage media**: **migrato da S3 a storage locale** (SSD) con URL firmati via nginx `secure_link`. Funziona e le prestazioni sono ottime.
   - [superato] Bucket S3 `pathfinder-media-prod-590183794023-eu-south-1-an` / `pathfinder-media-dev-590183794023-eu-south-1-an` (eu-south-1), presigned URL a 72h.
-  - **[verificato]** Nel backend il codice S3 non c'è più (niente `quarkus-amazon-s3` nel pom, niente client AWS). Restano **residui** da pulire: variabili `S3_*`/`AWS_*` in `deploy/docker-compose.override.yml`, `deploy/docker-compose.prod.yml`, `deploy/env/*.env.sample`, e le istruzioni LocalStack in `README.md`/`docs/DEV.md`.
+  - S3 è stato rimosso completamente (codice, variabili `S3_*`/`AWS_*`, LocalStack, domini S3 nel CSP). Non reintrodurlo.
   - Il media server è il servizio `pathfinder-media` (`nginx/nginx-unprivileged:1.31-alpine`) in `deploy/docker-compose.yml`, config in `deploy/pathfinder-media/`. La firma è in `SecureLinkService`.
   - Niente versioning/retention sullo storage (l'originale è su OneDrive e il soft-delete dà già una finestra di recupero).
 
@@ -56,7 +56,7 @@ Ingestion: PC Windows separato → POST /internal/ingest
 - **Persistenza [verificato]**: niente JPA, **jOOQ 3.21.9** (MyBatis non è presente). Codegen con `testcontainers-jooq-codegen-maven-plugin` (Postgres in Testcontainers + migrazioni Flyway). Producer in `jooq/JooqProducer.java`, converter `InstantConverter`, repository in `repository/`.
 - Migrazioni Flyway in `src/main/resources/db/migration` (`migrate-at-start`), ultima `V0.0.4__simplify-schema.sql`.
 - **Dockerfile [verificato]**: è in uso `src/main/docker/Dockerfile.jvm` con `quarkus-container-image-docker` (`quarkus.docker.dockerfile-jvm-path`). Non è multi-stage: copia `target/quarkus-app/` già compilato su `eclipse-temurin:21-jre-alpine`, utente non-root `app`, `java -jar quarkus-run.jar`, `HEALTHCHECK` con curl su `/q/health/live`. Il multi-stage con Maven non esiste. `Dockerfile.native*` sono quelli generati dallo scaffold e non vengono usati.
-- **Variabili d'ambiente** (da `application.properties`): datasource Quarkus, `CORS_ORIGINS`, `QUARKUS_OIDC_*`, `COGNITO_DOMAIN`, `COGNITO_CLIENT_ID`, `COGNITO_REDIRECT_URI`, `COGNITO_LOGOUT_URI`, `COGNITO_LANDING_PAGE_URI`, `INGEST_API_KEY`, `MEDIA_SECURE_LINK_SECRET`, `MEDIA_SECURE_LINK_BASEURL`, `MEDIA_LOCAL_DIR`, `MEDIA_DOWNLOAD_LINK_SECRET` (TTL dei link di download: 120 s). Le `S3_*`/`AWS_*` sono residui.
+- **Variabili d'ambiente** (da `application.properties`): datasource Quarkus, `CORS_ORIGINS`, `QUARKUS_OIDC_*`, `COGNITO_DOMAIN`, `COGNITO_CLIENT_ID`, `COGNITO_REDIRECT_URI`, `COGNITO_LOGOUT_URI`, `COGNITO_LANDING_PAGE_URI`, `INGEST_API_KEY`, `MEDIA_SECURE_LINK_SECRET`, `MEDIA_SECURE_LINK_BASEURL`, `MEDIA_LOCAL_DIR`, `MEDIA_DOWNLOAD_LINK_SECRET` (TTL dei link di download: 120 s).
 
 ### Modello dati (stato attuale dopo V0.0.4)
 - **media**: `media_id`, `filename`, `kind` (image/video), coordinate GPS + `gps_altitude`, `width`, `height`, `size_bytes`, `duration_milliseconds`, `content_type`, `taken_at`, `create_date`, `last_updated`, `sha256` (UNIQUE), `pipeline_version`
@@ -154,7 +154,6 @@ Ingestion: PC Windows separato → POST /internal/ingest
 - Filtro per tipo di media (immagine/video)
 - Nascondere le frecce del viewer su mobile
 - Eventuale migrazione dei vecchi tag "cartella" già in DB → Etichetta/Album (lo script Python lo fa già per i nuovi file)
-- Pulizia dei residui S3 in `deploy/` e nella documentazione
 - Riscrittura dell'ingestion in Java
 - **URL firmati con cache**: ora il backend rigenera tutti gli URL a ogni refresh. Piano:
   - container Redis con gli URL firmati (se mancano, generati con scadenza di mesi);

@@ -5,7 +5,7 @@
 ### Ambiente locale
 
 - Build locale
-- containerizza solo DB ed S3
+- containerizza solo il DB
 - lanci mvn quarkus:dev e pnpm dev a mano
 
 ```shell script
