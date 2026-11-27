@@ -54,8 +54,8 @@
         <h3>{{ group.namespace }}</h3>
         <dl class="grid">
           <div v-for="tag in group.tags" :key="`${tag.tagId}-${tag.value}`">
-            <dt>{{ tag.name }}</dt>
-            <dd>{{ tag.value }}</dd>
+            <dt>{{ describeTag(tag).label }}</dt>
+            <dd>{{ describeTag(tag).value }}</dd>
           </div>
         </dl>
       </template>
@@ -67,6 +67,7 @@
 import { computed } from 'vue'
 import type { MediaSummaryDto } from '@/types/media'
 import {
+  describeTag,
   formatAltitude,
   formatBytes,
   formatContentType,

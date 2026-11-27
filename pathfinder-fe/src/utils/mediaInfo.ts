@@ -44,6 +44,81 @@ export function albums(tags: ResolvedTag[]): string[] {
   return tags.filter(isAlbum).map((t) => t.value)
 }
 
+interface ExifField {
+  label: string
+  format?: (value: string) => string
+}
+
+const ORIENTATIONS: Record<string, string> = {
+  '1': 'Normale',
+  '2': 'Specchiata in orizzontale',
+  '3': 'Ruotata di 180°',
+  '4': 'Specchiata in verticale',
+  '5': 'Specchiata e ruotata di 90° antiorari',
+  '6': 'Ruotata di 90° orari',
+  '7': 'Specchiata e ruotata di 90° orari',
+  '8': 'Ruotata di 90° antiorari',
+}
+
+function formatNumberWith(suffix = '', prefix = ''): (value: string) => string {
+  return (value) => {
+    const n = parseNumber(value)
+    return n === undefined ? value : `${prefix}${formatDecimal(n)}${suffix}`
+  }
+}
+
+function formatYesNo(value: string): string {
+  const v = value.trim().toLowerCase()
+  if (['1', 'true', 'yes', 'on'].includes(v)) return 'Sì'
+  if (['0', 'false', 'no', 'off'].includes(v)) return 'No'
+  return value
+}
+
+/**
+ * Campi EXIF prodotti dall'ingestion (get_exif in data-preparation.py, nomi in camelCase
+ * per to_strict_camel_case), nell'ordine in cui vanno mostrati. Chiavi in minuscolo.
+ */
+const EXIF_FIELDS = new Map<string, ExifField>([
+  ['make', { label: 'Produttore' }],
+  ['model', { label: 'Modello' }],
+  ['lensmodel', { label: 'Obiettivo' }],
+  ['focallength', { label: 'Lunghezza focale', format: formatNumberWith(' mm') }],
+  ['fnumber', { label: 'Apertura', format: formatNumberWith('', 'ƒ/') }],
+  ['iso', { label: 'ISO' }],
+  ['hdr', { label: 'HDR', format: formatYesNo }],
+  ['hdrheadroom', { label: 'Headroom HDR', format: formatNumberWith() }],
+  ['gainmapversion', { label: 'Versione gain map' }],
+  ['imagesize', { label: 'Risoluzione originale', format: (v) => v.replace(/x/i, ' × ') }],
+  ['orientation', { label: 'Orientamento', format: (v) => ORIENTATIONS[v.trim()] ?? v }],
+  ['rotation', { label: 'Rotazione', format: formatNumberWith('°') }],
+  ['mimetype', { label: 'Tipo MIME' }],
+])
+const EXIF_ORDER = [...EXIF_FIELDS.keys()]
+
+function exifField(tag: ResolvedTag): ExifField | undefined {
+  return tag.namespace === EXIF_NAMESPACE ? EXIF_FIELDS.get(tag.name.toLowerCase()) : undefined
+}
+
+/** Etichetta e valore da mostrare: tradotti per i campi EXIF noti, invariati per gli altri tag. */
+export function describeTag(tag: ResolvedTag): { label: string; value: string } {
+  const field = exifField(tag)
+  if (!field) return { label: tag.name, value: tag.value }
+  return { label: field.label, value: field.format ? field.format(tag.value) : tag.value }
+}
+
+function compareTags(a: ResolvedTag, b: ResolvedTag): number {
+  if (a.namespace === EXIF_NAMESPACE) {
+    // EXIF noti nell'ordine di EXIF_FIELDS, poi gli sconosciuti in ordine alfabetico
+    const rank = (t: ResolvedTag) => {
+      const i = EXIF_ORDER.indexOf(t.name.toLowerCase())
+      return i < 0 ? EXIF_ORDER.length : i
+    }
+    const diff = rank(a) - rank(b)
+    if (diff !== 0) return diff
+  }
+  return a.name.localeCompare(b.name, LOCALE) || a.value.localeCompare(b.value, LOCALE)
+}
+
 /** Raggruppa per namespace: album per primi, EXIF per ultimo, gli altri in ordine alfabetico. */
 export function groupByNamespace(tags: ResolvedTag[]): TagGroup[] {
   const groups = new Map<string, ResolvedTag[]>()
@@ -55,12 +130,7 @@ export function groupByNamespace(tags: ResolvedTag[]): TagGroup[] {
   const rank = (ns: string) => (ns === ALBUM_NAMESPACE ? 0 : ns === EXIF_NAMESPACE ? 2 : 1)
   return [...groups.entries()]
     .sort(([a], [b]) => rank(a) - rank(b) || a.localeCompare(b, LOCALE))
-    .map(([namespace, list]) => ({
-      namespace,
-      tags: [...list].sort(
-        (a, b) => a.name.localeCompare(b.name, LOCALE) || a.value.localeCompare(b.value, LOCALE),
-      ),
-    }))
+    .map(([namespace, list]) => ({ namespace, tags: [...list].sort(compareTags) }))
 }
 
 /** Valore di un campo EXIF (il nome è confrontato senza distinguere maiuscole/minuscole). */

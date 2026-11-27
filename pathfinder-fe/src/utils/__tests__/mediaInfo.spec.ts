@@ -3,6 +3,7 @@ import type { MediaSummaryDto } from '@/types/media'
 import type { TagInfo } from '@/stores/tags'
 import {
   albums,
+  describeTag,
   camera,
   formatBytes,
   formatContentType,
@@ -14,6 +15,7 @@ import {
   resolveTags,
   shootingParams,
   summaryLine,
+  type ResolvedTag,
 } from '@/utils/mediaInfo'
 
 const index = new Map<string, TagInfo>([
@@ -120,5 +122,62 @@ describe('mediaInfo', () => {
     expect(formatCoordinates(media())).toBe('46.2891, 9.8312')
     expect(mapsUrl(media())).toContain('query=46.28912,9.83118')
     expect(mapsUrl(media({ gpsLongitude: null }))).toBeUndefined()
+  })
+})
+
+describe('describeTag', () => {
+  const exif = (name: string, value: string): ResolvedTag => ({
+    tagId: name,
+    namespace: 'EXIF',
+    name,
+    value,
+  })
+
+  it('translates known EXIF fields and formats their values', () => {
+    expect(describeTag(exif('fNumber', '1.78'))).toEqual({ label: 'Apertura', value: 'ƒ/1,78' })
+    expect(describeTag(exif('focalLength', '6.86'))).toEqual({
+      label: 'Lunghezza focale',
+      value: '6,86 mm',
+    })
+    expect(describeTag(exif('orientation', '6'))).toEqual({
+      label: 'Orientamento',
+      value: 'Ruotata di 90° orari',
+    })
+    expect(describeTag(exif('imageSize', '1932x2576'))).toEqual({
+      label: 'Risoluzione originale',
+      value: '1932 × 2576',
+    })
+    expect(describeTag(exif('hdr', '1'))).toEqual({ label: 'HDR', value: 'Sì' })
+    expect(describeTag(exif('rotation', '90'))).toEqual({ label: 'Rotazione', value: '90°' })
+    expect(describeTag(exif('mimeType', 'image/heic'))).toEqual({
+      label: 'Tipo MIME',
+      value: 'image/heic',
+    })
+  })
+
+  it('matches names case-insensitively, for tags saved before the camelCase naming', () => {
+    expect(describeTag(exif('LensModel', 'back camera')).label).toBe('Obiettivo')
+  })
+
+  it('keeps unknown EXIF fields, unparsable values and other namespaces unchanged', () => {
+    expect(describeTag(exif('software', '17.5'))).toEqual({ label: 'software', value: '17.5' })
+    expect(describeTag(exif('fNumber', 'n/d'))).toEqual({ label: 'Apertura', value: 'n/d' })
+    expect(
+      describeTag({ tagId: 'p', namespace: 'Persone', name: 'Persona', value: 'Marco' }),
+    ).toEqual({
+      label: 'Persona',
+      value: 'Marco',
+    })
+  })
+
+  it('orders EXIF fields as defined, unknown ones last', () => {
+    const tags = [
+      exif('mimeType', 'a'),
+      exif('software', 'b'),
+      exif('model', 'c'),
+      exif('make', 'd'),
+    ]
+    const [group] = groupByNamespace(tags)
+    expect(group!.tags.map((t) => t.name)).toEqual(['make', 'model', 'mimeType', 'software'])
   })
 })
