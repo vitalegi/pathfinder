@@ -15,6 +15,12 @@ export interface MediaAssetDto {
   url: string
 }
 
+/** Valore di un tag in forma compatta: namespace e name si ricavano dal tagId (store dei tag). */
+export interface MediaTagValueDto {
+  tagId: string
+  value: string
+}
+
 export interface MediaSummaryDto {
   mediaId: string
   filename: string
@@ -29,6 +35,7 @@ export interface MediaSummaryDto {
   durationMilliseconds: number | null
   contentType: string | null
   assets: MediaAssetDto[]
+  tags: MediaTagValueDto[]
 }
 
 export interface TagFilterDto {

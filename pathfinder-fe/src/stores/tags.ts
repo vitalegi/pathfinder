@@ -1,6 +1,12 @@
 import { defineStore } from 'pinia'
 import { apiFetchJson } from '@/apiClient'
-import type { TagNamespaceDto } from '@/types/tags'
+import type { TagNamespaceDto, TagSource } from '@/types/tags'
+
+export interface TagInfo {
+  namespace: string
+  name: string
+  source: TagSource
+}
 
 interface TagsState {
   namespaces: TagNamespaceDto[]
@@ -16,6 +22,19 @@ export const useTagsStore = defineStore('tags', {
     loaded: false,
     error: null,
   }),
+
+  getters: {
+    /** tagId → namespace/name/source, per risolvere i tag compatti dei media. */
+    tagIndex(state): Map<string, TagInfo> {
+      const index = new Map<string, TagInfo>()
+      for (const ns of state.namespaces) {
+        for (const tag of ns.tags) {
+          index.set(tag.tagId, { namespace: ns.namespace, name: tag.name, source: tag.source })
+        }
+      }
+      return index
+    },
+  },
 
   actions: {
     /** Carica l'albero tag una sola volta per sessione; force=true per ricaricare. */

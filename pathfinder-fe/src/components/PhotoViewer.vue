@@ -1,40 +1,85 @@
 <template>
-  <div class="viewer" @touchstart="onTouchStart" @touchend="onTouchEnd">
-    <Button outlined class="check" severity="secondary" @click="emit('toggleSelection')">
-      {{ selectionIndex ?? '' }}
-    </Button>
-    <Button class="close" severity="secondary" @click="emit('close')" aria-label="Chiudi">✕</Button>
+  <div class="viewer">
+    <div class="stage" @touchstart="onTouchStart" @touchend="onTouchEnd">
+      <video
+        v-if="media.kind === 'VIDEO'"
+        :src="assetUrl('video')"
+        class="media"
+        controls
+        autoplay
+        playsinline
+      ></video>
+      <img v-else :src="assetUrl('photo')" class="media" :alt="media.filename" />
 
-    <Button
-      v-if="!isTouch && hasPrev"
-      class="nav prev"
-      outlined
-      severity="secondary"
-      @click="emit('prev')"
-      aria-label="Precedente"
-    >
-      <span class="pi pi-angle-left" style="font-size: 40px"></span>
-    </Button>
-    <Button
-      v-if="!isTouch && hasNext"
-      class="nav next"
-      outlined
-      severity="secondary"
-      @click="emit('next')"
-      aria-label="Successivo"
-    >
-      <span class="pi pi-angle-right" style="font-size: 40px"></span>
-    </Button>
+      <div class="actions">
+        <Button
+          class="round info"
+          :class="{ active: infoMode !== 'none' }"
+          severity="secondary"
+          :aria-pressed="infoMode !== 'none'"
+          :aria-label="infoMode === 'none' ? 'Mostra informazioni' : 'Nascondi informazioni'"
+          @click="toggleInfo"
+        >
+          <span class="pi pi-info-circle" aria-hidden="true"></span>
+        </Button>
+        <Button outlined class="round check" severity="secondary" @click="emit('toggleSelection')">
+          {{ selectionIndex ?? '' }}
+        </Button>
+        <Button class="round close" severity="secondary" @click="emit('close')" aria-label="Chiudi"
+          >✕</Button
+        >
+      </div>
 
-    <video
-      v-if="media.kind === 'VIDEO'"
-      :src="assetUrl('video')"
-      class="media"
-      controls
-      autoplay
-      playsinline
-    ></video>
-    <img v-else :src="assetUrl('photo')" class="media" :alt="media.filename" />
+      <Button
+        v-if="!isTouch && hasPrev"
+        class="nav prev"
+        outlined
+        severity="secondary"
+        @click="emit('prev')"
+        aria-label="Precedente"
+      >
+        <span class="pi pi-angle-left" style="font-size: 40px"></span>
+      </Button>
+      <Button
+        v-if="!isTouch && hasNext"
+        class="nav next"
+        outlined
+        severity="secondary"
+        @click="emit('next')"
+        aria-label="Successivo"
+      >
+        <span class="pi pi-angle-right" style="font-size: 40px"></span>
+      </Button>
+
+      <p v-if="infoMode === 'none'" class="summary-line" :class="{ video: media.kind === 'VIDEO' }">
+        {{ summary }}
+      </p>
+
+      <MediaInfoGlass
+        v-if="!isWide && infoMode === 'summary'"
+        :media="media"
+        :tags="resolvedTags"
+        @show-all="infoMode = 'all'"
+      />
+
+      <div
+        v-if="!isWide && infoMode === 'all'"
+        class="overlay-all"
+        aria-label="Tutte le informazioni"
+      >
+        <div class="overlay-scroll">
+          <MediaInfoDetails :media="media" :tags="resolvedTags" />
+        </div>
+      </div>
+    </div>
+
+    <aside
+      v-if="isWide && infoMode !== 'none'"
+      class="side-panel"
+      aria-label="Informazioni sul media"
+    >
+      <MediaInfoDetails :media="media" :tags="resolvedTags" />
+    </aside>
   </div>
 </template>
 
@@ -42,8 +87,21 @@
 import type { MediaSummaryDto } from '@/types/media'
 import { pickAsset } from '@/types/media'
 import { useIsTouchDevice } from '@/composables/useIsTouchDevice'
-import { computed } from 'vue'
+import { useMediaQuery } from '@/composables/useMediaQuery'
+import { useTagsStore } from '@/stores/tags'
+import { resolveTags, summaryLine } from '@/utils/mediaInfo'
+import MediaInfoGlass from '@/components/MediaInfoGlass.vue'
+import MediaInfoDetails from '@/components/MediaInfoDetails.vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { Button } from 'primevue'
+
+/**
+ * none:    solo la riga minima (data · album)
+ * summary: scheda glass (solo mobile; su desktop si passa direttamente al pannello)
+ * all:     tutti i dettagli (overlay scorrevole su mobile, barra laterale su desktop)
+ * Lo stato resta aperto passando al media successivo/precedente.
+ */
+type InfoMode = 'none' | 'summary' | 'all'
 
 const props = defineProps<{
   media: MediaSummaryDto
@@ -60,17 +118,53 @@ const emit = defineEmits<{
 }>()
 
 const { isTouch } = useIsTouchDevice()
+const isWide = useMediaQuery('(min-width: 900px)')
+const tagsStore = useTagsStore()
+
+const infoMode = ref<InfoMode>('none')
+
+const resolvedTags = computed(() => resolveTags(props.media, tagsStore.tagIndex))
+const summary = computed(() => summaryLine(props.media, resolvedTags.value))
 
 const selectionIndex = computed(() => {
   const index = props.selected.indexOf(props.media.mediaId)
   return index >= 0 ? index + 1 : null
 })
 
+function toggleInfo() {
+  if (infoMode.value !== 'none') infoMode.value = 'none'
+  else infoMode.value = isWide.value ? 'all' : 'summary'
+}
+
 function assetUrl(kind: 'photo' | 'video'): string {
   return kind === 'photo'
     ? (pickAsset(props.media, ['PREVIEW', 'ORIGINAL', 'THUMB_LARGE'])?.url ?? '')
     : (pickAsset(props.media, ['PREVIEW', 'ORIGINAL'])?.url ?? '')
 }
+
+function onKeydown(event: KeyboardEvent) {
+  const target = event.target as HTMLElement | null
+  if (
+    target &&
+    (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))
+  )
+    return
+  if (event.key === 'i' || event.key === 'I') {
+    toggleInfo()
+  } else if (event.key === 'Escape' && infoMode.value !== 'none') {
+    infoMode.value = 'none'
+    event.stopPropagation()
+  }
+}
+
+onMounted(() => {
+  void tagsStore.fetchTags()
+  window.addEventListener('keydown', onKeydown)
+})
+
+onUnmounted(() => {
+  window.removeEventListener('keydown', onKeydown)
+})
 
 function onTouchStart(event: TouchEvent) {
   touchStartX = event.touches[0]?.clientX ?? null
@@ -97,8 +191,16 @@ let touchStartX: number | null = null
   background: black;
   z-index: 500;
   display: flex;
+}
+
+.stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
   align-items: center;
   justify-content: center;
+  overflow: hidden;
 }
 
 .media {
@@ -107,37 +209,51 @@ let touchStartX: number | null = null
   display: block;
 }
 
-.p-button {
-  width: 36px;
-  height: 36px;
+.actions {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 16px);
+  right: 16px;
+  display: flex;
+  gap: 10px;
+  z-index: 20;
 }
 
-.check {
-  position: fixed;
-  top: 20px;
-  right: 70px;
-  font-size: 16px;
+.round {
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
 }
 
 .close {
-  position: fixed;
-  top: 20px;
-  right: 20px;
-  border-radius: 50%;
   border: none;
   font-size: 20px;
-  z-index: 1000;
+}
+
+.info {
+  border: none;
+  font-size: 20px;
+}
+
+.actions .info.active {
+  background: #fff;
+  border-color: #fff;
+  color: #000;
+  box-shadow: 0 0 0 3px #9cc7ff;
+}
+
+.check {
+  font-size: 16px;
 }
 
 .nav {
-  position: fixed;
+  position: absolute;
   top: 50%;
   transform: translateY(-50%);
   width: 44px;
   height: 44px;
   border-radius: 50%;
   font-size: 40px;
+  z-index: 5;
 }
 
 .prev {
@@ -146,5 +262,58 @@ let touchStartX: number | null = null
 
 .next {
   right: 16px;
+}
+
+.summary-line {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: calc(env(safe-area-inset-bottom) + 20px);
+  margin: 0;
+  text-align: center;
+  color: #fff;
+  opacity: 0.7;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+  pointer-events: none;
+  z-index: 5;
+}
+
+/* I controlli nativi del video occupano il fondo: la riga sale sopra di loro. */
+.summary-line.video {
+  bottom: calc(env(safe-area-inset-bottom) + 72px);
+}
+
+.overlay-all {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.78);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  z-index: 10;
+}
+
+/* Scorre sotto una fascia libera, così il testo non passa dietro ai pulsanti in alto */
+.overlay-scroll {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 68px);
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 8px 24px calc(env(safe-area-inset-bottom) + 40px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.side-panel {
+  flex: 0 0 380px;
+  background: #1c1c1e;
+  padding: 72px 24px 24px;
+  box-sizing: border-box;
+  overflow-y: auto;
 }
 </style>
