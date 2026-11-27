@@ -20,7 +20,18 @@
           :aria-label="infoMode === 'none' ? 'Mostra informazioni' : 'Nascondi informazioni'"
           @click="toggleInfo"
         >
-          <span class="pi pi-info-circle" aria-hidden="true"></span>
+          <!-- "i" senza cerchio: pi-info-circle a questa dimensione ha un tratto troppo sottile -->
+          <svg class="info-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="4" r="2.5" fill="currentColor" />
+            <path
+              d="M8.5 9.5h4v11M8 20.5h8"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
         </Button>
         <Button outlined class="round check" severity="secondary" @click="emit('toggleSelection')">
           {{ selectionIndex ?? '' }}
@@ -232,6 +243,11 @@ let touchStartX: number | null = null
 .info {
   border: none;
   font-size: 20px;
+}
+
+.info-icon {
+  width: 26px;
+  height: 26px;
 }
 
 .actions .info.active {
