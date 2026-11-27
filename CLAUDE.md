@@ -95,7 +95,7 @@ Ingestion: PC Windows separato → POST /internal/ingest
 ## 5. Frontend — `pathfinder-fe`
 
 - Vue 3 + PrimeVue + TypeScript, vue-router (guard di autenticazione), Pinia. **Niente axios**.
-- **Stack comune ai frontend (proposta 2026-11-27)**: [`docs/frontend-stack.md`](docs/frontend-stack.md). Passaggio previsto da PrimeVue a Nuxt UI v4 + Tailwind, con il codice comune (client API, auth Cognito) nel repository condiviso `vitalegi/web-kit`; pathfinder-fe è il pilota.
+- **Stack comune ai frontend (proposta 2026-11-27)**: [`docs/frontend-stack.md`](docs/frontend-stack.md). Passaggio previsto da PrimeVue a Nuxt UI v4 + Tailwind, con il codice comune (client API, auth Cognito) nel repository condiviso `vitalegi/vue-kit`; pathfinder-fe è il pilota.
 - **Auth**: PKCE custom con Web Crypto API (nessuna libreria OIDC), nello store Pinia `useAuthStore`.
   - Cognito rimanda a `/callback` del frontend, che chiama il backend.
   - `apiClient` è un wrapper su `fetch` che unisce i refresh dei 401 paralleli. Se il retry dopo il refresh dà ancora 401 fa logout, con una pagina interna e un bottone per tornare al login SSO.

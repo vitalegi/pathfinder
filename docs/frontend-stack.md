@@ -2,7 +2,7 @@
 
 > Stato: **proposta** (2026-11-27), da validare con il pilota su `pathfinder-fe`.
 > Vale per tutti i frontend personali: `pathfinder-fe`, `spesucce-fe`, `mangar-fe` e i prossimi.
-> Sede provvisoria: questo file va spostato nel repository condiviso `vitalegi/web-kit` (vedi §5) appena esiste.
+> Sede provvisoria: questo file va spostato nel repository condiviso `vitalegi/vue-kit` (vedi §5) appena esiste.
 > Ogni `CLAUDE.md` dei progetti punterà lì.
 
 ## 1. Situazione di partenza
@@ -77,11 +77,13 @@ Ogni correzione va fatta due volte, e diventeranno tre con mangar sul SSO.
 - **Documentazione**: ogni funzionalità è descritta in `docs/` nello stesso commit. `CLAUDE.md` contiene il contesto per le sessioni di Claude.
 - **Dipendenze**: aggiornamenti periodici con lo script `bump-deps` di spesucce (patch e minor dopo i controlli della CI, le major solo segnalate), da portare negli altri progetti.
 
-## 5. Codice condiviso: repository `vitalegi/web-kit`
+## 5. Codice condiviso: repository `vitalegi/vue-kit`
 
 ### Dove
 
-Un **repository dedicato**, `vitalegi/web-kit`, organizzato come workspace pnpm con più pacchetti piccoli. Le alternative scartate:
+Nome scelto: `vue-kit` (non `web-kit`, che si confonde con WebKit, il motore di Safari). I pacchetti restano sotto lo scope `@vitalegi/`.
+
+Un **repository dedicato**, `vitalegi/vue-kit`, organizzato come workspace pnpm con più pacchetti piccoli. Le alternative scartate:
 
 | Opzione | Perché no |
 |---|---|
@@ -113,17 +115,17 @@ Un pezzo entra nel kit quando serve ad almeno due app.
 - **Versioni**: semver, una per pacchetto, gestite con **Changesets**. Ogni app fissa la versione e aggiorna quando vuole.
 - **Test**: nel kit, con la stessa disciplina delle app. Le app non ritestano il kit, ma solo come lo usano.
 - **Sviluppo in parallelo**: kit e app insieme con `pnpm link`, senza pubblicare.
-- **Se GitHub Packages diventa scomodo** (token da gestire): dipendenza git con tag (`github:vitalegi/web-kit#v1.2.0`), oppure pacchetti pubblici sotto lo scope `@vitalegi` su npm, visto che non contengono segreti.
+- **Se GitHub Packages diventa scomodo** (token da gestire): dipendenza git con tag (`github:vitalegi/vue-kit#v1.2.0`), oppure pacchetti pubblici sotto lo scope `@vitalegi` su npm, visto che non contengono segreti.
 
 ## 6. Piano di migrazione
 
 | Fase | Cosa | Perché in quest'ordine |
 |---|---|---|
 | 1 | **Pilota su pathfinder-fe**: Nuxt UI + Tailwind al posto di PrimeVue (Button, Checkbox, SelectButton, Menu, Drawer, Accordion) | È il più piccolo, valida le assunzioni aperte e toglie il banner della licenza |
-| 2 | **Creazione di `web-kit`** con `api-client` e `auth-cognito` estratti da pathfinder e spesucce | Il codice c'è già ed è quasi identico |
-| 3 | **spesucce-fe** su Nuxt UI e web-kit | È il più ricco di componenti: è il vero banco di prova della libreria |
-| 4 | **mangar-fe**: da Quasar CLI a Vite, Nuxt UI, web-kit e SSO Cognito | È il lavoro più grande (build e auth insieme) |
-| 5 | **Nuovi progetti** partono da un template `vitalegi/web-template` (Vite + stack + web-kit già configurati) | |
+| 2 | **Creazione di `vue-kit`** con `api-client` e `auth-cognito` estratti da pathfinder e spesucce | Il codice c'è già ed è quasi identico |
+| 3 | **spesucce-fe** su Nuxt UI e vue-kit | È il più ricco di componenti: è il vero banco di prova della libreria |
+| 4 | **mangar-fe**: da Quasar CLI a Vite, Nuxt UI, vue-kit e SSO Cognito | È il lavoro più grande (build e auth insieme) |
+| 5 | **Nuovi progetti** partono da un template `vitalegi/web-template` (Vite + stack + vue-kit già configurati) | |
 
 ## 7. Punti aperti da verificare nel pilota
 
