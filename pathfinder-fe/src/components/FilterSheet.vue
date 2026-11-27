@@ -3,7 +3,7 @@
     :open="visible"
     direction="top"
     title="Filtri"
-    :ui="{ content: 'max-h-[80vh]', body: 'overflow-y-auto' }"
+    :ui="{ content: 'max-h-[80vh] pt-[env(safe-area-inset-top)]', body: 'overflow-y-auto' }"
     @update:open="(v: boolean) => emit('update:visible', v)"
   >
     <template #header>
