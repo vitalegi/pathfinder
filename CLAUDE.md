@@ -102,7 +102,7 @@ Ingestion: PC Windows separato → POST /internal/ingest
   - `stores/auth.ts`: `defineAuthStore<AuthUser>` (Hosted UI + PKCE, verifica dello `state` OAuth, token solo in memoria, refresh dal cookie httpOnly). Cognito rimanda a `/callback` del frontend, che chiama `handleCallback(code, state)` e riapre la pagina restituita o la galleria.
   - `api.ts`: `createAuthenticatedApiClient` con `baseUrl: '/api'`; un solo refresh per più 401 contemporanei; se la sessione non è recuperabile pulisce lo store e apre `session-expired`. Si usa con `api.json<T>(path, { method, body })` (body serializzato in JSON).
   - `router/index.ts`: `installAuthGuard` ripristina la sessione al primo ingresso e protegge le rotte con `meta.requiresAuth`. In `main.ts` parte il refresh proattivo ogni 5 minuti.
-  - In Vitest i pacchetti `@vitalegi` vanno trasformati da Vite (`server.deps.inline` in `vitest.config.ts`): la versione 0.1.0 ha import interni senza estensione.
+  - `server.deps.inline` per `@vitalegi` in `vitest.config.ts` è un workaround del pilota (la build iniziale del kit aveva import interni senza estensione). Il kit è già corretto: dopo l'installazione da npm il workaround si può togliere.
 - **Dev**: backend `http://localhost:8080`, frontend `http://localhost:5173`. Il proxy Vite gira `/api` al backend, così il frontend chiama sempre `/api` come in prod.
 - **Container**: nginx unprivileged (`nginxinc/nginx-unprivileged`, con possibile passaggio a `nginx/nginx-unprivileged:1.31-alpine`).
   - ⚠️ L'header `Content-Security-Policy` in `nginx.conf` va scritto su **una sola riga fisica** (oppure con `set $csp` concatenati). Su più righe produceva un header invalido in produzione: bug già corretto.
