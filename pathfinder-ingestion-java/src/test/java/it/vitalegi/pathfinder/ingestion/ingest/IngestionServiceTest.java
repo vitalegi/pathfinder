@@ -1,0 +1,155 @@
+package it.vitalegi.pathfinder.ingestion.ingest;
+
+import it.vitalegi.pathfinder.ingestion.manifest.ManifestIo;
+import it.vitalegi.pathfinder.ingestion.state.Status;
+import it.vitalegi.pathfinder.ingestion.testutil.FakeMediaTools;
+import it.vitalegi.pathfinder.ingestion.testutil.Harness;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class IngestionServiceTest {
+
+    @TempDir
+    Path root;
+    Harness h;
+
+    @BeforeEach
+    void setUp() throws Exception {
+        h = new Harness(root);
+    }
+
+    @AfterEach
+    void tearDown() throws Exception {
+        h.close();
+    }
+
+    private String sha(String path) {
+        return h.state.get(path).orElseThrow().sha256();
+    }
+
+    @Test
+    void ingest_uploadsAssetsThenSendsManifestWithoutInternalFields() throws Exception {
+        Path source = h.photo("Valmalenco/IMG_1.HEIC", "one");
+        h.prepare(false);
+        String sha = sha("Valmalenco/IMG_1.HEIC");
+        var service = h.ingestion();
+
+        var summary = service.run(service.pendingSha256(), null);
+
+        assertEquals(1, summary.uploaded());
+        assertEquals(List.of("/media/v4/thumb_small/" + sha + ".jpg", "/media/v4/thumb_large/" + sha + ".jpg", //
+                "/media/v4/preview/" + sha + ".jpg", "/media/v4/original/" + sha + ".heic"), List.copyOf(h.remote.files.keySet()));
+        assertEquals(source, h.remote.files.get("/media/v4/original/" + sha + ".heic"), "l'originale si legge dalla cartella sorgente");
+        var payload = h.api.payloads.getFirst();
+        payload.fieldNames().forEachRemaining(n -> assertFalse(n.startsWith("_"), n));
+        assertEquals(sha, payload.get("sha256").asText());
+        assertEquals(Status.UPLOADED, h.state.get("Valmalenco/IMG_1.HEIC").orElseThrow().status());
+        assertTrue(service.pendingSha256().isEmpty());
+    }
+
+    @Test
+    void ingest_sftpFailureMidway_rollsBackUploadedAssets() throws Exception {
+        h.photo("IMG_1.HEIC", "one");
+        h.prepare(false);
+        h.remote.failOnUpload = 3;
+
+        var summary = h.ingestion().run(h.ingestion().pendingSha256(), null);
+
+        assertEquals(1, summary.failed());
+        assertTrue(h.remote.files.isEmpty());
+        assertEquals(2, h.remote.deleted.size());
+        assertTrue(h.api.payloads.isEmpty(), "l'API non viene chiamata se l'upload fallisce");
+        var r = h.state.get("IMG_1.HEIC").orElseThrow();
+        assertEquals(Status.UPLOAD_FAILED, r.status());
+        assertTrue(r.message().contains("connection reset"));
+    }
+
+    @Test
+    void ingest_missingLocalAsset_failsWithoutCallingApi() throws Exception {
+        h.photo("IMG_1.HEIC", "one");
+        h.prepare(false);
+        Files.delete(h.out.resolve("v4/preview/" + sha("IMG_1.HEIC") + ".jpg"));
+
+        assertEquals(1, h.ingestion().run(List.of(sha("IMG_1.HEIC")), null).failed());
+        assertTrue(h.state.get("IMG_1.HEIC").orElseThrow().message().startsWith("asset mancante su disco"));
+        assertTrue(h.api.payloads.isEmpty());
+    }
+
+    @Test
+    void ingest_incompleteManifest_waitsForManualFix() throws Exception {
+        h.photo("IMG_1.jpg", "one");
+        h.tools.exifByFileName.put("IMG_1.jpg", FakeMediaTools.exif(null, "10x10", 1));
+        h.prepare(false);
+        String sha = sha("IMG_1.jpg");
+        var service = h.ingestion();
+
+        assertEquals(1, service.run(service.pendingSha256(), null).notReady());
+        assertTrue(h.remote.files.isEmpty());
+
+        var tree = ManifestIo.readTree(h.out, sha);
+        tree.put("takenAt", "2020-01-01T00:00:00+00:00");
+        tree.put("_readyForIngestion", true);
+        Files.writeString(ManifestIo.path(h.out, sha), tree.toPrettyString());
+
+        assertEquals(1, service.run(service.pendingSha256(), null).uploaded());
+        assertEquals("2020-01-01T00:00:00+00:00", h.api.payloads.getFirst().get("takenAt").asText());
+        assertEquals(Status.UPLOADED, h.state.get("IMG_1.jpg").orElseThrow().status());
+    }
+
+    @Test
+    void ingest_malformedManifest_isReportedAndOtherMediaContinue() throws Exception {
+        h.photo("a/IMG_1.HEIC", "one");
+        h.photo("b/IMG_2.HEIC", "two");
+        h.prepare(false);
+        Files.writeString(ManifestIo.path(h.out, sha("a/IMG_1.HEIC")), "{ rotto");
+        var service = h.ingestion();
+
+        var summary = service.run(service.pendingSha256(), null);
+
+        assertEquals(1, summary.failed());
+        assertEquals(1, summary.uploaded());
+        assertTrue(h.state.get("a/IMG_1.HEIC").orElseThrow().message().startsWith("manifest mancante o non valido"));
+    }
+
+    @Test
+    void run_limitAndDeduplicationBySha() throws Exception {
+        h.photo("a/IMG_1.HEIC", "same");
+        h.photo("b/IMG_1.HEIC", "same");
+        h.photo("c/IMG_3.HEIC", "other");
+        h.prepare(false);
+        var service = h.ingestion();
+        assertEquals(2, service.pendingSha256().size(), "due path con lo stesso contenuto sono un solo media");
+
+        assertEquals(1, service.run(service.pendingSha256(), 1).uploaded());
+        assertEquals(1, service.pendingSha256().size());
+        assertEquals(Status.UPLOADED, h.state.get("a/IMG_1.HEIC").orElseThrow().status());
+        assertEquals(Status.UPLOADED, h.state.get("b/IMG_1.HEIC").orElseThrow().status());
+    }
+
+    @Test
+    void cleanupOrphans_waitsUntilNewVersionIsUploaded() throws Exception {
+        h.photo("IMG_1.HEIC", "one");
+        h.prepare(false);
+        String sha = sha("IMG_1.HEIC");
+        h.cleanup.addAll(List.of(new it.vitalegi.pathfinder.ingestion.state.CleanupEntry(sha, "v3/preview/" + sha + ".jpg", 3, "t")));
+        var service = h.ingestion();
+
+        assertEquals(0, service.cleanupOrphans(), "la v4 non è ancora caricata: i vecchi asset servono ancora");
+        assertEquals(1, h.cleanup.entries().size());
+
+        service.run(service.pendingSha256(), null);
+        assertEquals(1, service.cleanupOrphans());
+        assertEquals(List.of("/media/v3/preview/" + sha + ".jpg"), h.remote.deleted);
+        assertTrue(h.cleanup.entries().isEmpty());
+    }
+}

@@ -135,17 +135,20 @@ Ingestion: PC Windows separato → POST /internal/ingest
 ## 6. Ingestion
 
 - Gira su un PC Windows separato. Scansiona i file (dalla sincronizzazione OneDrive dei telefoni), converte tutto in JPEG/MP4, genera le 3 versioni ridotte e un manifest JSON di metadati, poi carica sul backend. Lo storage riceve solo versioni convertite, mai l'originale. Deve essere il più automatico possibile (niente GUI) e non serve che sia in tempo reale.
-- Codice attuale: `pathfinder-ingestion/` (Python, con Dockerfile e script `.ps1`).
-- **Riscrittura in corso**: gli script Python (`data-preparation`, `data-ingestion`, `ingestion_common`) vanno riscritti in **Java 21 + Maven**.
-  - Dipendenze: solo JDK + Jackson + JSch. Parsing manuale degli argomenti, file d'appoggio in CSV.
-  - Due main distinti, preparation e ingestion. ffmpeg ed exiftool vengono invocati da Java.
+- **Versione Java (2026-11-27)**: `pathfinder-ingestion-java/` (Java 21 + Maven, dettagli nel suo README). Il Python in `pathfinder-ingestion/` resta finché la versione Java non è collaudata su dati reali.
+  - A runtime solo JDK + Jackson + JSch (`com.github.mwiede:jsch`, supporta ed25519). Parsing manuale degli argomenti.
+  - File d'appoggio in **JSON Lines** (non CSV): `state.jsonl` (stato per file sorgente, registro in sola aggiunta compattato all'avvio) e `asset-cleanup.jsonl`. Sostituiscono `uploaded.csv` e `upload-failures.csv`.
+  - Due main: `PreparationMain` (prepara e carica subito ogni file riuscito) e `IngestionMain` (ritenta i falliti, carica i manifest corretti a mano, elimina gli asset orfani delle versioni precedenti). ffmpeg, exiftool e ImageMagick vengono invocati da Java.
+  - ⚠️ Il jar shaded deve avere `Multi-Release: true`, altrimenti JSch non supporta le chiavi ed25519.
 - **Regole**:
   - Se la preparation di un file va a buon fine, ne avvia subito l'ingestion.
   - Se falliscono i metadati, scrive comunque il manifest parziale e le 3 versioni ridotte ma **non** li invia, così il JSON si può correggere a mano.
-  - Appena il file è preparato scrive una riga `IDLE` in `uploaded.csv`, per non rigenerare le miniature a parità di `PIPELINE_VERSION`.
-  - Il controllo "già elaborato" usa nome + dimensione + data di ultima modifica **senza aprire il file**: con OneDrive Files On-Demand non deve scaricarlo.
-  - Deve restare retrocompatibile con le ~10k foto già caricate, senza re-upload.
-  - Errori: se l'upload fallisce, pulizia di quanto caricato, skip e log. Se falliscono metadati o preview, skip e log. Un manifest malformato fa rifiutare l'intero batch, indicando il record incriminato.
+  - Stati in `state.jsonl`: `PREPARED`, `INCOMPLETE` (manifest parziale, mai sovrascritto), `PREP_FAILED` (si ritenta solo con `--retry-failed`), `UPLOAD_FAILED`, `UPLOADED`.
+  - Il controllo "già elaborato" usa path + dimensione + data di ultima modifica **senza aprire il file**: con OneDrive Files On-Demand non deve scaricarlo. Lo sha256 si calcola solo per file nuovi o cambiati; se coincide con un contenuto già elaborato (spostato, rinominato, duplicato) gli asset si riusano e si rimanda solo il manifest.
+  - Stessa foto in più cartelle: un solo media con l'unione degli album.
+  - [superato] Retrocompatibilità con le ~10k foto già caricate senza re-upload: con `PIPELINE_VERSION = 4` si riprocessa tutto (fix dell'orientamento delle miniature).
+  - Una nuova ingestion dello stesso sha256 sostituisce solo i tag `AUTOMATIC`: quelli `USER_INPUT` restano (`MediaIngestionService`).
+  - Errori: se l'upload fallisce, pulizia di quanto caricato, skip e log. Se falliscono metadati o preview, skip e log. Un manifest locale malformato fa fallire solo quel media (l'API riceve un manifest per volta, non batch).
 - **Tag delle cartelle [verificato, già fatto nel Python]**: `data-preparation.py` genera già `source=FOLDER_PATH`, namespace **"Etichetta"**, name **"Album"**, value = nome della cartella (un solo tag, così più voci nel filtro vanno in OR). Esclude le cartelle anno/mese (`EXCLUDED_ALBUM_FOLDER_PATTERNS`). La riscrittura Java deve mantenere lo stesso comportamento. Da verificare se i media già caricati in DB hanno ancora i vecchi tag "cartella".
 - Duplicati da compressioni diverse: non è un problema atteso.
 
@@ -159,7 +162,7 @@ Ingestion: PC Windows separato → POST /internal/ingest
 - Filtro per tipo di media (immagine/video)
 - Nascondere le frecce del viewer su mobile
 - Eventuale migrazione dei vecchi tag "cartella" già in DB → Etichetta/Album (lo script Python lo fa già per i nuovi file)
-- Riscrittura dell'ingestion in Java
+- Collaudo dell'ingestion Java su dati reali (PC Windows + Raspberry), poi rimozione del Python
 - **URL firmati con cache**: ora il backend rigenera tutti gli URL a ogni refresh. Piano:
   - container Redis con gli URL firmati (se mancano, generati con scadenza di mesi);
   - Cloudflare mette in cache le risorse, query string inclusa;
