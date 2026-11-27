@@ -2,14 +2,17 @@ package it.vitalegi.pathfinder.repository;
 
 import it.vitalegi.pathfinder.dto.AddMediaTagValueDto;
 import it.vitalegi.pathfinder.dto.MediaTagDto;
+import it.vitalegi.pathfinder.dto.MediaTagValueDto;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import org.jooq.DSLContext;
 import org.jooq.Record;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import static it.vitalegi.pathfinder.generated.jooq.Tables.MEDIA;
 import static it.vitalegi.pathfinder.generated.jooq.Tables.MEDIA_TAG_VALUE;
@@ -58,6 +61,25 @@ public class MediaTagValueRepository {
                 .leftJoin(TAG).on(MEDIA_TAG_VALUE.TAG_ID.eq(TAG.TAG_ID)) //
                 .where(MEDIA_TAG_VALUE.MEDIA_ID.in(mediaIds) //
                 ).fetch().map(this::toMediaTagDto);
+    }
+
+    /**
+     * Valori dei tag dei media indicati, raggruppati per media e in forma compatta.
+     * Ordinati per tagId e valore, così la risposta è stabile.
+     */
+    public Map<UUID, List<MediaTagValueDto>> findValuesByMediaIds(List<UUID> mediaIds) {
+        if (mediaIds.isEmpty()) {
+            return Map.of();
+        }
+        return dsl.select(MEDIA_TAG_VALUE.MEDIA_ID, MEDIA_TAG_VALUE.TAG_ID, MEDIA_TAG_VALUE.VALUE) //
+                .from(MEDIA_TAG_VALUE) //
+                .where(MEDIA_TAG_VALUE.MEDIA_ID.in(mediaIds)) //
+                .orderBy(MEDIA_TAG_VALUE.TAG_ID, MEDIA_TAG_VALUE.VALUE) //
+                .fetch() //
+                .stream() //
+                .collect(Collectors.groupingBy(r -> r.get(MEDIA_TAG_VALUE.MEDIA_ID), //
+                        Collectors.mapping(r -> new MediaTagValueDto(r.get(MEDIA_TAG_VALUE.TAG_ID), r.get(MEDIA_TAG_VALUE.VALUE)), //
+                                Collectors.toList())));
     }
 
     private MediaTagDto toMediaTagDto(Record r) {

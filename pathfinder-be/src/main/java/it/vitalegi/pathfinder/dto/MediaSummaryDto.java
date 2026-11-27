@@ -19,6 +19,7 @@ public record MediaSummaryDto( //
                                Long sizeBytes, //
                                Integer durationMilliseconds, //
                                String contentType, //
-                               List<MediaAssetDto> assets //
+                               List<MediaAssetDto> assets, //
+                               List<MediaTagValueDto> tags //
 ) {
 }
