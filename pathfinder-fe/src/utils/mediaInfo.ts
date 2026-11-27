@@ -47,6 +47,8 @@ export function albums(tags: ResolvedTag[]): string[] {
 interface ExifField {
   label: string
   format?: (value: string) => string
+  /** Già mostrato nella sezione File (dimensioni, formato): non ripeterlo tra i tag. */
+  hidden?: boolean
 }
 
 const ORIENTATIONS: Record<string, string> = {
@@ -88,15 +90,23 @@ const EXIF_FIELDS = new Map<string, ExifField>([
   ['hdr', { label: 'HDR', format: formatYesNo }],
   ['hdrheadroom', { label: 'Headroom HDR', format: formatNumberWith() }],
   ['gainmapversion', { label: 'Versione gain map' }],
-  ['imagesize', { label: 'Risoluzione originale', format: (v) => v.replace(/x/i, ' × ') }],
+  [
+    'imagesize',
+    { label: 'Risoluzione originale', format: (v) => v.replace(/x/i, ' × '), hidden: true },
+  ],
   ['orientation', { label: 'Orientamento', format: (v) => ORIENTATIONS[v.trim()] ?? v }],
   ['rotation', { label: 'Rotazione', format: formatNumberWith('°') }],
-  ['mimetype', { label: 'Tipo MIME' }],
+  ['mimetype', { label: 'Tipo MIME', hidden: true }],
 ])
 const EXIF_ORDER = [...EXIF_FIELDS.keys()]
 
 function exifField(tag: ResolvedTag): ExifField | undefined {
   return tag.namespace === EXIF_NAMESPACE ? EXIF_FIELDS.get(tag.name.toLowerCase()) : undefined
+}
+
+/** Tag da mostrare all'utente: esclude i campi EXIF che duplicano le informazioni del file. */
+export function visibleTags(tags: ResolvedTag[]): ResolvedTag[] {
+  return tags.filter((tag) => !exifField(tag)?.hidden)
 }
 
 /** Etichetta e valore da mostrare: tradotti per i campi EXIF noti, invariati per gli altri tag. */

@@ -4,6 +4,7 @@ import type { TagInfo } from '@/stores/tags'
 import {
   albums,
   describeTag,
+  visibleTags,
   camera,
   formatBytes,
   formatContentType,
@@ -179,5 +180,10 @@ describe('describeTag', () => {
     ]
     const [group] = groupByNamespace(tags)
     expect(group!.tags.map((t) => t.name)).toEqual(['make', 'model', 'mimeType', 'software'])
+  })
+
+  it('hides EXIF fields already shown in the File section', () => {
+    const tags = [exif('imageSize', '1x1'), exif('MIMEType', 'image/jpeg'), exif('make', 'Apple')]
+    expect(visibleTags(tags).map((t) => t.name)).toEqual(['make'])
   })
 })

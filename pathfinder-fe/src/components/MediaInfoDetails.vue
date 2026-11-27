@@ -80,6 +80,7 @@ import {
   groupByNamespace,
   isAlbum,
   mapsUrl,
+  visibleTags,
   type ResolvedTag,
 } from '@/utils/mediaInfo'
 
@@ -102,7 +103,7 @@ const coordinates = computed(() => formatCoordinates(props.media))
 const altitude = computed(() => formatAltitude(props.media.gpsAltitude))
 
 const groups = computed(() =>
-  groupByNamespace(props.tags).map((group) => {
+  groupByNamespace(visibleTags(props.tags)).map((group) => {
     const albumGroup = group.tags.every(isAlbum)
     return { ...group, isAlbum: albumGroup }
   }),

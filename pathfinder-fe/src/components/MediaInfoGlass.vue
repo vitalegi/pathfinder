@@ -32,8 +32,8 @@
 
     <div class="foot">
       <p class="params">{{ footer }}</p>
-      <button v-if="tags.length > 0" type="button" class="all-tags" @click="emit('showAll')">
-        {{ tags.length }} tag ›
+      <button v-if="tagCount > 0" type="button" class="all-tags" @click="emit('showAll')">
+        {{ tagCount }} tag ›
       </button>
     </div>
   </section>
@@ -55,6 +55,7 @@ import {
   formatWeekdayTime,
   mapsUrl,
   shootingParams,
+  visibleTags,
   type ResolvedTag,
 } from '@/utils/mediaInfo'
 
@@ -70,6 +71,7 @@ const weekdayTime = computed(() => formatWeekdayTime(props.media.takenAt))
 const duration = computed(() =>
   props.media.kind === 'VIDEO' ? formatDuration(props.media.durationMilliseconds) : undefined,
 )
+const tagCount = computed(() => visibleTags(props.tags).length)
 const albumList = computed(() => albums(props.tags))
 const dimensions = computed(() => formatDimensions(props.media.width, props.media.height))
 const size = computed(() => formatBytes(props.media.sizeBytes))
