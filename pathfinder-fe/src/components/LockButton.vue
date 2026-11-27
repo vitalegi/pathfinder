@@ -1,10 +1,9 @@
 <template>
-  <Button
+  <UButton
     :icon="icon"
-    text
-    size="large"
-    rounded
-    :severity="severity"
+    variant="ghost"
+    size="xl"
+    :color="color"
     :disabled="disabled || locked"
     :aria-label="ariaLabel"
     @click="onClick"
@@ -13,19 +12,19 @@
 
 <script setup lang="ts">
 import { ref } from 'vue'
-import Button from 'primevue/button'
 
 const props = withDefaults(
   defineProps<{
     icon: string
     ariaLabel: string
     disabled?: boolean
-    severity?: string
+    /** Colore Nuxt UI, es. 'primary' o 'error' per le azioni distruttive. */
+    color?: 'primary' | 'secondary' | 'success' | 'info' | 'warning' | 'error' | 'neutral'
     lockMs?: number
   }>(),
   {
     disabled: false,
-    severity: undefined,
+    color: 'primary',
     lockMs: 1000,
   },
 )

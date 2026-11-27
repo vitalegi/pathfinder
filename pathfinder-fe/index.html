@@ -13,7 +13,8 @@
     <title>Pathfinder</title>
   </head>
   <body>
-    <div id="app"></div>
+    <!-- isolate: i pannelli di Nuxt UI (drawer, menu) stanno in fondo al body e devono comparire sopra l'app -->
+    <div id="app" class="isolate"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

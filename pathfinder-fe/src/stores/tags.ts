@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { apiFetchJson } from '@/apiClient'
+import { api } from '@/api'
 import type { TagNamespaceDto, TagSource } from '@/types/tags'
 
 export interface TagInfo {
@@ -46,7 +46,7 @@ export const useTagsStore = defineStore('tags', {
       this.error = null
 
       try {
-        this.namespaces = await apiFetchJson<TagNamespaceDto[]>('/api/tags')
+        this.namespaces = await api.json<TagNamespaceDto[]>('/tags')
         this.loaded = true
       } catch {
         this.error = 'Impossibile caricare i tag'

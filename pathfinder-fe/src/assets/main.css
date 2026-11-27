@@ -1,30 +1,46 @@
-@import './base.css';
+/*
+ * Ordine di precedenza:
+ * 1. stili scoped dei componenti (fuori dai layer): vincono sempre;
+ * 2. utility di Tailwind usate da Nuxt UI (layer "utilities");
+ * 3. stili globali di questo file e di base.css (layer "base"), dopo il preflight di Tailwind.
+ * Gli stili globali stanno nel layer base: fuori dai layer sovrascriverebbero anche le utility
+ * dei componenti Nuxt UI (es. "* { font-weight: normal }" annullava font-medium).
+ */
+@import 'tailwindcss';
+@import '@nuxt/ui';
 
-#app {
-  max-width: 1280px;
-  margin: 0 auto;
-  padding: 0;
-  font-weight: normal;
-}
+@import './base.css' layer(base);
 
-a,
-.green {
-  text-decoration: none;
-  color: hsla(160, 100%, 37%, 1);
-  transition: 0.4s;
-  padding: 3px;
-}
-
-@media (hover: hover) {
-  a:hover {
-    background-color: hsla(160, 100%, 37%, 0.2);
+@layer base {
+  /* il preflight di Tailwind azzera la dimensione dei titoli */
+  h1 {
+    font-size: 2em;
+    font-weight: 500;
   }
-}
 
-body {
-  margin: 0;
-}
+  #app {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 0;
+    font-weight: normal;
+    min-height: 100vh;
+  }
 
-#app {
-  min-height: 100vh;
+  a,
+  .green {
+    text-decoration: none;
+    color: hsla(160, 100%, 37%, 1);
+    transition: 0.4s;
+    padding: 3px;
+  }
+
+  @media (hover: hover) {
+    a:hover {
+      background-color: hsla(160, 100%, 37%, 0.2);
+    }
+  }
+
+  body {
+    margin: 0;
+  }
 }

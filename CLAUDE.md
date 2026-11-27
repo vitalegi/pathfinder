@@ -94,16 +94,18 @@ Ingestion: PC Windows separato → POST /internal/ingest
 
 ## 5. Frontend — `pathfinder-fe`
 
-- Vue 3 + PrimeVue + TypeScript, vue-router (guard di autenticazione), Pinia. **Niente axios**.
-- **Stack comune ai frontend (proposta 2026-11-27)**: documento di riferimento in `vitalegi/vue-kit`, `docs/frontend-stack.md`. Passaggio previsto da PrimeVue a Nuxt UI v4 + Tailwind; il codice comune (`@vitalegi/api-client`, `@vitalegi/auth-cognito`) è in `vitalegi/vue-kit` e sostituirà `apiClient.ts` e `stores/auth.ts`. pathfinder-fe è il pilota.
-- **Auth**: PKCE custom con Web Crypto API (nessuna libreria OIDC), nello store Pinia `useAuthStore`.
-  - Cognito rimanda a `/callback` del frontend, che chiama il backend.
-  - `apiClient` è un wrapper su `fetch` che unisce i refresh dei 401 paralleli. Se il retry dopo il refresh dà ancora 401 fa logout, con una pagina interna e un bottone per tornare al login SSO.
-  - All'avvio, in `main.ts`, parte un refresh "fire and forget" (`void`). C'è poi un refresh proattivo ogni 5 minuti.
+- Vue 3 + TypeScript + **Nuxt UI v4** (modalità Vue, plugin Vite, senza Nuxt) + **Tailwind v4**, vue-router, Pinia. **Niente axios**. Stack comune a tutti i frontend: `vitalegi/vue-kit`, `docs/frontend-stack.md` (pathfinder-fe è stato il pilota, 2026-11-27). [superato] PrimeVue 5 + primeicons.
+  - Nuxt UI: tema `primary: emerald`, `neutral: slate` (stessi toni del vecchio Aura), `colorMode: false` (app sempre chiara), icone Lucide incluse nella build con `@iconify-json/lucide` + `icon.clientBundle.scan` (nessuna chiamata all'API Iconify: il CSP resta invariato). Componenti auto-importati (`components.d.ts`, `auto-imports.d.ts` generati e versionati).
+  - ⚠️ `#app` in `index.html` deve avere `class="isolate"`: drawer e menu di Nuxt UI stanno in fondo al body con `z-index: auto` e senza il contesto isolato finiscono sotto la toolbar sticky.
+  - ⚠️ Gli stili globali (`base.css`, `main.css`) stanno nel layer `base`: fuori dai layer sovrascriverebbero le utility di Nuxt UI (es. `* { font-weight: normal }`). Gli stili scoped dei componenti restano fuori dai layer e vincono sulle utility.
+- **Auth e API** da `@vitalegi/auth-cognito` e `@vitalegi/api-client` (repo `vitalegi/vue-kit`):
+  - `stores/auth.ts`: `defineAuthStore<AuthUser>` (Hosted UI + PKCE, verifica dello `state` OAuth, token solo in memoria, refresh dal cookie httpOnly). Cognito rimanda a `/callback` del frontend, che chiama `handleCallback(code, state)` e riapre la pagina restituita o la galleria.
+  - `api.ts`: `createAuthenticatedApiClient` con `baseUrl: '/api'`; un solo refresh per più 401 contemporanei; se la sessione non è recuperabile pulisce lo store e apre `session-expired`. Si usa con `api.json<T>(path, { method, body })` (body serializzato in JSON).
+  - `router/index.ts`: `installAuthGuard` ripristina la sessione al primo ingresso e protegge le rotte con `meta.requiresAuth`. In `main.ts` parte il refresh proattivo ogni 5 minuti.
+  - In Vitest i pacchetti `@vitalegi` vanno trasformati da Vite (`server.deps.inline` in `vitest.config.ts`): la versione 0.1.0 ha import interni senza estensione.
 - **Dev**: backend `http://localhost:8080`, frontend `http://localhost:5173`. Il proxy Vite gira `/api` al backend, così il frontend chiama sempre `/api` come in prod.
 - **Container**: nginx unprivileged (`nginxinc/nginx-unprivileged`, con possibile passaggio a `nginx/nginx-unprivileged:1.31-alpine`).
   - ⚠️ L'header `Content-Security-Policy` in `nginx.conf` va scritto su **una sola riga fisica** (oppure con `set $csp` concatenati). Su più righe produceva un header invalido in produzione: bug già corretto.
-  - ⚠️ In `main.ts` serve l'import del CSS di `primeicons`. Senza, i bottoni icon-only restano vuoti (bug già corretto).
 - **PWA**: si chiama "Pathfinder", con prompt custom "Aggiungi a Home Screen".
   - Offline e mai autenticato: landing con il bottone di login disabilitato.
   - Offline e già autenticato: galleria con i media già in cache.
@@ -180,7 +182,7 @@ Ingestion: PC Windows separato → POST /internal/ingest
 - Visibilità per utenti/gruppi
 - Registrazione Cognito pubblica
 
-**Già fatto** (non rifare): SSO Cognito completo, filtri per tag e ordinamento, toolbar e bottom sheet, migrazione dei media su storage locale con secure_link, fix del CSP, fix di primeicons, rimozione di S3 e del service worker, healthcheck e restart, log rotation, prune + alert disco, `.env` 600 + backup, deploy prod di Cognito.
+**Già fatto** (non rifare): SSO Cognito completo, filtri per tag e ordinamento, toolbar e bottom sheet, migrazione dei media su storage locale con secure_link, fix del CSP, rimozione di S3 e del service worker, healthcheck e restart, log rotation, prune + alert disco, `.env` 600 + backup, deploy prod di Cognito.
 
 ## 8. Ordine di lavoro concordato in origine
 Scaffold backend → 1 API esposta → setup DB → unit test backend → API REST minime → scaffold frontend → unit test frontend → aggiornamento degli script di ingestion. Poi si riprendono le cose mancanti. Buona parte è già fatta: verificare lo stato reale nel codice.
