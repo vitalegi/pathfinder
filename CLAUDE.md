@@ -72,6 +72,7 @@ Ingestion: PC Windows separato → POST /internal/ingest
 - `POST /media/search` (`@Authenticated`): paginazione **a cursore** (`cursor`, `sortDir`, `pageSize`) [superata la paginazione a offset]. Filtri: `tagFilters`, `type`, `takenAfter`/`takenBefore`, dimensioni, gps. `sortDir` ordina per `takenAt`.
   - Risposta `PageResponse<T>` = record `(items: List<T>, cursor: String)` (il campo si chiama `cursor`, non `nextCursor`).
   - Gli item sono `MediaSummaryDto` con una lista di `MediaAssetDto`, ciascuno con l'URL firmato già pronto per tutti i formati.
+  - Ogni item ha anche `tags: [{tagId, value}]` in forma compatta: namespace e name si ricavano dal `tagId` con lo store `tags.ts` (da `GET /tags`). Misurato il 2026-11-27 su 66k media / 944k valori: +0,6–2,2 ms a pagina da 60 e circa +3 KB gzip. Non usare il formato `MediaTagDto`, che raddoppia la risposta.
 - `GET /tags`: namespace → tag → valori distinti, per il pannello dei filtri. Niente `mediaCount`; i tag "solo etichetta" sono una singola entry in `values`.
 - `GET /auth/me`: dati dell'utente dopo il login (il frontend non decodifica l'id_token).
 - Endpoint di callback auth: code exchange lato server, refresh token in cookie `HttpOnly; Secure; SameSite=Strict`.
@@ -110,6 +111,10 @@ Ingestion: PC Windows separato → POST /internal/ingest
 - Utente non autenticato: landing con l'avvio del login Cognito. Utente autenticato: galleria.
 - **Griglia**: celle quadrate, 3 colonne fisse su mobile; su schermi più grandi il numero di colonne varia con le celle fisse a 300 px. Icona play sulle preview dei video. Infinite scroll.
 - **Asset per contesto**: `THUMB_SMALL` nella griglia (`THUMB_LARGE` quando le colonne diventeranno dinamiche), `PREVIEW` nel viewer (anche per i video), `ORIGINAL` solo su richiesta di qualità massima (funzionalità futura).
+- **Pannello info nel viewer**: pulsante "i" (anche tasto `I`; `Esc` chiude le info).
+  - Info chiuse: riga minima semitrasparente in basso, "data · album".
+  - Mobile: scheda glass in basso (`MediaInfoGlass`); "N tag ›" apre l'overlay scorrevole con tutti i dettagli.
+  - Desktop (≥ 900 px): barra laterale a destra con tutti i dettagli (`MediaInfoDetails`, usato anche dall'overlay mobile). Formattazione in `utils/mediaInfo.ts`.
 - **Viewer**: overlay sulla stessa route e sullo stesso componente della griglia (`/gallery/:mediaId?` su `GalleryView`), così scroll e dati non si perdono. Con swipe o frecce si passa al media successivo/precedente; all'uscita la griglia torna sul media di partenza. Video senza preload: si mostra la preview finché il video non è pronto, con play/pausa, barra di avanzamento con minutaggio e fast forward se possibile.
 - **Interazione (versione attuale)**:
   - Desktop: il click sull'anteprima apre sempre il media; si seleziona solo con il pallino in alto a destra. Esc esce dalla selezione. Il tasto destro è stato rimosso. **[verificato]** Lo shift-click a range non è implementato (nel frontend non c'è gestione di `shiftKey`).

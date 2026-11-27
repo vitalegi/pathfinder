@@ -4,9 +4,11 @@ import it.vitalegi.pathfinder.constant.SortDirection;
 import it.vitalegi.pathfinder.dto.MediaAssetDto;
 import it.vitalegi.pathfinder.dto.MediaSearchRequestDto;
 import it.vitalegi.pathfinder.dto.MediaSummaryDto;
+import it.vitalegi.pathfinder.dto.MediaTagValueDto;
 import it.vitalegi.pathfinder.dto.PageResponse;
 import it.vitalegi.pathfinder.model.MediaSearchCriteria;
 import it.vitalegi.pathfinder.repository.MediaRepository;
+import it.vitalegi.pathfinder.repository.MediaTagValueRepository;
 import it.vitalegi.pathfinder.util.BadCursorException;
 import it.vitalegi.pathfinder.util.CursorCodec;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -42,6 +44,8 @@ public class MediaService {
     @Inject
     MediaRepository mediaRepository;
     @Inject
+    MediaTagValueRepository mediaTagValueRepository;
+    @Inject
     SecureLinkService secureLinkService;
 
 
@@ -75,7 +79,11 @@ public class MediaService {
         List<Record> pageRows = hasMore ? rows.subList(0, pageSize) : rows;
 
         var assetsByMediaId = fetchAssets(pageRows);
-        var items = pageRows.stream().map(m -> toSummary(m, assetsByMediaId.getOrDefault(m.get(MEDIA.MEDIA_ID), List.of()))).toList();
+        var tagsByMediaId = mediaTagValueRepository.findValuesByMediaIds(pageRows.stream().map(r -> r.get(MEDIA.MEDIA_ID)).toList());
+        var items = pageRows.stream().map(m -> {
+            var mediaId = m.get(MEDIA.MEDIA_ID);
+            return toSummary(m, assetsByMediaId.getOrDefault(mediaId, List.of()), tagsByMediaId.getOrDefault(mediaId, List.of()));
+        }).toList();
 
         String nextCursor = null;
         if (hasMore && !pageRows.isEmpty()) {
@@ -169,7 +177,7 @@ public class MediaService {
         return dsl.select(MEDIA_ASSET.fields()).from(MEDIA_ASSET).where(MEDIA_ASSET.MEDIA_ID.in(mediaIds)).fetch().stream().map(this::toMediaAsset).collect(Collectors.groupingBy(MediaAssetDto::mediaId));
     }
 
-    private MediaSummaryDto toSummary(Record m, List<MediaAssetDto> assets) {
+    private MediaSummaryDto toSummary(Record m, List<MediaAssetDto> assets, List<MediaTagValueDto> tags) {
         return new MediaSummaryDto( //
                 m.get(MEDIA.MEDIA_ID), //
                 m.get(MEDIA.FILENAME), //
@@ -183,7 +191,8 @@ public class MediaService {
                 m.get(MEDIA.SIZE_BYTES), //
                 m.get(MEDIA.DURATION_MILLISECONDS), //
                 m.get(MEDIA.CONTENT_TYPE), //
-                assets);
+                assets, //
+                tags);
     }
 
     private MediaAssetDto toMediaAsset(Record r) {

@@ -19,7 +19,7 @@ from datetime import datetime, timezone, timedelta
 from pathlib import Path
 from typing import Optional
 
-from PIL import Image
+from PIL import Image, ImageOps
 from pillow_heif import register_heif_opener
 
 from ingestion_common import PHOTO_EXT, VIDEO_EXT, ALL_EXT, PIPELINE_VERSION, \
@@ -112,19 +112,37 @@ def get_duration_seconds(path: Path) -> Optional[float]:
         return None
 
 
+# Valori EXIF Orientation che implicano una rotazione di 90°/270°: larghezza e
+# altezza "visualizzate" sono invertite rispetto a quelle dei pixel salvati.
+SWAPPED_ORIENTATIONS = {5, 6, 7, 8}
+
+
 def probe_dimensions(path: Path, is_video: bool) -> tuple[Optional[int], Optional[int]]:
+    """Dimensioni come le vede l'utente, cioè già ruotate secondo l'EXIF
+    Orientation (immagini) o il side data di rotazione (video)."""
     if not is_video:
         try:
             with Image.open(path) as img:
+                orientation = img.getexif().get(0x0112)
+                if orientation in SWAPPED_ORIENTATIONS:
+                    return img.height, img.width
                 return img.width, img.height
         except Exception:
             return None, None
     result = run(["ffprobe", "-v", "error", "-select_streams", "v:0",
-                  "-show_entries", "stream=width,height", "-of", "json", str(path)])
+                  "-show_entries", "stream=width,height:stream_side_data=rotation:stream_tags=rotate",
+                  "-of", "json", str(path)])
     try:
         data = json.loads(result.stdout)
         stream = data["streams"][0]
-        return int(stream["width"]), int(stream["height"])
+        width, height = int(stream["width"]), int(stream["height"])
+        rotation = stream.get("tags", {}).get("rotate")
+        for side_data in stream.get("side_data_list", []):
+            if "rotation" in side_data:
+                rotation = side_data["rotation"]
+        if rotation is not None and abs(int(float(rotation))) % 180 == 90:
+            return height, width
+        return width, height
     except (json.JSONDecodeError, KeyError, IndexError, ValueError, TypeError):
         return None, None
 
@@ -178,9 +196,16 @@ def resolve_taken_at(exif_raw: dict, filename: str) -> tuple[Optional[str], Opti
     return None, None
 
 
-def make_image_asset(path: Path, out_path: Path, size: int) -> tuple[bool, Optional[str]]:
+def make_image_asset(path: Path, out_path: Path, size: int,
+                     source_orientation: Optional[int]) -> tuple[bool, Optional[str]]:
+    """Genera un JPEG ridimensionato con i pixel già nel verso corretto.
+
+    L'asset viene salvato senza EXIF, quindi l'Orientation dell'originale va
+    applicata ai pixel qui: altrimenti le foto scattate col telefono in
+    verticale (Orientation 6/8) o capovolto (3) risultano girate."""
     try:
-        img = Image.open(path).convert("RGB")
+        with Image.open(path) as src:
+            img = ImageOps.exif_transpose(src).convert("RGB")
         img.thumbnail((size, size))
         img.save(out_path, quality=90)
         if out_path.exists() and out_path.stat().st_size > 0:
@@ -190,7 +215,7 @@ def make_image_asset(path: Path, out_path: Path, size: int) -> tuple[bool, Optio
     else:
         last_error = None
 
-    result = run(["magick", str(path), "-strip", "-resize", f"{size}x{size}", str(out_path)])
+    result = run(["magick", str(path), "-auto-orient", "-strip", "-resize", f"{size}x{size}", str(out_path)])
     if out_path.exists() and out_path.stat().st_size > 0:
         return True, None
     if result.returncode != 0:
@@ -199,11 +224,34 @@ def make_image_asset(path: Path, out_path: Path, size: int) -> tuple[bool, Optio
     for tag in ("PreviewImage", "JpgFromRaw", "ThumbnailImage"):
         run(["exiftool", "-b", f"-{tag}", "-W", str(out_path), str(path)])
         if out_path.exists() and out_path.stat().st_size > 0:
-            resize = run(["magick", str(out_path), "-resize", f"{size}x{size}", str(out_path)])
-            if resize.returncode == 0:
+            # Le anteprime embedded nei RAW di solito non portano l'Orientation:
+            # si applica quella del file sorgente.
+            try:
+                with Image.open(out_path) as preview:
+                    img = preview.convert("RGB")
+                transpose = ORIENTATION_TRANSPOSE.get(source_orientation)
+                if transpose is not None:
+                    img = img.transpose(transpose)
+                img.thumbnail((size, size))
+                img.save(out_path, quality=90)
                 return True, None
+            except Exception as e:
+                last_error = f"Pillow (anteprima embedded): {e}"
 
     return False, last_error or "nessun metodo di generazione ha prodotto un output valido"
+
+
+# Trasformazione da applicare ai pixel per ciascun valore di EXIF Orientation
+# (stessa tabella usata da ImageOps.exif_transpose).
+ORIENTATION_TRANSPOSE = {
+    2: Image.Transpose.FLIP_LEFT_RIGHT,
+    3: Image.Transpose.ROTATE_180,
+    4: Image.Transpose.FLIP_TOP_BOTTOM,
+    5: Image.Transpose.TRANSPOSE,
+    6: Image.Transpose.ROTATE_270,
+    7: Image.Transpose.TRANSVERSE,
+    8: Image.Transpose.ROTATE_90,
+}
 
 
 def make_video_frame_asset(path: Path, out_path: Path, duration: Optional[float], size: int) -> tuple[bool, Optional[str]]:
@@ -262,6 +310,8 @@ def generate_asset(source_file: Path, sha256: str, output_dir: Path, asset_type:
             # Formati RAW (.dng/.arw/.cr2): Pillow non li apre, ripiego
             # sull'ImageSize già estratto da exiftool per lo stesso file.
             width, height = parse_image_size(exif_raw.get("ImageSize"))
+            if exif_raw.get("Orientation") in SWAPPED_ORIENTATIONS:
+                width, height = height, width
         return {
             "mediaAssetType": asset_type,
             "assetKind": "VIDEO" if result_is_video else "IMAGE",
@@ -282,7 +332,7 @@ def generate_asset(source_file: Path, sha256: str, output_dir: Path, asset_type:
 
     if is_image:
         out_path = subdir_path / f"{sha256}.jpg"
-        ok, error = make_image_asset(source_file, out_path, size)
+        ok, error = make_image_asset(source_file, out_path, size, exif_raw.get("Orientation"))
         if not ok:
             return None, error
         result_is_video, content_type = False, "image/jpeg"

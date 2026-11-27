@@ -9,6 +9,7 @@ import it.vitalegi.pathfinder.constant.TagSourceType;
 import it.vitalegi.pathfinder.dto.AddMediaAssetDto;
 import it.vitalegi.pathfinder.dto.MediaSearchRequestDto;
 import it.vitalegi.pathfinder.dto.MediaSummaryDto;
+import it.vitalegi.pathfinder.dto.MediaTagValueDto;
 import it.vitalegi.pathfinder.repository.MediaAssetRepository;
 import it.vitalegi.pathfinder.repository.MediaRepository;
 import it.vitalegi.pathfinder.repository.MediaTagValueRepository;
@@ -237,6 +238,35 @@ class MediaServiceTest {
 
         assertEquals(1, result.items().size());
         assertEquals(mediaMatchingBoth, result.items().getFirst().mediaId());
+    }
+
+    @Test
+    void search_mediaWithTags_returnsCompactTagValues() {
+        var mediaId = insertMedia(Kind.IMAGE, "a.jpg", Instant.parse("2024-01-01T00:00:00Z"));
+        var albumTagId = insertTag(TagSourceType.FOLDER_PATH, "Etichetta", "Album");
+        var makeTagId = insertTag(TagSourceType.FILE_METADATA, "EXIF", "make");
+        insertMediaTagValue(mediaId, albumTagId, MediaTagValueType.AUTOMATIC, "Valmalenco");
+        insertMediaTagValue(mediaId, albumTagId, MediaTagValueType.AUTOMATIC, "Vacanze 2025");
+        insertMediaTagValue(mediaId, makeTagId, MediaTagValueType.AUTOMATIC, "Apple");
+
+        var request = new MediaSearchRequestDto(null, null, null, null, null, null, null, null, null, null, null, null, SortDirection.DESC, null, null);
+        var tags = mediaService.search(request).items().getFirst().tags();
+
+        assertEquals(3, tags.size());
+        assertTrue(tags.contains(new MediaTagValueDto(albumTagId, "Valmalenco")));
+        assertTrue(tags.contains(new MediaTagValueDto(albumTagId, "Vacanze 2025")));
+        assertTrue(tags.contains(new MediaTagValueDto(makeTagId, "Apple")));
+    }
+
+    @Test
+    void search_mediaWithoutTags_returnsEmptyTagList() {
+        insertMedia(Kind.IMAGE, "a.jpg", Instant.parse("2024-01-01T00:00:00Z"));
+
+        var request = new MediaSearchRequestDto(null, null, null, null, null, null, null, null, null, null, null, null, SortDirection.DESC, null, null);
+        var tags = mediaService.search(request).items().getFirst().tags();
+
+        assertNotNull(tags);
+        assertTrue(tags.isEmpty());
     }
 
     @Test

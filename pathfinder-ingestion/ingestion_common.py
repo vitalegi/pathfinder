@@ -14,7 +14,7 @@ import hashlib
 import subprocess
 from pathlib import Path
 
-PIPELINE_VERSION = 3
+PIPELINE_VERSION = 4
 
 PHOTO_EXT = {".heic", ".jpg", ".jpeg", ".png", ".webp", ".tiff", ".dng", ".arw", ".cr2"}
 VIDEO_EXT = {".mov", ".mp4", ".avi", ".mkv", ".m4v"}
