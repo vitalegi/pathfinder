@@ -17,6 +17,9 @@ import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 import org.jboss.logging.Logger;
 
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 
@@ -41,7 +44,9 @@ public class MediaIngestionService {
 
         if (existing.isPresent()) {
             mediaAssetRepository.deleteByMediaId(mediaId);
-            mediaTagValueRepository.deleteByMediaId(mediaId);
+            // I tag inseriti a mano (USER_INPUT) sopravvivono a una nuova ingestion
+            // dello stesso file: si sostituiscono solo quelli generati automaticamente.
+            mediaTagValueRepository.deleteByMediaIdAndEntrySource(mediaId, MediaTagValueType.AUTOMATIC);
             mediaRepository.update(mediaId, toAddMediaDto(mediaId, dto));
             log.infof("Update media for %s", dto.fileName());
         } else {
@@ -49,9 +54,16 @@ public class MediaIngestionService {
             log.infof("Insert media for %s", dto.fileName());
         }
 
+        // Coppie (tag, valore) già presenti come USER_INPUT: un duplicato violerebbe
+        // il vincolo UNIQUE(media_id, tag_id, value), e il valore manuale ha la precedenza.
+        Set<String> existingValues = new HashSet<>();
+        mediaTagValueRepository.findByMediaIds(List.of(mediaId)) //
+                .forEach(t -> existingValues.add(t.tagId() + "|" + t.value()));
         dto.tags().forEach(tagDto -> {
             var tagId = tagRepository.findOrInsertTag(tagDto.source(), tagDto.namespace(), tagDto.name());
-            mediaTagValueRepository.insert(toAddMediaTagValueDto(mediaId, tagId, tagDto));
+            if (existingValues.add(tagId + "|" + tagDto.value())) {
+                mediaTagValueRepository.insert(toAddMediaTagValueDto(mediaId, tagId, tagDto));
+            }
         });
         dto.mediaAssets().forEach(assetDto -> {
             mediaAssetRepository.insert(toAddMediaAssetDto(mediaId, assetDto));

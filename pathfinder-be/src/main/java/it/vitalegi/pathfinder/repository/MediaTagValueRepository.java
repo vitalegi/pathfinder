@@ -1,5 +1,6 @@
 package it.vitalegi.pathfinder.repository;
 
+import it.vitalegi.pathfinder.constant.MediaTagValueType;
 import it.vitalegi.pathfinder.dto.AddMediaTagValueDto;
 import it.vitalegi.pathfinder.dto.MediaTagDto;
 import it.vitalegi.pathfinder.dto.MediaTagValueDto;
@@ -36,6 +37,14 @@ public class MediaTagValueRepository {
 
     public void deleteByMediaId(UUID mediaId) {
         dsl.deleteFrom(MEDIA_TAG_VALUE).where(MEDIA_TAG_VALUE.MEDIA_ID.eq(mediaId)).execute();
+    }
+
+    /** Rimuove solo i valori con l'origine indicata (es. AUTOMATIC), lasciando gli altri. */
+    public void deleteByMediaIdAndEntrySource(UUID mediaId, MediaTagValueType entrySource) {
+        dsl.deleteFrom(MEDIA_TAG_VALUE) //
+                .where(MEDIA_TAG_VALUE.MEDIA_ID.eq(mediaId)) //
+                .and(MEDIA_TAG_VALUE.ENTRY_SOURCE.eq(entrySource)) //
+                .execute();
     }
 
     public void deleteByMediaIdAndTagId(UUID mediaId, UUID tagId) {
