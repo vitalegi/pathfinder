@@ -5,6 +5,11 @@
 > I punti marcati **[da verificare]** sono in conflitto o non confermati: controllare il codice prima di agire.
 > Verifica sul codice fatta il 2026-11-25 (v0.0.17): i punti verificati sono marcati **[verificato]**.
 
+## Regole di lavoro con Claude
+
+- **Richieste ambigue: chiedere prima di lavorare.** Se una richiesta non è chiara, o si può leggere in più modi che porterebbero a lavoro diverso, fare una domanda breve con le opzioni prima di iniziare, anche se una lettura sembra la più probabile.
+- **Dettagli con una scelta ovvia**: procedere senza chiedere e dire nella risposta quale scelta è stata fatta.
+
 ## 1. Cos'è
 
 Pathfinder è una PWA personale di galleria foto/video (circa 66k file, ~400 GB di originali raccolti in 6 anni).
