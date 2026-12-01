@@ -53,7 +53,7 @@ Ingestion: PC Windows separato → POST /internal/ingest
 - Cron settimanale `docker system prune` + alert sulla soglia del disco
 - Trivy: `/home/pi/scan-images.sh` il lunedì alle 7, report su Discord
 - Metriche Docker raccolte ogni minuto, grafici `plot-*.sh` (gnuplot) ogni 30 minuti; la mappa dei colori sta in un file separato così che a parità di label il colore sia lo stesso
-- CI/CD: build e deploy manuali dal PC di sviluppo (che ha Docker)
+- CI/CD: build e deploy manuali dal PC di sviluppo (che ha Docker). GitHub Actions valida solo il frontend (`.github/workflows/pathfinder-fe-ci.yml`: lint, formattazione, test, build)
 
 ## 3. Backend — `pathfinder-be`
 
@@ -107,7 +107,7 @@ Ingestion: PC Windows separato → POST /internal/ingest
   - `stores/auth.ts`: `defineAuthStore<AuthUser>` (Hosted UI + PKCE, verifica dello `state` OAuth, token solo in memoria, refresh dal cookie httpOnly). Cognito rimanda a `/callback` del frontend, che chiama `handleCallback(code, state)` e riapre la pagina restituita o la galleria.
   - `api.ts`: `createAuthenticatedApiClient` con `baseUrl: '/api'`; un solo refresh per più 401 contemporanei; se la sessione non è recuperabile pulisce lo store e apre `session-expired`. Si usa con `api.json<T>(path, { method, body })` (body serializzato in JSON).
   - `router/index.ts`: `installAuthGuard` ripristina la sessione al primo ingresso e protegge le rotte con `meta.requiresAuth`. In `main.ts` parte il refresh proattivo ogni 5 minuti.
-  - `server.deps.inline` per `@vitalegi` in `vitest.config.ts` è un workaround del pilota (la build iniziale del kit aveva import interni senza estensione). Il kit è già corretto: dopo l'installazione da npm il workaround si può togliere.
+  - `server.deps.inline` per `@vitalegi` in `vitest.config.ts` serve ancora: la 0.1.0 su GitHub Packages ha import interni senza estensione. La correzione è già nel kit (vue-kit `165b8e4`) e il workaround si toglie quando si installa una versione che la contiene.
 - **Dev**: backend `http://localhost:8080`, frontend `http://localhost:5173`. Il proxy Vite gira `/api` al backend, così il frontend chiama sempre `/api` come in prod.
 - **Container**: nginx unprivileged (`nginxinc/nginx-unprivileged`, con possibile passaggio a `nginx/nginx-unprivileged:1.31-alpine`).
   - ⚠️ L'header `Content-Security-Policy` in `nginx.conf` va scritto su **una sola riga fisica** (oppure con `set $csp` concatenati). Su più righe produceva un header invalido in produzione: bug già corretto.

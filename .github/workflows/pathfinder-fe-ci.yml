@@ -1,0 +1,49 @@
+name: CI pathfinder-fe
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'pathfinder-fe/**'
+      - '.github/workflows/pathfinder-fe-ci.yml'
+  pull_request:
+    paths:
+      - 'pathfinder-fe/**'
+      - '.github/workflows/pathfinder-fe-ci.yml'
+
+# packages: read serve per installare i pacchetti @vitalegi da GitHub Packages
+permissions:
+  contents: read
+  packages: read
+
+defaults:
+  run:
+    working-directory: pathfinder-fe
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    # token per GitHub Packages: setup-node (registry-url) lo scrive nella config utente di npm
+    env:
+      NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 10
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: pathfinder-fe/pnpm-lock.yaml
+          registry-url: https://npm.pkg.github.com
+          scope: '@vitalegi'
+      - run: pnpm install --frozen-lockfile
+      - name: Lint
+        run: pnpm exec oxlint . && pnpm exec eslint .
+      - name: Formattazione
+        run: pnpm exec prettier --check --experimental-cli src/
+      - name: Test
+        run: pnpm exec vitest run
+      - name: Build (con type-check)
+        run: pnpm build
