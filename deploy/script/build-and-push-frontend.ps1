@@ -5,7 +5,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 
-docker buildx build --platform linux/amd64,linux/arm64 -t "vitalegi/pathfinder-fe:${version}" -t "vitalegi/pathfinder-fe:latest" --push "$baseDir/pathfinder-fe"
+docker buildx build --platform linux/amd64,linux/arm64 --secret id=github_packages_token,env=GITHUB_PACKAGES_TOKEN -t "vitalegi/pathfinder-fe:${version}" -t "vitalegi/pathfinder-fe:latest" --push "$baseDir/pathfinder-fe"
 
 Write-Host "Immagini pubblicate: pathfinder-fe:${version} (+ :latest)"
 Write-Host "Aggiorna PATHFINDER_FE_IMAGE_TAG in deploy/env/prod.env sul Raspberry, poi lancia update-raspberry.sh"

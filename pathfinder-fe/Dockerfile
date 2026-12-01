@@ -10,7 +10,13 @@ WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 
 # Installa le dipendenze
-RUN pnpm install --frozen-lockfile
+RUN --mount=type=secret,id=github_packages_token \
+    sh -c ' \
+      TOKEN=$(cat /run/secrets/github_packages_token); \
+      printf "@vitalegi:registry=https://npm.pkg.github.com\n//npm.pkg.github.com/:_authToken=%s\n" "$TOKEN" > /root/.npmrc; \
+      pnpm install --frozen-lockfile; \
+      rm -f /root/.npmrc \
+    '
 
 # Copia il resto del codice sorgente
 COPY . .
