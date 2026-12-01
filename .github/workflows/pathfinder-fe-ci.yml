@@ -23,6 +23,9 @@ defaults:
 jobs:
   build:
     runs-on: ubuntu-latest
+    # token per GitHub Packages: setup-node (registry-url) lo scrive nella config utente di npm
+    env:
+      NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -33,9 +36,9 @@ jobs:
           node-version: 22
           cache: pnpm
           cache-dependency-path: pathfinder-fe/pnpm-lock.yaml
+          registry-url: https://npm.pkg.github.com
+          scope: '@vitalegi'
       - run: pnpm install --frozen-lockfile
-        env:
-          GITHUB_PACKAGES_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Lint
         run: pnpm exec oxlint . && pnpm exec eslint .
       - name: Formattazione

@@ -29,9 +29,15 @@ See [Vite Configuration Reference](https://vite.dev/config/).
 pnpm install
 ```
 
-I pacchetti `@vitalegi/*` (vue-kit) arrivano da GitHub Packages: `.npmrc` legge il token dalla variabile
-`GITHUB_PACKAGES_TOKEN` (token GitHub _classic_ con scope `read:packages`), da impostare sul PC di build.
-Nella CI usa il `GITHUB_TOKEN` della workflow. Dettagli nel README di `vitalegi/vue-kit`.
+I pacchetti `@vitalegi/*` (vue-kit) arrivano da GitHub Packages. Il `.npmrc` del progetto indica solo il
+registry: il token sta nella configurazione utente, perché pnpm 12 ignora le credenziali con variabili nei file
+versionati.
+
+- PC: in `~/.npmrc` (Windows: `C:\Users\<utente>\.npmrc`) la riga
+  `//npm.pkg.github.com/:_authToken=${GITHUB_PACKAGES_TOKEN}`, con un token GitHub _classic_ con scope `read:packages`.
+- CI: `actions/setup-node` con `registry-url` e `NODE_AUTH_TOKEN` = `GITHUB_TOKEN` della workflow.
+
+Dettagli nel README di `vitalegi/vue-kit`.
 
 ### Compile and Hot-Reload for Development
 
