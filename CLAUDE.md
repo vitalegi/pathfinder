@@ -48,7 +48,7 @@ Ingestion: PC Windows separato → POST /internal/ingest
 - Cron settimanale `docker system prune` + alert sulla soglia del disco
 - Trivy: `/home/pi/scan-images.sh` il lunedì alle 7, report su Discord
 - Metriche Docker raccolte ogni minuto, grafici `plot-*.sh` (gnuplot) ogni 30 minuti; la mappa dei colori sta in un file separato così che a parità di label il colore sia lo stesso
-- CI/CD: build e deploy manuali dal PC di sviluppo (che ha Docker)
+- CI/CD: build e deploy manuali dal PC di sviluppo (che ha Docker). GitHub Actions valida solo il frontend (`.github/workflows/pathfinder-fe-ci.yml`: lint, formattazione, test, build)
 
 ## 3. Backend — `pathfinder-be`
 
