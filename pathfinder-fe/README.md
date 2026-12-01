@@ -29,6 +29,10 @@ See [Vite Configuration Reference](https://vite.dev/config/).
 pnpm install
 ```
 
+I pacchetti `@vitalegi/*` (vue-kit) arrivano da GitHub Packages: `.npmrc` legge il token dalla variabile
+`GITHUB_PACKAGES_TOKEN` (token GitHub _classic_ con scope `read:packages`), da impostare sul PC di build.
+Nella CI usa il `GITHUB_TOKEN` della workflow. Dettagli nel README di `vitalegi/vue-kit`.
+
 ### Compile and Hot-Reload for Development
 
 ```sh
