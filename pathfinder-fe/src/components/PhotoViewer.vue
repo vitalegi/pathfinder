@@ -12,44 +12,65 @@
       <img v-else :src="assetUrl('photo')" class="media" :alt="media.filename" />
 
       <div class="actions">
-        <Button
+        <UButton
           class="round info"
           :class="{ active: infoMode !== 'none' }"
-          severity="secondary"
+          color="neutral"
+          variant="soft"
           :aria-pressed="infoMode !== 'none'"
           :aria-label="infoMode === 'none' ? 'Mostra informazioni' : 'Nascondi informazioni'"
           @click="toggleInfo"
         >
-          <span class="pi pi-info-circle" aria-hidden="true"></span>
-        </Button>
-        <Button outlined class="round check" severity="secondary" @click="emit('toggleSelection')">
-          {{ selectionIndex ?? '' }}
-        </Button>
-        <Button class="round close" severity="secondary" @click="emit('close')" aria-label="Chiudi"
-          >✕</Button
+          <!-- "i" senza cerchio: pi-info-circle a questa dimensione ha un tratto troppo sottile -->
+          <svg class="info-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="4" r="2.5" fill="currentColor" />
+            <path
+              d="M8.5 9.5h4v11M8 20.5h8"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </UButton>
+        <UButton
+          class="round check"
+          color="neutral"
+          variant="outline"
+          :aria-label="selectionIndex ? `Selezionato (${selectionIndex})` : 'Seleziona'"
+          @click="emit('toggleSelection')"
         >
+          {{ selectionIndex ?? '' }}
+        </UButton>
+        <UButton
+          class="round close"
+          color="neutral"
+          variant="soft"
+          icon="i-lucide-x"
+          aria-label="Chiudi"
+          @click="emit('close')"
+        />
       </div>
 
-      <Button
+      <UButton
         v-if="!isTouch && hasPrev"
         class="nav prev"
-        outlined
-        severity="secondary"
-        @click="emit('prev')"
+        color="neutral"
+        variant="outline"
+        icon="i-lucide-chevron-left"
         aria-label="Precedente"
-      >
-        <span class="pi pi-angle-left" style="font-size: 40px"></span>
-      </Button>
-      <Button
+        @click="emit('prev')"
+      />
+      <UButton
         v-if="!isTouch && hasNext"
         class="nav next"
-        outlined
-        severity="secondary"
-        @click="emit('next')"
+        color="neutral"
+        variant="outline"
+        icon="i-lucide-chevron-right"
         aria-label="Successivo"
-      >
-        <span class="pi pi-angle-right" style="font-size: 40px"></span>
-      </Button>
+        @click="emit('next')"
+      />
 
       <p v-if="infoMode === 'none'" class="summary-line" :class="{ video: media.kind === 'VIDEO' }">
         {{ summary }}
@@ -93,7 +114,6 @@ import { resolveTags, summaryLine } from '@/utils/mediaInfo'
 import MediaInfoGlass from '@/components/MediaInfoGlass.vue'
 import MediaInfoDetails from '@/components/MediaInfoDetails.vue'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
-import { Button } from 'primevue'
 
 /**
  * none:    solo la riga minima (data · album)
@@ -222,16 +242,27 @@ let touchStartX: number | null = null
   width: 40px;
   height: 40px;
   border-radius: 50%;
+  padding: 0;
+  justify-content: center;
 }
 
 .close {
   border: none;
-  font-size: 20px;
+}
+
+.close :deep(svg) {
+  width: 22px;
+  height: 22px;
 }
 
 .info {
   border: none;
   font-size: 20px;
+}
+
+.info-icon {
+  width: 26px;
+  height: 26px;
 }
 
 .actions .info.active {
@@ -245,6 +276,15 @@ let touchStartX: number | null = null
   font-size: 16px;
 }
 
+/* Pallino di selezione e frecce: trasparenti con bordo chiaro, come con PrimeVue
+   (la variante outline di Nuxt UI ha lo sfondo bianco). */
+.check,
+.nav {
+  background: transparent;
+  color: #e2e8f0;
+  box-shadow: inset 0 0 0 1px #cbd5e1;
+}
+
 .nav {
   position: absolute;
   top: 50%;
@@ -252,8 +292,14 @@ let touchStartX: number | null = null
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  font-size: 40px;
+  padding: 0;
+  justify-content: center;
   z-index: 5;
+}
+
+.nav :deep(svg) {
+  width: 32px;
+  height: 32px;
 }
 
 .prev {

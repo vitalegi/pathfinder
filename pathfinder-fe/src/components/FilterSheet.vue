@@ -1,87 +1,88 @@
 <template>
-  <Drawer
-    :visible="visible"
-    @update:visible="(v: boolean) => emit('update:visible', v)"
-    position="top"
-    header="Filtri"
-    style="height: auto; max-height: 80vh"
+  <UDrawer
+    :open="visible"
+    direction="top"
+    title="Filtri"
+    :ui="{ content: 'max-h-[80vh] pt-[env(safe-area-inset-top)]', body: 'overflow-y-auto' }"
+    @update:open="(v: boolean) => emit('update:visible', v)"
   >
-    <div class="filter-section">
-      <h4 class="filter-title">Ordina per data</h4>
-      <SelectButton
-        v-model="draftSortDir"
-        :options="sortOptions"
-        option-label="label"
-        option-value="value"
-        :allow-empty="false"
-      />
-    </div>
+    <template #header>
+      <div class="filter-header">
+        <h3 class="filter-heading">Filtri</h3>
+        <UButton
+          icon="i-lucide-x"
+          color="neutral"
+          variant="ghost"
+          aria-label="Chiudi filtri"
+          @click="emit('update:visible', false)"
+        />
+      </div>
+    </template>
 
-    <div class="filter-section">
-      <h4 class="filter-title">Tipo di media</h4>
-      <label key="kind-image" class="tag-value">
-        <Checkbox v-model="draftKind" value="IMAGE" />
-        <span>Foto</span>
-      </label>
-      <label key="kind-video" class="tag-value">
-        <Checkbox v-model="draftKind" value="VIDEO" />
-        <span>Video</span>
-      </label>
-    </div>
+    <template #body>
+      <div class="filter-section">
+        <h4 class="filter-title">Ordina per data</h4>
+        <UTabs v-model="draftSortDir" :items="sortOptions" :content="false" size="sm" />
+      </div>
 
-    <div class="filter-section">
-      <h4 class="filter-title">Tag</h4>
-      <p v-if="tagsStore.loading" class="filter-hint">Caricamento tag…</p>
-      <p v-else-if="tagsStore.error" class="filter-hint">{{ tagsStore.error }}</p>
-      <p v-else-if="tagsStore.namespaces.length === 0" class="filter-hint">
-        Nessun tag disponibile
-      </p>
-      <Accordion v-else multiple v-model:value="activePanels">
-        <AccordionPanel
-          v-for="ns in tagsStore.namespaces"
-          :key="ns.namespace"
-          :value="ns.namespace"
+      <div class="filter-section">
+        <h4 class="filter-title">Tipo di media</h4>
+        <UCheckbox
+          v-for="option in kindOptions"
+          :key="option.value"
+          class="tag-value"
+          :label="option.label"
+          :model-value="draftKind.includes(option.value)"
+          @update:model-value="() => toggleKind(option.value)"
+        />
+      </div>
+
+      <div class="filter-section">
+        <h4 class="filter-title">Tag</h4>
+        <p v-if="tagsStore.loading" class="filter-hint">Caricamento tag…</p>
+        <p v-else-if="tagsStore.error" class="filter-hint">{{ tagsStore.error }}</p>
+        <p v-else-if="tagsStore.namespaces.length === 0" class="filter-hint">
+          Nessun tag disponibile
+        </p>
+        <UAccordion
+          v-else
+          v-model="activePanels"
+          type="multiple"
+          :items="namespaceItems"
+          :ui="{ trigger: 'font-semibold' }"
         >
-          <AccordionHeader>{{ ns.namespace }}</AccordionHeader>
-          <AccordionContent>
-            <div v-for="tag in ns.tags" :key="tag.tagId" class="tag-group">
+          <template #content="{ item }">
+            <div v-for="tag in tagsOf(item.value)" :key="tag.tagId" class="tag-group">
               <div class="tag-name">{{ tag.name }}</div>
               <div class="tag-values">
-                <label v-for="value in tag.values" :key="value" class="tag-value">
-                  <Checkbox
-                    :model-value="isChecked(tag.tagId, value)"
-                    binary
-                    @update:model-value="() => toggleValue(tag.tagId, value)"
-                  />
-                  <span>{{ value }}</span>
-                </label>
+                <UCheckbox
+                  v-for="value in tag.values"
+                  :key="value"
+                  class="tag-value"
+                  :label="value"
+                  :model-value="isChecked(tag.tagId, value)"
+                  @update:model-value="() => toggleValue(tag.tagId, value)"
+                />
               </div>
             </div>
-          </AccordionContent>
-        </AccordionPanel>
-      </Accordion>
-    </div>
+          </template>
+        </UAccordion>
+      </div>
+    </template>
 
     <template #footer>
       <div class="filter-actions">
-        <Button label="Azzera" severity="secondary" text @click="resetDraft" />
-        <Button label="Applica" @click="applyFilters" />
+        <UButton label="Azzera" color="neutral" variant="ghost" @click="resetDraft" />
+        <UButton label="Applica" @click="applyFilters" />
       </div>
     </template>
-  </Drawer>
+  </UDrawer>
 </template>
 
 <script setup lang="ts">
-import { ref, watch } from 'vue'
-import Drawer from 'primevue/drawer'
-import Button from 'primevue/button'
-import Checkbox from 'primevue/checkbox'
-import SelectButton from 'primevue/selectbutton'
-import Accordion from 'primevue/accordion'
-import AccordionPanel from 'primevue/accordionpanel'
-import AccordionHeader from 'primevue/accordionheader'
-import AccordionContent from 'primevue/accordioncontent'
+import { computed, ref, watch } from 'vue'
 import { useTagsStore } from '@/stores/tags'
+import type { TagDto } from '@/types/tags'
 import type { Kind, TagFilterDto } from '@/types/media'
 
 const props = defineProps<{
@@ -103,14 +104,33 @@ const sortOptions = [
   { label: 'Più vecchie prima', value: 'asc' },
 ]
 
+const kindOptions: { label: string; value: Kind }[] = [
+  { label: 'Foto', value: 'IMAGE' },
+  { label: 'Video', value: 'VIDEO' },
+]
+
+const namespaceItems = computed(() =>
+  tagsStore.namespaces.map((ns) => ({ label: ns.namespace, value: ns.namespace })),
+)
+
+function tagsOf(namespace: string | undefined): TagDto[] {
+  return tagsStore.namespaces.find((ns) => ns.namespace === namespace)?.tags ?? []
+}
+
+function toggleKind(kind: Kind) {
+  draftKind.value = draftKind.value.includes(kind)
+    ? draftKind.value.filter((k) => k !== kind)
+    : [...draftKind.value, kind]
+}
+
 const draftSortDir = ref<'asc' | 'desc'>(props.sortDir)
 const draftKind = ref<Kind[]>(props.kind)
 // draft dei filtri tag come Map<tagId, Set<value>> per lookup rapido nei checkbox
 const draftSelection = ref<Map<string, Set<string>>>(new Map())
 // Pannelli aperti dell'accordion: ref stabile, popolato una volta al caricamento
 // dei tag. Non va ricalcolato ad ogni render (es. su ogni click sui checkbox),
-// altrimenti l'Accordion riceverebbe una nuova reference come :value e
-// richiuderebbe i pannelli che l'utente ha aperto/chiuso manualmente.
+// altrimenti l'accordion riceverebbe un nuovo valore e richiuderebbe i
+// pannelli che l'utente ha aperto/chiuso manualmente.
 const activePanels = ref<string[]>([])
 
 function cloneFromProps() {
@@ -176,6 +196,19 @@ function applyFilters() {
 </script>
 
 <style scoped>
+.filter-header {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.filter-heading {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
 .filter-section {
   padding: 0 0 1rem;
 }

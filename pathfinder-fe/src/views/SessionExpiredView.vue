@@ -33,7 +33,7 @@ function handleLogin() {
   font-size: 1rem;
   border: none;
   border-radius: 6px;
-  background: var(--p-primary-color, #6366f1);
+  background: var(--ui-primary);
   color: white;
   cursor: pointer;
 }

@@ -18,15 +18,15 @@
     <div v-else class="photo photo--placeholder" aria-hidden="true" />
 
     <div v-if="item.kind === 'VIDEO'" class="play-icon">▶</div>
-    <Button
+    <UButton
       v-if="selectionMode && selectionIndex"
-      severity="primary"
-      outlined
+      color="primary"
+      variant="outline"
       class="check"
       @click="emit('toggleSelection', item.mediaId)"
     >
       {{ selectionIndex ?? '' }}
-    </Button>
+    </UButton>
   </div>
 </template>
 
@@ -35,7 +35,6 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import type { MediaSummaryDto } from '@/types/media'
 import { pickAsset } from '@/types/media'
 import { releaseLoadSlot, requestLoadSlot } from '@/composables/useImageLoadQueue'
-import { Button } from 'primevue'
 
 const props = defineProps<{
   item: MediaSummaryDto
@@ -193,12 +192,14 @@ function onPointerCancel(event: PointerEvent) {
 
 .check {
   position: absolute;
-  background-color: var(--p-primary-50);
+  background-color: var(--ui-color-primary-50);
   top: 6px;
   right: 6px;
   border-radius: 50%;
   width: 26px;
   height: 26px;
+  padding: 0;
+  justify-content: center;
 }
 
 .play-icon {

@@ -27,7 +27,7 @@
 
     <div v-if="loading" class="status-row">Caricamento…</div>
     <div v-else-if="hasMore" class="status-row">
-      <Button label="Carica di più" text @click="emit('loadMore')" />
+      <UButton label="Carica di più" color="primary" variant="ghost" @click="emit('loadMore')" />
     </div>
   </div>
 </template>
@@ -37,7 +37,6 @@ import { computed, ref, watch } from 'vue'
 import { useVirtualizer } from '@tanstack/vue-virtual'
 import type { MediaSummaryDto } from '@/types/media'
 import PhotoCell from '@/components/PhotoCell.vue'
-import Button from 'primevue/button'
 import { useElementWidth } from '@/composables/useElementWidth'
 
 const props = defineProps<{

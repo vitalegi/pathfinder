@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { apiFetchJson } from '@/apiClient'
+import { api } from '@/api'
 import type {
   MediaSearchRequestDto,
   MediaSummaryDto,
@@ -80,10 +80,9 @@ export const useMediaStore = defineStore('media', {
       }
 
       try {
-        const page = await apiFetchJson<PageResponse<MediaSummaryDto>>('/api/media/search', {
+        const page = await api.json<PageResponse<MediaSummaryDto>>('/media/search', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(request),
+          body: request,
         })
 
         this.items.push(...page.items)

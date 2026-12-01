@@ -16,3 +16,7 @@ overrides:
 peerDependencyRules:
   allowAny:
     - 'vue'
+
+# vue-demi (dipendenza di Nuxt UI): lo script di postinstall serve solo con Vue 2
+allowBuilds:
+  vue-demi: false

@@ -5,6 +5,11 @@
 > I punti marcati **[da verificare]** sono in conflitto o non confermati: controllare il codice prima di agire.
 > Verifica sul codice fatta il 2026-11-25 (v0.0.17): i punti verificati sono marcati **[verificato]**.
 
+## Regole di lavoro con Claude
+
+- **Richieste ambigue: chiedere prima di lavorare.** Se una richiesta non è chiara, o si può leggere in più modi che porterebbero a lavoro diverso, fare una domanda breve con le opzioni prima di iniziare, anche se una lettura sembra la più probabile.
+- **Dettagli con una scelta ovvia**: procedere senza chiedere e dire nella risposta quale scelta è stata fatta.
+
 ## 1. Cos'è
 
 Pathfinder è una PWA personale di galleria foto/video (circa 66k file, ~400 GB di originali raccolti in 6 anni).
@@ -94,15 +99,18 @@ Ingestion: PC Windows separato → POST /internal/ingest
 
 ## 5. Frontend — `pathfinder-fe`
 
-- Vue 3 + PrimeVue + TypeScript, vue-router (guard di autenticazione), Pinia. **Niente axios**.
-- **Auth**: PKCE custom con Web Crypto API (nessuna libreria OIDC), nello store Pinia `useAuthStore`.
-  - Cognito rimanda a `/callback` del frontend, che chiama il backend.
-  - `apiClient` è un wrapper su `fetch` che unisce i refresh dei 401 paralleli. Se il retry dopo il refresh dà ancora 401 fa logout, con una pagina interna e un bottone per tornare al login SSO.
-  - All'avvio, in `main.ts`, parte un refresh "fire and forget" (`void`). C'è poi un refresh proattivo ogni 5 minuti.
+- Vue 3 + TypeScript + **Nuxt UI v4** (modalità Vue, plugin Vite, senza Nuxt) + **Tailwind v4**, vue-router, Pinia. **Niente axios**. Stack comune a tutti i frontend: `vitalegi/vue-kit`, `docs/frontend-stack.md` (pathfinder-fe è stato il pilota, 2026-11-27). [superato] PrimeVue 5 + primeicons.
+  - Nuxt UI: tema `primary: emerald`, `neutral: slate` (stessi toni del vecchio Aura), `colorMode: false` (app sempre chiara), icone Lucide incluse nella build con `@iconify-json/lucide` + `icon.clientBundle.scan` (nessuna chiamata all'API Iconify: il CSP resta invariato). Componenti auto-importati (`components.d.ts`, `auto-imports.d.ts` generati e versionati).
+  - ⚠️ `#app` in `index.html` deve avere `class="isolate"`: drawer e menu di Nuxt UI stanno in fondo al body con `z-index: auto` e senza il contesto isolato finiscono sotto la toolbar sticky.
+  - ⚠️ Gli stili globali (`base.css`, `main.css`) stanno nel layer `base`: fuori dai layer sovrascriverebbero le utility di Nuxt UI (es. `* { font-weight: normal }`). Gli stili scoped dei componenti restano fuori dai layer e vincono sulle utility.
+- **Auth e API** da `@vitalegi/auth-cognito` e `@vitalegi/api-client` (repo `vitalegi/vue-kit`):
+  - `stores/auth.ts`: `defineAuthStore<AuthUser>` (Hosted UI + PKCE, verifica dello `state` OAuth, token solo in memoria, refresh dal cookie httpOnly). Cognito rimanda a `/callback` del frontend, che chiama `handleCallback(code, state)` e riapre la pagina restituita o la galleria.
+  - `api.ts`: `createAuthenticatedApiClient` con `baseUrl: '/api'`; un solo refresh per più 401 contemporanei; se la sessione non è recuperabile pulisce lo store e apre `session-expired`. Si usa con `api.json<T>(path, { method, body })` (body serializzato in JSON).
+  - `router/index.ts`: `installAuthGuard` ripristina la sessione al primo ingresso e protegge le rotte con `meta.requiresAuth`. In `main.ts` parte il refresh proattivo ogni 5 minuti.
+  - `server.deps.inline` per `@vitalegi` in `vitest.config.ts` serve ancora: la 0.1.0 su GitHub Packages ha import interni senza estensione. La correzione è già nel kit (vue-kit `165b8e4`) e il workaround si toglie quando si installa una versione che la contiene.
 - **Dev**: backend `http://localhost:8080`, frontend `http://localhost:5173`. Il proxy Vite gira `/api` al backend, così il frontend chiama sempre `/api` come in prod.
 - **Container**: nginx unprivileged (`nginxinc/nginx-unprivileged`, con possibile passaggio a `nginx/nginx-unprivileged:1.31-alpine`).
   - ⚠️ L'header `Content-Security-Policy` in `nginx.conf` va scritto su **una sola riga fisica** (oppure con `set $csp` concatenati). Su più righe produceva un header invalido in produzione: bug già corretto.
-  - ⚠️ In `main.ts` serve l'import del CSS di `primeicons`. Senza, i bottoni icon-only restano vuoti (bug già corretto).
 - **PWA**: si chiama "Pathfinder", con prompt custom "Aggiungi a Home Screen".
   - Offline e mai autenticato: landing con il bottone di login disabilitato.
   - Offline e già autenticato: galleria con i media già in cache.
@@ -135,17 +143,20 @@ Ingestion: PC Windows separato → POST /internal/ingest
 ## 6. Ingestion
 
 - Gira su un PC Windows separato. Scansiona i file (dalla sincronizzazione OneDrive dei telefoni), converte tutto in JPEG/MP4, genera le 3 versioni ridotte e un manifest JSON di metadati, poi carica sul backend. Lo storage riceve solo versioni convertite, mai l'originale. Deve essere il più automatico possibile (niente GUI) e non serve che sia in tempo reale.
-- Codice attuale: `pathfinder-ingestion/` (Python, con Dockerfile e script `.ps1`).
-- **Riscrittura in corso**: gli script Python (`data-preparation`, `data-ingestion`, `ingestion_common`) vanno riscritti in **Java 21 + Maven**.
-  - Dipendenze: solo JDK + Jackson + JSch. Parsing manuale degli argomenti, file d'appoggio in CSV.
-  - Due main distinti, preparation e ingestion. ffmpeg ed exiftool vengono invocati da Java.
+- **Versione Java (2026-11-27)**: `pathfinder-ingestion-java/` (Java 21 + Maven, dettagli nel suo README). Il Python in `pathfinder-ingestion/` resta finché la versione Java non è collaudata su dati reali.
+  - A runtime solo JDK + Jackson + JSch (`com.github.mwiede:jsch`, supporta ed25519). Parsing manuale degli argomenti.
+  - File d'appoggio in **JSON Lines** (non CSV): `state.jsonl` (stato per file sorgente, registro in sola aggiunta compattato all'avvio) e `asset-cleanup.jsonl`. Sostituiscono `uploaded.csv` e `upload-failures.csv`.
+  - Due main: `PreparationMain` (prepara e carica subito ogni file riuscito) e `IngestionMain` (ritenta i falliti, carica i manifest corretti a mano, elimina gli asset orfani delle versioni precedenti). ffmpeg, exiftool e ImageMagick vengono invocati da Java.
+  - ⚠️ Il jar shaded deve avere `Multi-Release: true`, altrimenti JSch non supporta le chiavi ed25519.
 - **Regole**:
   - Se la preparation di un file va a buon fine, ne avvia subito l'ingestion.
   - Se falliscono i metadati, scrive comunque il manifest parziale e le 3 versioni ridotte ma **non** li invia, così il JSON si può correggere a mano.
-  - Appena il file è preparato scrive una riga `IDLE` in `uploaded.csv`, per non rigenerare le miniature a parità di `PIPELINE_VERSION`.
-  - Il controllo "già elaborato" usa nome + dimensione + data di ultima modifica **senza aprire il file**: con OneDrive Files On-Demand non deve scaricarlo.
-  - Deve restare retrocompatibile con le ~10k foto già caricate, senza re-upload.
-  - Errori: se l'upload fallisce, pulizia di quanto caricato, skip e log. Se falliscono metadati o preview, skip e log. Un manifest malformato fa rifiutare l'intero batch, indicando il record incriminato.
+  - Stati in `state.jsonl`: `PREPARED`, `INCOMPLETE` (manifest parziale, mai sovrascritto), `PREP_FAILED` (si ritenta solo con `--retry-failed`), `UPLOAD_FAILED`, `UPLOADED`.
+  - Il controllo "già elaborato" usa path + dimensione + data di ultima modifica **senza aprire il file**: con OneDrive Files On-Demand non deve scaricarlo. Lo sha256 si calcola solo per file nuovi o cambiati; se coincide con un contenuto già elaborato (spostato, rinominato, duplicato) gli asset si riusano e si rimanda solo il manifest.
+  - Stessa foto in più cartelle: un solo media con l'unione degli album.
+  - [superato] Retrocompatibilità con le ~10k foto già caricate senza re-upload: con `PIPELINE_VERSION = 4` si riprocessa tutto (fix dell'orientamento delle miniature).
+  - Una nuova ingestion dello stesso sha256 sostituisce solo i tag `AUTOMATIC`: quelli `USER_INPUT` restano (`MediaIngestionService`).
+  - Errori: se l'upload fallisce, pulizia di quanto caricato, skip e log. Se falliscono metadati o preview, skip e log. Un manifest locale malformato fa fallire solo quel media (l'API riceve un manifest per volta, non batch).
 - **Tag delle cartelle [verificato, già fatto nel Python]**: `data-preparation.py` genera già `source=FOLDER_PATH`, namespace **"Etichetta"**, name **"Album"**, value = nome della cartella (un solo tag, così più voci nel filtro vanno in OR). Esclude le cartelle anno/mese (`EXCLUDED_ALBUM_FOLDER_PATTERNS`). La riscrittura Java deve mantenere lo stesso comportamento. Da verificare se i media già caricati in DB hanno ancora i vecchi tag "cartella".
 - Duplicati da compressioni diverse: non è un problema atteso.
 
@@ -159,7 +170,7 @@ Ingestion: PC Windows separato → POST /internal/ingest
 - Filtro per tipo di media (immagine/video)
 - Nascondere le frecce del viewer su mobile
 - Eventuale migrazione dei vecchi tag "cartella" già in DB → Etichetta/Album (lo script Python lo fa già per i nuovi file)
-- Riscrittura dell'ingestion in Java
+- Collaudo dell'ingestion Java su dati reali (PC Windows + Raspberry), poi rimozione del Python
 - **URL firmati con cache**: ora il backend rigenera tutti gli URL a ogni refresh. Piano:
   - container Redis con gli URL firmati (se mancano, generati con scadenza di mesi);
   - Cloudflare mette in cache le risorse, query string inclusa;
@@ -176,7 +187,7 @@ Ingestion: PC Windows separato → POST /internal/ingest
 - Visibilità per utenti/gruppi
 - Registrazione Cognito pubblica
 
-**Già fatto** (non rifare): SSO Cognito completo, filtri per tag e ordinamento, toolbar e bottom sheet, migrazione dei media su storage locale con secure_link, fix del CSP, fix di primeicons, rimozione di S3 e del service worker, healthcheck e restart, log rotation, prune + alert disco, `.env` 600 + backup, deploy prod di Cognito.
+**Già fatto** (non rifare): SSO Cognito completo, filtri per tag e ordinamento, toolbar e bottom sheet, migrazione dei media su storage locale con secure_link, fix del CSP, rimozione di S3 e del service worker, healthcheck e restart, log rotation, prune + alert disco, `.env` 600 + backup, deploy prod di Cognito.
 
 ## 8. Ordine di lavoro concordato in origine
 Scaffold backend → 1 API esposta → setup DB → unit test backend → API REST minime → scaffold frontend → unit test frontend → aggiornamento degli script di ingestion. Poi si riprendono le cose mancanti. Buona parte è già fatta: verificare lo stato reale nel codice.

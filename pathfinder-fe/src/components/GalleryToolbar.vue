@@ -1,28 +1,29 @@
 <template>
   <div class="gallery-toolbar">
     <div class="toolbar-left">
-      <Button
-        icon="pi pi-filter"
-        size="large"
-        text
-        rounded
+      <UButton
+        icon="i-lucide-filter"
+        size="xl"
+        color="primary"
+        variant="ghost"
         aria-label="Filtri"
         @click="emit('openFilters')"
       />
-      <Button
-        icon="pi pi-ellipsis-v"
-        size="large"
-        text
-        rounded
-        aria-label="Altre opzioni"
-        @click="toggleMenu"
-      />
-      <Menu ref="menu" :model="menuItems" popup />
+      <UDropdownMenu :items="menuItems" :content="{ align: 'start' }">
+        <UButton
+          icon="i-lucide-ellipsis-vertical"
+          size="xl"
+          color="primary"
+          variant="ghost"
+          aria-label="Altre opzioni"
+        />
+      </UDropdownMenu>
     </div>
     <div class="toolbar-right">
-      <Button
+      <UButton
         :label="selectionMode ? 'Annulla' : 'Seleziona'"
-        text
+        color="primary"
+        variant="ghost"
         @click="emit('toggleSelectionMode')"
       />
     </div>
@@ -30,9 +31,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
-import Button from 'primevue/button'
-import Menu from 'primevue/menu'
+import type { DropdownMenuItem } from '@nuxt/ui'
 import { useAuthStore } from '@/stores/auth'
 
 defineProps<{
@@ -45,19 +44,14 @@ const emit = defineEmits<{
 }>()
 
 const auth = useAuthStore()
-const menu = ref()
 
-const menuItems = [
+const menuItems: DropdownMenuItem[] = [
   {
     label: 'Esci',
-    icon: 'pi pi-sign-out',
-    command: () => auth.logout(),
+    icon: 'i-lucide-log-out',
+    onSelect: () => auth.logout(),
   },
 ]
-
-function toggleMenu(event: Event) {
-  menu.value?.toggle(event)
-}
 </script>
 
 <style scoped>

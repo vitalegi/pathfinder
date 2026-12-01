@@ -26,7 +26,7 @@
     </dl>
 
     <a v-if="mapLink" class="place" :href="mapLink" target="_blank" rel="noopener noreferrer">
-      <span class="pi pi-map-marker" aria-hidden="true"></span>
+      <UIcon name="i-lucide-map-pin" aria-hidden="true" />
       {{ coordinates }}<template v-if="altitude"> · {{ altitude }}</template>
     </a>
 

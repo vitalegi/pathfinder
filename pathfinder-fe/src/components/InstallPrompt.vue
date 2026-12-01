@@ -51,7 +51,7 @@ button {
 }
 
 .install {
-  background: var(--p-primary-color, #6366f1);
+  background: var(--ui-primary);
   color: white;
 }
 

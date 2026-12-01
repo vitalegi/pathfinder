@@ -21,20 +21,20 @@ function label(): string {
     <div class="selection-count">{{ label() }}</div>
     <div class="selection-actions">
       <!--<LockButton
-        icon="pi pi-share-alt"
+        icon="i-lucide-share-2"
         ariaLabel="Condividi"
         :disabled="count === 0"
         @click="emit('share')"
       />-->
       <LockButton
-        icon="pi pi-download"
+        icon="i-lucide-download"
         ariaLabel="Scarica"
         :disabled="count === 0"
         @click="emit('download')"
       />
       <!--<LockButton
-        icon="pi pi-trash"
-        severity="danger"
+        icon="i-lucide-trash-2"
+        color="error"
         ariaLabel="Elimina"
         :disabled="count === 0"
         @click="emit('delete')"
