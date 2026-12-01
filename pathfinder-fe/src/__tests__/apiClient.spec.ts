@@ -3,6 +3,9 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { apiFetch, apiFetchJson } from '../apiClient'
 import { useAuthStore } from '../stores/auth'
 
+/** Risposta parziale di fetch: i test leggono solo alcuni campi. */
+const fakeResponse = (init: Partial<Response>) => init as Response
+
 describe('apiFetch', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
@@ -13,7 +16,7 @@ describe('apiFetch', () => {
     const auth = useAuthStore()
     auth.accessToken = 'valid-token'
 
-    global.fetch = vi.fn().mockResolvedValue({ status: 200, ok: true })
+    global.fetch = vi.fn<typeof fetch>().mockResolvedValue(fakeResponse({ status: 200, ok: true }))
 
     const response = await apiFetch('/api/media')
 
@@ -28,9 +31,9 @@ describe('apiFetch', () => {
     auth.accessToken = 'expired-token'
 
     global.fetch = vi
-      .fn()
-      .mockResolvedValueOnce({ status: 401 })
-      .mockResolvedValueOnce({ status: 200, ok: true })
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(fakeResponse({ status: 401 }))
+      .mockResolvedValueOnce(fakeResponse({ status: 200, ok: true }))
 
     vi.spyOn(auth, 'refresh').mockImplementation(async () => {
       auth.accessToken = 'refreshed-token'
@@ -47,7 +50,7 @@ describe('apiFetch', () => {
     const auth = useAuthStore()
     auth.accessToken = 'expired-token'
 
-    global.fetch = vi.fn().mockResolvedValueOnce({ status: 401 })
+    global.fetch = vi.fn<typeof fetch>().mockResolvedValueOnce(fakeResponse({ status: 401 }))
     vi.spyOn(auth, 'refresh').mockResolvedValue(false)
     const expireSpy = vi.spyOn(auth, 'expireSession')
 
@@ -61,9 +64,9 @@ describe('apiFetch', () => {
     auth.accessToken = 'expired-token'
 
     global.fetch = vi
-      .fn()
-      .mockResolvedValueOnce({ status: 401 })
-      .mockResolvedValueOnce({ status: 401 })
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(fakeResponse({ status: 401 }))
+      .mockResolvedValueOnce(fakeResponse({ status: 401 }))
 
     vi.spyOn(auth, 'refresh').mockResolvedValue(true)
     const expireSpy = vi.spyOn(auth, 'expireSession')
@@ -77,7 +80,7 @@ describe('apiFetch', () => {
     const auth = useAuthStore()
     auth.accessToken = 'some-token'
 
-    global.fetch = vi.fn().mockResolvedValue({ status: 401 })
+    global.fetch = vi.fn<typeof fetch>().mockResolvedValue(fakeResponse({ status: 401 }))
     const refreshSpy = vi.spyOn(auth, 'refresh')
 
     const response = await apiFetch('/api/public', { skipAuth: true })
@@ -96,18 +99,20 @@ describe('apiFetchJson', () => {
   })
 
   it('ritorna il body parsato su risposta ok', async () => {
-    global.fetch = vi.fn().mockResolvedValue({
-      status: 200,
-      ok: true,
-      json: async () => ({ hello: 'world' }),
-    })
+    global.fetch = vi.fn<typeof fetch>().mockResolvedValue(
+      fakeResponse({
+        status: 200,
+        ok: true,
+        json: async () => ({ hello: 'world' }),
+      }),
+    )
 
     const data = await apiFetchJson<{ hello: string }>('/api/media')
     expect(data).toEqual({ hello: 'world' })
   })
 
   it('lancia un errore su risposta non ok', async () => {
-    global.fetch = vi.fn().mockResolvedValue({ status: 500, ok: false })
+    global.fetch = vi.fn<typeof fetch>().mockResolvedValue(fakeResponse({ status: 500, ok: false }))
 
     await expect(apiFetchJson('/api/media')).rejects.toThrow('Errore API: 500')
   })

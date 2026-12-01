@@ -2,6 +2,9 @@ import { setActivePinia, createPinia } from 'pinia'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { useAuthStore } from '../auth'
 
+/** Risposta parziale di fetch: i test leggono solo alcuni campi. */
+const fakeResponse = (init: Partial<Response>) => init as Response
+
 describe('useAuthStore', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
@@ -42,7 +45,7 @@ describe('useAuthStore', () => {
 
     it('fallisce se il backend risponde con errore', async () => {
       sessionStorage.setItem('pkce_verifier', 'verifier-123')
-      global.fetch = vi.fn().mockResolvedValue({ ok: false })
+      global.fetch = vi.fn<typeof fetch>().mockResolvedValue(fakeResponse({ ok: false }))
 
       const auth = useAuthStore()
       await expect(auth.handleCallback('code')).rejects.toThrow('Callback fallito')
@@ -52,15 +55,19 @@ describe('useAuthStore', () => {
       sessionStorage.setItem('pkce_verifier', 'verifier-123')
 
       global.fetch = vi
-        .fn()
-        .mockResolvedValueOnce({
-          ok: true,
-          json: async () => ({ access_token: 'at', id_token: 'it' }),
-        })
-        .mockResolvedValueOnce({
-          ok: true,
-          json: async () => ({ sub: 'user-1', email: 'a@b.com' }),
-        })
+        .fn<typeof fetch>()
+        .mockResolvedValueOnce(
+          fakeResponse({
+            ok: true,
+            json: async () => ({ access_token: 'at', id_token: 'it' }),
+          }),
+        )
+        .mockResolvedValueOnce(
+          fakeResponse({
+            ok: true,
+            json: async () => ({ sub: 'user-1', email: 'a@b.com' }),
+          }),
+        )
 
       const auth = useAuthStore()
       await auth.handleCallback('auth-code')
@@ -84,10 +91,12 @@ describe('useAuthStore', () => {
 
   describe('refresh', () => {
     it('su risposta ok aggiorna i token e ritorna true', async () => {
-      global.fetch = vi.fn().mockResolvedValue({
-        ok: true,
-        json: async () => ({ access_token: 'new-at', id_token: 'new-it' }),
-      })
+      global.fetch = vi.fn<typeof fetch>().mockResolvedValue(
+        fakeResponse({
+          ok: true,
+          json: async () => ({ access_token: 'new-at', id_token: 'new-it' }),
+        }),
+      )
 
       const auth = useAuthStore()
       const result = await auth.refresh()
@@ -97,7 +106,7 @@ describe('useAuthStore', () => {
     })
 
     it('su risposta non ok ritorna false senza toccare lo stato locale', async () => {
-      global.fetch = vi.fn().mockResolvedValue({ ok: false })
+      global.fetch = vi.fn<typeof fetch>().mockResolvedValue(fakeResponse({ ok: false }))
 
       const auth = useAuthStore()
       const result = await auth.refresh()
@@ -107,10 +116,12 @@ describe('useAuthStore', () => {
     })
 
     it('chiamate in parallelo: un solo fetch verso /api/auth/refresh (coalescing)', async () => {
-      global.fetch = vi.fn().mockResolvedValue({
-        ok: true,
-        json: async () => ({ access_token: 'new-at', id_token: 'new-it' }),
-      })
+      global.fetch = vi.fn<typeof fetch>().mockResolvedValue(
+        fakeResponse({
+          ok: true,
+          json: async () => ({ access_token: 'new-at', id_token: 'new-it' }),
+        }),
+      )
 
       const auth = useAuthStore()
       await Promise.all([auth.refresh(), auth.refresh(), auth.refresh()])
