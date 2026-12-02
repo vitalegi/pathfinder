@@ -87,7 +87,7 @@ jobs:
       # Blocca solo vulnerabilita' CRITICAL con correzione disponibile: HIGH senza fix nell'immagine base
       # fermerebbero ogni release per cose che non si possono sistemare
       - name: Scansione Trivy
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: scan/${{ inputs.image }}:ci
           severity: CRITICAL
