@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="it.vitalegi.pathfinder.mapper.MediaAssetMapper">
+
+    <sql id="assetColumns">
+        media_id, media_asset_id, media_asset_type, asset_kind, width, height, size_bytes, content_type,
+        storage_path, NULL AS url
+    </sql>
+
+    <select id="findByMediaIds" resultType="it.vitalegi.pathfinder.dto.MediaAssetDto">
+        SELECT <include refid="assetColumns"/>
+        FROM media_asset
+        WHERE media_id IN
+        <foreach item="id" collection="mediaIds" open="(" separator="," close=")">#{id}</foreach>
+    </select>
+
+    <select id="findByMediaIdsAndType" resultType="it.vitalegi.pathfinder.dto.MediaAssetDto">
+        SELECT <include refid="assetColumns"/>
+        FROM media_asset
+        WHERE media_asset_type = #{type}
+          AND media_id IN
+        <foreach item="id" collection="mediaIds" open="(" separator="," close=")">#{id}</foreach>
+    </select>
+</mapper>

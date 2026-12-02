@@ -278,6 +278,123 @@ class MediaServiceTest {
         assertThrows(BadRequestException.class, () -> mediaService.search(request));
     }
 
+    @Test
+    void search_sortAsc_returnsOldestFirstAndCursorContinues() {
+        var oldest = insertMedia(Kind.IMAGE, "a.jpg", Instant.parse("2024-01-01T00:00:00Z"));
+        var middle = insertMedia(Kind.IMAGE, "b.jpg", Instant.parse("2024-01-02T00:00:00Z"));
+        var newest = insertMedia(Kind.IMAGE, "c.jpg", Instant.parse("2024-01-03T00:00:00Z"));
+
+        var firstPage = mediaService.search(new MediaSearchRequestDto(null, null, null, null, null, null, null, null, null, null, null, null, SortDirection.ASC, null, 2));
+        assertEquals(List.of(oldest, middle), firstPage.items().stream().map(MediaSummaryDto::mediaId).toList());
+        assertNotNull(firstPage.cursor());
+
+        var secondPage = mediaService.search(new MediaSearchRequestDto(null, null, null, null, null, null, null, null, null, null, null, null, SortDirection.ASC, firstPage.cursor(), 2));
+        assertEquals(List.of(newest), secondPage.items().stream().map(MediaSummaryDto::mediaId).toList());
+        assertNull(secondPage.cursor());
+    }
+
+    @Test
+    void search_sameTakenAt_cursorUsesMediaIdAsTieBreaker() {
+        var takenAt = Instant.parse("2024-01-01T00:00:00Z");
+        var ids = new ArrayList<UUID>();
+        for (int i = 0; i < 3; i++) {
+            ids.add(insertMedia(Kind.IMAGE, i + ".jpg", takenAt));
+        }
+
+        var firstPage = mediaService.search(new MediaSearchRequestDto(null, null, null, null, null, null, null, null, null, null, null, null, SortDirection.DESC, null, 2));
+        var secondPage = mediaService.search(new MediaSearchRequestDto(null, null, null, null, null, null, null, null, null, null, null, null, SortDirection.DESC, firstPage.cursor(), 2));
+
+        var returned = new ArrayList<UUID>();
+        firstPage.items().forEach(i -> returned.add(i.mediaId()));
+        secondPage.items().forEach(i -> returned.add(i.mediaId()));
+        // Postgres confronta gli UUID byte per byte senza segno: come la stringa esadecimale, non come UUID.compareTo
+        var expected = ids.stream().sorted(java.util.Comparator.comparing(UUID::toString).reversed()).toList();
+        assertEquals(expected, returned);
+    }
+
+    @Test
+    void search_takenRange_returnsOnlyMediaInRange() {
+        insertMedia(Kind.IMAGE, "before.jpg", Instant.parse("2024-01-01T00:00:00Z"));
+        var inRange = insertMedia(Kind.IMAGE, "in.jpg", Instant.parse("2024-02-01T00:00:00Z"));
+        insertMedia(Kind.IMAGE, "after.jpg", Instant.parse("2024-03-01T00:00:00Z"));
+
+        var request = new MediaSearchRequestDto(null, null, Instant.parse("2024-01-15T00:00:00Z"), Instant.parse("2024-02-15T00:00:00Z"), null, null, null, null, null, null, null, null, SortDirection.DESC, null, null);
+
+        var result = mediaService.search(request);
+
+        assertEquals(List.of(inRange), result.items().stream().map(MediaSummaryDto::mediaId).toList());
+    }
+
+    @Test
+    void search_dimensionAndGpsFilters_includeBoundsAndExcludeOutside() {
+        // MediaUtil inserisce media 30x40 a lat 10, lon 15
+        var mediaId = insertMedia(Kind.IMAGE, "a.jpg", Instant.parse("2024-01-01T00:00:00Z"));
+
+        var matching = new MediaSearchRequestDto(null, null, null, null, 30, 30, 40, 40, 10.0, 10.0, 15.0, 15.0, SortDirection.DESC, null, null);
+        assertEquals(List.of(mediaId), mediaService.search(matching).items().stream().map(MediaSummaryDto::mediaId).toList());
+
+        assertTrue(mediaService.search(new MediaSearchRequestDto(null, null, null, null, 31, null, null, null, null, null, null, null, SortDirection.DESC, null, null)).items().isEmpty());
+        assertTrue(mediaService.search(new MediaSearchRequestDto(null, null, null, null, null, 29, null, null, null, null, null, null, SortDirection.DESC, null, null)).items().isEmpty());
+        assertTrue(mediaService.search(new MediaSearchRequestDto(null, null, null, null, null, null, 41, null, null, null, null, null, SortDirection.DESC, null, null)).items().isEmpty());
+        assertTrue(mediaService.search(new MediaSearchRequestDto(null, null, null, null, null, null, null, 39, null, null, null, null, SortDirection.DESC, null, null)).items().isEmpty());
+        assertTrue(mediaService.search(new MediaSearchRequestDto(null, null, null, null, null, null, null, null, 10.5, null, null, null, SortDirection.DESC, null, null)).items().isEmpty());
+        assertTrue(mediaService.search(new MediaSearchRequestDto(null, null, null, null, null, null, null, null, null, 9.5, null, null, SortDirection.DESC, null, null)).items().isEmpty());
+        assertTrue(mediaService.search(new MediaSearchRequestDto(null, null, null, null, null, null, null, null, null, null, 15.5, null, SortDirection.DESC, null, null)).items().isEmpty());
+        assertTrue(mediaService.search(new MediaSearchRequestDto(null, null, null, null, null, null, null, null, null, null, null, 14.5, SortDirection.DESC, null, null)).items().isEmpty());
+    }
+
+    @Test
+    void search_tagFilterWithMultipleValues_matchesAnyValue() {
+        var albumTagId = insertTag(TagSourceType.FOLDER_PATH, "Etichetta", "Album");
+        var valmalenco = insertMedia(Kind.IMAGE, "a.jpg", Instant.parse("2024-01-01T00:00:00Z"));
+        var roma = insertMedia(Kind.IMAGE, "b.jpg", Instant.parse("2024-01-02T00:00:00Z"));
+        var other = insertMedia(Kind.IMAGE, "c.jpg", Instant.parse("2024-01-03T00:00:00Z"));
+        insertMediaTagValue(valmalenco, albumTagId, MediaTagValueType.AUTOMATIC, "Valmalenco");
+        insertMediaTagValue(roma, albumTagId, MediaTagValueType.AUTOMATIC, "Roma");
+        insertMediaTagValue(other, albumTagId, MediaTagValueType.AUTOMATIC, "Altro");
+
+        var tagFilters = List.of(new MediaSearchRequestDto.TagFilterDto(albumTagId, List.of("Valmalenco", "Roma")));
+        var request = new MediaSearchRequestDto(tagFilters, null, null, null, null, null, null, null, null, null, null, null, SortDirection.DESC, null, null);
+
+        var result = mediaService.search(request);
+
+        assertEquals(List.of(roma, valmalenco), result.items().stream().map(MediaSummaryDto::mediaId).toList());
+    }
+
+    @Test
+    void search_mediaAndAssetFields_areMapped() {
+        var takenAt = Instant.parse("2024-05-06T07:08:09.123Z");
+        var mediaId = insertMedia(Kind.VIDEO, "clip.mp4", takenAt);
+        insertAsset(mediaId, MediaAssetType.PREVIEW, Kind.VIDEO, "preview/clip.mp4");
+
+        var item = mediaService.search(new MediaSearchRequestDto(null, null, null, null, null, null, null, null, null, null, null, null, SortDirection.DESC, null, null)).items().getFirst();
+
+        assertEquals(mediaId, item.mediaId());
+        assertEquals("clip.mp4", item.filename());
+        assertEquals(Kind.VIDEO, item.kind());
+        assertEquals(10.0, item.gpsLatitude());
+        assertEquals(15.0, item.gpsLongitude());
+        assertEquals(20.0, item.gpsAltitude());
+        assertEquals(takenAt, item.takenAt());
+        assertEquals(30, item.width());
+        assertEquals(40, item.height());
+        assertEquals(1_000L, item.sizeBytes());
+        assertEquals(50, item.durationMilliseconds());
+        assertEquals("video/mp4", item.contentType());
+
+        var asset = item.assets().getFirst();
+        assertEquals(mediaId, asset.mediaId());
+        assertNotNull(asset.mediaAssetId());
+        assertEquals(MediaAssetType.PREVIEW, asset.mediaAssetType());
+        assertEquals(Kind.VIDEO, asset.assetKind());
+        assertEquals(10, asset.width());
+        assertEquals(20, asset.height());
+        assertEquals(500L, asset.sizeBytes());
+        assertEquals("image/jpeg", asset.contentType());
+        assertEquals("preview/clip.mp4", asset.storagePath());
+        assertTrue(asset.url().contains("preview/clip.mp4"));
+    }
+
     private UUID insertMedia(Kind kind, String filename, Instant takenAt) {
         var mediaId = mediaUtil.insertMedia(kind, filename, takenAt);
         insertedMediaIds.add(mediaId);

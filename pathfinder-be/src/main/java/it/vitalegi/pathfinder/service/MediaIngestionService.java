@@ -7,7 +7,7 @@ import it.vitalegi.pathfinder.dto.AddMediaTagValueDto;
 import it.vitalegi.pathfinder.dto.MediaAssetIngestionDto;
 import it.vitalegi.pathfinder.dto.MediaIngestionDto;
 import it.vitalegi.pathfinder.dto.MediaTagIngestionDto;
-import it.vitalegi.pathfinder.generated.jooq.tables.pojos.Media;
+import it.vitalegi.pathfinder.model.Media;
 import it.vitalegi.pathfinder.repository.MediaAssetRepository;
 import it.vitalegi.pathfinder.repository.MediaRepository;
 import it.vitalegi.pathfinder.repository.MediaTagValueRepository;
