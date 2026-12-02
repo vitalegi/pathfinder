@@ -21,7 +21,7 @@ COPY src/ src/
 RUN --mount=type=cache,target=/root/.m2 mvn -B -ntp -DskipTests package
 
 # --- STAGE 2: runtime ---
-FROM eclipse-temurin:21.0.9_10-jre-alpine AS runtime
+FROM eclipse-temurin:21-jre-alpine AS runtime
 
 WORKDIR /deployments
 
