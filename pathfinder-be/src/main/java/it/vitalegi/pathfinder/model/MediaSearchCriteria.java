@@ -6,9 +6,14 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
+/**
+ * Parametri della query di ricerca dei media ({@code MediaMapper.search}).
+ * {@code cursorTakenAt}/{@code cursorMediaId} sono la posizione dell'ultimo media della pagina precedente,
+ * {@code limit} il numero massimo di righe da leggere.
+ */
 public record MediaSearchCriteria(
-        List<TagFilter> tagFilters,   // tagGroupCount = tagFilters.size()
-        Kind kind,
+        List<TagFilter> tagFilters,
+        List<Kind> kinds,
         Instant takenAfter,
         Instant takenBefore,
         Integer minWidth,
@@ -18,7 +23,11 @@ public record MediaSearchCriteria(
         Double minLat,
         Double maxLat,
         Double minLon,
-        Double maxLon
+        Double maxLon,
+        boolean ascending,
+        Instant cursorTakenAt,
+        UUID cursorMediaId,
+        int limit
 ) {
     public record TagFilter(UUID tagId, List<String> values) {
     }

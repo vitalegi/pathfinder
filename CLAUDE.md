@@ -60,7 +60,12 @@ Ingestion: PC Windows separato → POST /internal/ingest
 ## 3. Backend — `pathfinder-be`
 
 - **Quarkus 4.0.1** (JVM, niente native/GraalVM), Java 21, Lombok. Versione progetto 0.1.0.
-- **Persistenza [verificato]**: niente JPA, **jOOQ 3.21.9** (MyBatis non è presente). Codegen con `testcontainers-jooq-codegen-maven-plugin` (Postgres in Testcontainers + migrazioni Flyway). Producer in `jooq/JooqProducer.java`, converter `InstantConverter`, repository in `repository/`.
+- **Persistenza**: niente JPA, **MyBatis** con `quarkus-mybatis` 3.0.0 (2026-12-02; [superato] jOOQ 3.21.9 con codegen da Testcontainers).
+  - I mapper sono in `mapper/` (`@Mapper`). Le query statiche stanno in annotazione (`@Select`/`@Insert`/`@Update`/`@Delete`, text block per quelle lunghe). Solo il SQL dinamico (`<if>`, `<foreach>`, `<choose>`) va in XML, in `src/main/resources/it/vitalegi/pathfinder/mapper/<Nome>Mapper.xml`, ad esempio la search e le query su liste di id.
+  - I repository in `repository/` sono facciate sui mapper: tornano `Optional`, saltano la query con liste vuote e raggruppano i risultati.
+  - Mappatura: `map-underscore-to-camel-case` e `arg-name-based-constructor-auto-mapping` costruiscono i record abbinando le colonne ai nomi dei parametri, che sono disponibili perché il pom compila con `-parameters`. Ogni parametro del costruttore deve avere una colonna: per esempio `NULL AS url` per `MediaAssetDto`.
+  - `UuidTypeHandler` (`@MappedTypes`, registrato in automatico) serve perché MyBatis 3.5 non gestisce gli UUID. Gli `Instant` usano l'handler incluso in MyBatis.
+  - ⚠️ Nell'XML `#{lista.size}` non funziona (MyBatis non legge proprietà dalle collezioni): si usa `<bind name="n" value="lista.size()"/>`.
 - Migrazioni Flyway in `src/main/resources/db/migration` (`migrate-at-start`), ultima `V0.0.4__simplify-schema.sql`.
 - **Dockerfile [verificato]**: è in uso `src/main/docker/Dockerfile.jvm` con `quarkus-container-image-docker` (`quarkus.docker.dockerfile-jvm-path`). Non è multi-stage: copia `target/quarkus-app/` già compilato su `eclipse-temurin:21-jre-alpine`, utente non-root `app`, `java -jar quarkus-run.jar`, `HEALTHCHECK` con curl su `/q/health/live`. Il multi-stage con Maven non esiste. `Dockerfile.native*` sono quelli generati dallo scaffold e non vengono usati.
 - **Variabili d'ambiente** (da `application.properties`): datasource Quarkus, `CORS_ORIGINS`, `QUARKUS_OIDC_*`, `COGNITO_DOMAIN`, `COGNITO_CLIENT_ID`, `COGNITO_REDIRECT_URI`, `COGNITO_LOGOUT_URI`, `COGNITO_LANDING_PAGE_URI`, `INGEST_API_KEY`, `MEDIA_SECURE_LINK_SECRET`, `MEDIA_SECURE_LINK_BASEURL`, `MEDIA_LOCAL_DIR`, `MEDIA_DOWNLOAD_LINK_SECRET` (TTL dei link di download: 120 s).

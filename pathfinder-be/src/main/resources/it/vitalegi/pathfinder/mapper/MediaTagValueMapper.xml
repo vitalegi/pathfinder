@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="it.vitalegi.pathfinder.mapper.MediaTagValueMapper">
+
+    <select id="findByMediaIds" resultType="it.vitalegi.pathfinder.dto.MediaTagDto">
+        SELECT v.media_tag_id, v.media_id, v.entry_source, v.tag_id, t.namespace, t.name, v.value
+        FROM media_tag_value v
+        LEFT JOIN tag t ON t.tag_id = v.tag_id
+        WHERE v.media_id IN
+        <foreach item="id" collection="mediaIds" open="(" separator="," close=")">#{id}</foreach>
+    </select>
+
+    <select id="findValuesByMediaIds" resultType="it.vitalegi.pathfinder.mapper.MediaTagValueRow">
+        SELECT media_id, tag_id, value
+        FROM media_tag_value
+        WHERE media_id IN
+        <foreach item="id" collection="mediaIds" open="(" separator="," close=")">#{id}</foreach>
+        ORDER BY tag_id, value
+    </select>
+</mapper>
