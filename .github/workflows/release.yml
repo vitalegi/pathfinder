@@ -1,0 +1,59 @@
+name: Release
+
+# Si avvia con un tag vX.Y.Z (lo crea deploy/script/bump-version.ps1) oppure a mano da Actions → Run workflow,
+# scegliendo il tag come ref. Per ogni immagine: CI verde, build arm64, scansione Trivy, push su GHCR.
+# Non serve il PC: a parita' di sorgenti (il tag) l'immagine e' la stessa.
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - id: v
+        run: |
+          if [[ "${GITHUB_REF}" != refs/tags/v* ]]; then
+            echo "La release si lancia su un tag vX.Y.Z (ref: ${GITHUB_REF})" >&2
+            exit 1
+          fi
+          echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+
+  ci-be:
+    needs: version
+    uses: ./.github/workflows/pathfinder-be-ci.yml
+
+  ci-fe:
+    needs: version
+    uses: ./.github/workflows/pathfinder-fe-ci.yml
+
+  image-be:
+    needs: [version, ci-be]
+    uses: ./.github/workflows/build-image.yml
+    with:
+      image: pathfinder-be
+      context: pathfinder-be
+      version: ${{ needs.version.outputs.version }}
+      push: true
+
+  image-fe:
+    needs: [version, ci-fe]
+    uses: ./.github/workflows/build-image.yml
+    with:
+      image: pathfinder-fe
+      context: pathfinder-fe
+      version: ${{ needs.version.outputs.version }}
+      push: true
+      npm-packages: true

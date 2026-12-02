@@ -1,0 +1,25 @@
+name: Cleanup images
+
+# Il piano GitHub Free include 500 MB di Packages: tiene le ultime versioni di ogni immagine e cancella le altre.
+
+on:
+  schedule:
+    - cron: '17 4 * * 0'
+  workflow_dispatch:
+
+permissions:
+  packages: write
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        package: [pathfinder-be, pathfinder-fe]
+    steps:
+      - uses: actions/delete-package-versions@v5
+        with:
+          package-name: ${{ matrix.package }}
+          package-type: container
+          min-versions-to-keep: 5

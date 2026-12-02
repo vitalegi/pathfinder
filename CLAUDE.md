@@ -17,7 +17,7 @@ Per ora gli utenti sono 2 e vedono tutto. OneDrive è la *source of truth*: gli 
 
 - Dominio prod: `https://pathfinder.go-pucci.com` (anche `www.`), API su `https://pathfinder.go-pucci.com/api`
 - Repository GitHub: monorepo `vitalegi/pathfinder` con `pathfinder-be/`, `pathfinder-fe/`, `pathfinder-ingestion/`, `deploy/` (compose, env sample, script di build/deploy), `docs/`
-- Immagini Docker Hub: `vitalegi/pathfinder-fe`, `vitalegi/pathfinder-be`
+- Immagini su GHCR (private, `linux/arm64`): `ghcr.io/vitalegi/pathfinder-fe`, `ghcr.io/vitalegi/pathfinder-be` [superato] Docker Hub
 - Backend Maven: `it.vitalegi.pathfinder:pathfinder-be`
 
 ## 2. Architettura
@@ -53,9 +53,13 @@ Ingestion: PC Windows separato → POST /internal/ingest
 - Cron settimanale `docker system prune` + alert sulla soglia del disco
 - Trivy: `/home/pi/scan-images.sh` il lunedì alle 7, report su Discord
 - Metriche Docker raccolte ogni minuto, grafici `plot-*.sh` (gnuplot) ogni 30 minuti; la mappa dei colori sta in un file separato così che a parità di label il colore sia lo stesso
-- CI/CD: build e deploy manuali dal PC di sviluppo (che ha Docker). GitHub Actions valida solo il frontend (`.github/workflows/pathfinder-fe-ci.yml`: lint, formattazione, test, build)
+- CI/CD: le immagini si costruiscono in GitHub Actions, il deploy resta un pull manuale sul Raspberry (`deploy/script/update-raspberry.sh`, come `pi`, senza root né accessi dalla CI al Pi).
+  - `release.yml` parte con un tag `vX.Y.Z` (lo crea `bump-version.ps1`) o a mano da Actions: CI backend (`pathfinder-be-ci.yml`) e frontend (`pathfinder-fe-ci.yml`), poi `build-image.yml` (workflow riusabile e identico per tutti i repository): build `linux/arm64`, scansione Trivy (blocca CRITICAL con fix), push su GHCR con tag `X.Y.Z`. Mai `latest`.
+  - `build-images-check.yml` costruisce le immagini senza pubblicarle sulle PR che toccano i Dockerfile; `cleanup-images.yml` tiene le ultime 5 versioni (piano Free: 500 MB di Packages, 2.000 minuti di Actions al mese: i workflow usano `concurrency` e filtri sui percorsi).
+  - Sul Raspberry serve un `docker login ghcr.io` con un token classic `read:packages` (vedi README).
+  - [superato] build e push dal PC con `build-and-push-frontend.ps1` e `build-and-push-backend.ps1` (rimossi).
   - Gli script PowerShell (`deploy/script/`, `pathfinder-ingestion-java/`) eseguono i comandi esterni con `Invoke-Checked` (`deploy/script/_invoke-checked.ps1`): `$ErrorActionPreference = "Stop"` da solo non ferma lo script se `docker`, `mvn`, `pnpm`, `git` o `gh` falliscono. Stesso schema di spesucce.
-  - Il frontend si costruisce in Docker: `build-and-push-frontend.ps1` passa `GITHUB_PACKAGES_TOKEN` come secret di BuildKit (`required=true`), usato solo durante `pnpm install` e mai salvato nei layer.
+  - Il frontend si costruisce in Docker: il token di GitHub Packages entra come secret di BuildKit `github_packages_token` (`required=true`; in CI e' il `GITHUB_TOKEN` della workflow), usato solo durante `pnpm install` e mai salvato nei layer.
 
 ## 3. Backend — `pathfinder-be`
 
@@ -67,7 +71,7 @@ Ingestion: PC Windows separato → POST /internal/ingest
   - `UuidTypeHandler` (`@MappedTypes`, registrato in automatico) serve perché MyBatis 3.5 non gestisce gli UUID. Gli `Instant` usano l'handler incluso in MyBatis.
   - ⚠️ Nell'XML `#{lista.size}` non funziona (MyBatis non legge proprietà dalle collezioni): si usa `<bind name="n" value="lista.size()"/>`.
 - Migrazioni Flyway in `src/main/resources/db/migration` (`migrate-at-start`), ultima `V0.0.4__simplify-schema.sql`.
-- **Dockerfile [verificato]**: è in uso `src/main/docker/Dockerfile.jvm` con `quarkus-container-image-docker` (`quarkus.docker.dockerfile-jvm-path`). Non è multi-stage: copia `target/quarkus-app/` già compilato su `eclipse-temurin:21-jre-alpine`, utente non-root `app`, `java -jar quarkus-run.jar`, `HEALTHCHECK` con curl su `/q/health/live`. Il multi-stage con Maven non esiste. `Dockerfile.native*` sono quelli generati dallo scaffold e non vengono usati.
+- **Dockerfile**: `pathfinder-be/Dockerfile`, multi-stage. Lo stage di build (`maven:3.9.16-eclipse-temurin-21`, stessa versione del wrapper: aggiornarle insieme) gira su `--platform=$BUILDPLATFORM` e fa `mvn package -DskipTests` (i test sono nella CI); lo stage runtime e' `eclipse-temurin:21-jre-alpine`, utente non-root `app`, `java -jar quarkus-run.jar`, `HEALTHCHECK` con il wget di busybox su `/q/health/live`. Il wrapper `mvnw` non si usa nell'immagine: senza `unzip` scarica il tar.gz e il controllo SHA (calcolato sullo zip) fallisce. Rimossi `quarkus-container-image-docker` e `src/main/docker`.
 - **Variabili d'ambiente** (da `application.properties`): datasource Quarkus, `CORS_ORIGINS`, `QUARKUS_OIDC_*`, `COGNITO_DOMAIN`, `COGNITO_CLIENT_ID`, `COGNITO_REDIRECT_URI`, `COGNITO_LOGOUT_URI`, `COGNITO_LANDING_PAGE_URI`, `INGEST_API_KEY`, `MEDIA_SECURE_LINK_SECRET`, `MEDIA_SECURE_LINK_BASEURL`, `MEDIA_LOCAL_DIR`, `MEDIA_DOWNLOAD_LINK_SECRET` (TTL dei link di download: 120 s).
 
 ### Modello dati (stato attuale dopo V0.0.4)

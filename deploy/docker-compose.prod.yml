@@ -4,7 +4,7 @@ networks:
 
 services:
   backend:
-    image: vitalegi/pathfinder-be:${PATHFINDER_BE_IMAGE_TAG}
+    image: ghcr.io/vitalegi/pathfinder-be:${PATHFINDER_BE_IMAGE_TAG}
     container_name: pathfinder-be
     restart: unless-stopped
     networks:
@@ -25,7 +25,7 @@ services:
         max-file: "3"
 
   frontend:
-    image: vitalegi/pathfinder-fe:${PATHFINDER_FE_IMAGE_TAG}
+    image: ghcr.io/vitalegi/pathfinder-fe:${PATHFINDER_FE_IMAGE_TAG}
     container_name: pathfinder-fe
     restart: unless-stopped
     depends_on:
