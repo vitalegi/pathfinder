@@ -9,13 +9,16 @@ WORKDIR /app
 # Copia i file di definizione dipendenze per sfruttare il caching dei layer
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 
-# Installa le dipendenze
-RUN --mount=type=secret,id=github_packages_token \
+# Installa le dipendenze. Il token di GitHub Packages arriva come secret di BuildKit (required: la build si ferma
+# subito se manca), resta solo in /root/.npmrc durante l'install e non finisce in nessun layer.
+# L'exit code e' quello di pnpm install, non quello del rm finale.
+RUN --mount=type=secret,id=github_packages_token,required=true \
     sh -c ' \
       TOKEN=$(cat /run/secrets/github_packages_token); \
       printf "@vitalegi:registry=https://npm.pkg.github.com\n//npm.pkg.github.com/:_authToken=%s\n" "$TOKEN" > /root/.npmrc; \
-      pnpm install --frozen-lockfile; \
-      rm -f /root/.npmrc \
+      pnpm install --frozen-lockfile; rc=$?; \
+      rm -f /root/.npmrc; \
+      exit $rc \
     '
 
 # Copia il resto del codice sorgente

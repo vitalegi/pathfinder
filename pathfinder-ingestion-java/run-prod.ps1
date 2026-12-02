@@ -43,6 +43,11 @@ foreach ($step in @("preparation", "ingestion")) {
         -v "C:/Users/Giorgio/.ssh/raspberrypi5:/app/.ssh/raspberrypi5:ro" `
         vitalegi/pathfinder-ingestion-java `
         $step /app/input /app/output @extra
+    if ($LASTEXITCODE -ne 0) {
+        # exit 1/2 = errore bloccante (config, lock, argomenti): inutile proseguire con il passo successivo
+        Write-Host "$step terminata con errore (exit $LASTEXITCODE): mi fermo." -ForegroundColor Red
+        break
+    }
 }
 
 Read-Host -Prompt "Premi INVIO per uscire..."
