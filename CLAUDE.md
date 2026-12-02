@@ -54,6 +54,8 @@ Ingestion: PC Windows separato → POST /internal/ingest
 - Trivy: `/home/pi/scan-images.sh` il lunedì alle 7, report su Discord
 - Metriche Docker raccolte ogni minuto, grafici `plot-*.sh` (gnuplot) ogni 30 minuti; la mappa dei colori sta in un file separato così che a parità di label il colore sia lo stesso
 - CI/CD: build e deploy manuali dal PC di sviluppo (che ha Docker). GitHub Actions valida solo il frontend (`.github/workflows/pathfinder-fe-ci.yml`: lint, formattazione, test, build)
+  - Gli script PowerShell (`deploy/script/`, `pathfinder-ingestion-java/`) eseguono i comandi esterni con `Invoke-Checked` (`deploy/script/_invoke-checked.ps1`): `$ErrorActionPreference = "Stop"` da solo non ferma lo script se `docker`, `mvn`, `pnpm`, `git` o `gh` falliscono. Stesso schema di spesucce.
+  - Il frontend si costruisce in Docker: `build-and-push-frontend.ps1` passa `GITHUB_PACKAGES_TOKEN` come secret di BuildKit (`required=true`), usato solo durante `pnpm install` e mai salvato nei layer.
 
 ## 3. Backend — `pathfinder-be`
 

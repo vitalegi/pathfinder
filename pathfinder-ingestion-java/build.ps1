@@ -1,6 +1,12 @@
 # Compila il jar (con i test) e costruisce l'immagine Docker
+$ErrorActionPreference = "Stop"
+. "$PSScriptRoot/../deploy/script/_invoke-checked.ps1"
+
 Set-Location $PSScriptRoot
-mvn -B clean package
-if ($LASTEXITCODE -ne 0) { Write-Error "Build Maven fallita"; exit 1 }
-docker build -t vitalegi/pathfinder-ingestion-java .
+try {
+    Invoke-Checked { mvn -B clean package }
+    Invoke-Checked { docker build -t vitalegi/pathfinder-ingestion-java . }
+    Write-Host "Immagine costruita: vitalegi/pathfinder-ingestion-java"
+}
+catch { Write-Host $_ -ForegroundColor Red }
 Read-Host -Prompt "Premi INVIO per uscire..."
