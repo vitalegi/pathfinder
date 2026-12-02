@@ -1,0 +1,41 @@
+name: CI pathfinder-be
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'pathfinder-be/**'
+      - '.github/workflows/pathfinder-be-ci.yml'
+  pull_request:
+    paths:
+      - 'pathfinder-be/**'
+      - '.github/workflows/pathfinder-be-ci.yml'
+  # richiamato dalla release (release.yml)
+  workflow_call:
+
+permissions:
+  contents: read
+
+# un nuovo push su una PR annulla la run precedente
+# nome fisso: richiamato dalla release, github.workflow sarebbe quello del chiamante
+concurrency:
+  group: pathfinder-be-ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    working-directory: pathfinder-be
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+      # i test usano Postgres con Dev Services (Testcontainers): Docker e' gia' sul runner
+      - name: Build e test
+        run: mvn -B -ntp verify

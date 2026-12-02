@@ -49,14 +49,17 @@ The application, packaged as an _über-jar_, is now runnable using `java -jar ta
 
 ## Creating an image
 
+The `Dockerfile` in this folder compiles the application (Maven stage) and builds the runtime image. The release
+images are built by the GitHub Actions workflow on the version tags, see the main README.
+
 ```shell script
-docker build -f src/main/docker/Dockerfile.jvm -t vitalegi/pathfinder-be .
+docker build -t pathfinder-be .
 ```
 
 Run the image with:
 
 ```shell script
-docker run -i --rm -p 8080:8080 vitalegi/pathfinder-be
+docker run -i --rm -p 8080:8080 pathfinder-be
 ```
 
 ## Check for updates

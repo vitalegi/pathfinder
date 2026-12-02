@@ -1,5 +1,7 @@
 # --- STAGE 1: Build dell'applicazione ---
-FROM node:24-alpine AS builder
+# BUILDPLATFORM: il risultato sono file statici, indipendenti dall'architettura. In CI la build gira sulla
+# piattaforma nativa del runner anche quando l'immagine finale e' arm64 (niente emulazione).
+FROM --platform=$BUILDPLATFORM node:24-alpine AS builder
 
 # Installa pnpm direttamente con npm (senza corepack)
 RUN npm install -g pnpm@12

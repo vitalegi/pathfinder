@@ -10,11 +10,19 @@ on:
     paths:
       - 'pathfinder-fe/**'
       - '.github/workflows/pathfinder-fe-ci.yml'
+  # richiamato dalla release (release.yml)
+  workflow_call:
 
 # packages: read serve per installare i pacchetti @vitalegi da GitHub Packages
 permissions:
   contents: read
   packages: read
+
+# un nuovo push su una PR annulla la run precedente
+# nome fisso: richiamato dalla release, github.workflow sarebbe quello del chiamante
+concurrency:
+  group: pathfinder-fe-ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 defaults:
   run:

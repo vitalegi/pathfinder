@@ -2,7 +2,7 @@ services:
   backend:
     build:
       context: ../pathfinder-be
-      dockerfile: src/main/docker/Dockerfile.jvm
+      dockerfile: Dockerfile
     restart: unless-stopped
     container_name: pathfinder-be
     environment:
