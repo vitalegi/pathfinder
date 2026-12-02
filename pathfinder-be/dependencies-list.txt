@@ -1,214 +1,221 @@
 
 The following files have been resolved:
    aopalliance:aopalliance:jar:1.0:test -- module aopalliance (auto)
-   com.aayushatharva.brotli4j:brotli4j:jar:1.23.0:compile -- module com.aayushatharva.brotli4j
-   com.aayushatharva.brotli4j:native-windows-x86_64:jar:1.23.0:compile -- module com.aayushatharva.brotli4j.windows.x86_64
-   com.aayushatharva.brotli4j:service:jar:1.23.0:compile -- module com.aayushatharva.brotli4j.service
    com.fasterxml.jackson.core:jackson-annotations:jar:2.21:compile -- module com.fasterxml.jackson.annotation
-   com.fasterxml.jackson.core:jackson-core:jar:2.21.7:compile -- module com.fasterxml.jackson.core
-   com.fasterxml.jackson.core:jackson-databind:jar:2.21.7:compile -- module com.fasterxml.jackson.databind
-   com.fasterxml.jackson.datatype:jackson-datatype-jdk8:jar:2.21.7:compile -- module com.fasterxml.jackson.datatype.jdk8
-   com.fasterxml.jackson.datatype:jackson-datatype-jsr310:jar:2.21.7:compile -- module com.fasterxml.jackson.datatype.jsr310
-   com.fasterxml.jackson.module:jackson-module-parameter-names:jar:2.21.7:compile -- module com.fasterxml.jackson.module.paramnames
-   com.google.code.gson:gson:jar:2.14.0:test -- module com.google.gson
-   com.google.errorprone:error_prone_annotations:jar:2.49.0:test -- module com.google.errorprone.annotations
-   com.google.guava:failureaccess:jar:1.0.1:test -- module failureaccess (auto)
-   com.google.guava:guava:jar:33.6.0-jre:test -- module com.google.common
+   com.fasterxml.woodstox:woodstox-core:jar:7.3.0:test -- module com.ctc.wstx
+   com.google.code.gson:gson:jar:2.15.0:test -- module com.google.gson
+   com.google.errorprone:error_prone_annotations:jar:2.52.0:test -- module com.google.errorprone.annotations
+   com.google.guava:failureaccess:jar:1.0.3:test -- module com.google.common.util.concurrent.internal
+   com.google.guava:guava:jar:33.7.2-jre:test -- module com.google.common
    com.google.inject:guice:jar:classes:5.1.0:test -- module com.google.guice [auto]
    commons-cli:commons-cli:jar:1.11.0:test -- module org.apache.commons.cli
-   commons-codec:commons-codec:jar:1.22.1:test -- module org.apache.commons.codec
+   commons-codec:commons-codec:jar:1.23.0:test -- module org.apache.commons.codec
    commons-io:commons-io:jar:2.22.0:test -- module org.apache.commons.io
    io.agroal:agroal-api:jar:3.2.1:compile -- module io.agroal.api
    io.agroal:agroal-narayana:jar:3.2.1:compile -- module io.agroal.narayana [auto]
    io.agroal:agroal-pool:jar:3.2.1:compile -- module io.agroal.pool
-   io.netty:netty-buffer:jar:4.1.138.Final:compile -- module io.netty.buffer [auto]
-   io.netty:netty-codec-dns:jar:4.1.138.Final:compile -- module io.netty.codec.dns [auto]
-   io.netty:netty-codec-haproxy:jar:4.1.138.Final:compile -- module io.netty.codec.haproxy [auto]
-   io.netty:netty-codec-http2:jar:4.1.138.Final:compile -- module io.netty.codec.http2 [auto]
-   io.netty:netty-codec-http:jar:4.1.138.Final:compile -- module io.netty.codec.http [auto]
-   io.netty:netty-codec-socks:jar:4.1.138.Final:compile -- module io.netty.codec.socks [auto]
-   io.netty:netty-codec:jar:4.1.138.Final:compile -- module io.netty.codec [auto]
-   io.netty:netty-common:jar:4.1.138.Final:compile -- module io.netty.common [auto]
-   io.netty:netty-handler-proxy:jar:4.1.138.Final:compile -- module io.netty.handler.proxy [auto]
-   io.netty:netty-handler:jar:4.1.138.Final:compile -- module io.netty.handler [auto]
-   io.netty:netty-resolver-dns:jar:4.1.138.Final:compile -- module io.netty.resolver.dns [auto]
-   io.netty:netty-resolver:jar:4.1.138.Final:compile -- module io.netty.resolver [auto]
-   io.netty:netty-tcnative-classes:jar:2.0.84.Final:compile -- module io.netty.tcnative.classes.openssl
-   io.netty:netty-transport-native-unix-common:jar:4.1.138.Final:compile -- module io.netty.transport.unix.common [auto]
-   io.netty:netty-transport:jar:4.1.138.Final:compile -- module io.netty.transport [auto]
-   io.quarkus.arc:arc-processor:jar:3.40.1:test -- module arc.processor (auto)
-   io.quarkus.arc:arc:jar:3.40.1:compile -- module io.quarkus.arc
-   io.quarkus.gizmo:gizmo2:jar:2.1.1:test -- module io.quarkus.gizmo2
+   io.netty:netty-buffer:jar:4.2.20.Final:compile -- module io.netty.buffer
+   io.netty:netty-codec-base:jar:4.2.20.Final:compile -- module io.netty.codec
+   io.netty:netty-codec-classes-quic:jar:4.2.20.Final:compile -- module io.netty.codec.classes.quic
+   io.netty:netty-codec-compression:jar:4.2.20.Final:compile -- module io.netty.codec.compression
+   io.netty:netty-codec-dns:jar:4.2.20.Final:compile -- module io.netty.codec.dns
+   io.netty:netty-codec-haproxy:jar:4.2.20.Final:compile -- module io.netty.codec.haproxy
+   io.netty:netty-codec-http2:jar:4.2.20.Final:compile -- module io.netty.codec.http2
+   io.netty:netty-codec-http3:jar:4.2.20.Final:compile -- module io.netty.codec.http3
+   io.netty:netty-codec-http:jar:4.2.20.Final:compile -- module io.netty.codec.http
+   io.netty:netty-codec-socks:jar:4.2.20.Final:compile -- module io.netty.codec.socks
+   io.netty:netty-common:jar:4.2.20.Final:compile -- module io.netty.common
+   io.netty:netty-handler-proxy:jar:4.2.20.Final:compile -- module io.netty.handler.proxy
+   io.netty:netty-handler:jar:4.2.20.Final:compile -- module io.netty.handler
+   io.netty:netty-resolver-dns:jar:4.2.20.Final:compile -- module io.netty.resolver.dns
+   io.netty:netty-resolver:jar:4.2.20.Final:compile -- module io.netty.resolver
+   io.netty:netty-tcnative-classes:jar:2.0.85.Final:compile -- module io.netty.tcnative.classes.openssl
+   io.netty:netty-transport-native-unix-common:jar:4.2.20.Final:compile -- module io.netty.transport.unix.common
+   io.netty:netty-transport:jar:4.2.20.Final:compile -- module io.netty.transport
+   io.quarkiverse.mybatis:quarkus-mybatis:jar:3.0.0:compile -- module quarkus.mybatis (auto)
+   io.quarkus.arc:arc-processor:jar:4.0.1:test -- module arc.processor (auto)
+   io.quarkus.arc:arc:jar:4.0.1:compile -- module io.quarkus.arc
+   io.quarkus.gizmo:gizmo2:jar:2.3.1:test -- module io.quarkus.gizmo2
    io.quarkus.gizmo:gizmo:jar:1.10.1:test -- module io.quarkus.gizmo
-   io.quarkus.resteasy.reactive:resteasy-reactive-client:jar:3.40.1:compile -- module resteasy.reactive.client (auto)
-   io.quarkus.resteasy.reactive:resteasy-reactive-common-types:jar:3.40.1:compile -- module resteasy.reactive.common.types (auto)
-   io.quarkus.resteasy.reactive:resteasy-reactive-common:jar:3.40.1:compile -- module resteasy.reactive.common (auto)
-   io.quarkus.resteasy.reactive:resteasy-reactive-jackson:jar:3.40.1:compile -- module resteasy.reactive.jackson (auto)
-   io.quarkus.resteasy.reactive:resteasy-reactive-vertx:jar:3.40.1:compile -- module resteasy.reactive.vertx (auto)
-   io.quarkus.resteasy.reactive:resteasy-reactive:jar:3.40.1:compile -- module resteasy.reactive (auto)
+   io.quarkus.resteasy.reactive:resteasy-reactive-client:jar:4.0.1:compile -- module resteasy.reactive.client (auto)
+   io.quarkus.resteasy.reactive:resteasy-reactive-common-types:jar:4.0.1:compile -- module resteasy.reactive.common.types (auto)
+   io.quarkus.resteasy.reactive:resteasy-reactive-common:jar:4.0.1:compile -- module resteasy.reactive.common (auto)
+   io.quarkus.resteasy.reactive:resteasy-reactive-jackson:jar:4.0.1:compile -- module resteasy.reactive.jackson (auto)
+   io.quarkus.resteasy.reactive:resteasy-reactive-vertx:jar:4.0.1:compile -- module resteasy.reactive.vertx (auto)
+   io.quarkus.resteasy.reactive:resteasy-reactive:jar:4.0.1:compile -- module resteasy.reactive (auto)
    io.quarkus.security:quarkus-security:jar:2.3.2:compile -- module io.quarkus.security.api [auto]
-   io.quarkus.vertx.utils:quarkus-vertx-utils:jar:3.40.1:compile -- module quarkus.vertx.utils (auto)
-   io.quarkus:quarkus-agroal:jar:3.40.1:compile -- module quarkus.agroal (auto)
-   io.quarkus:quarkus-arc-deployment:jar:3.40.1:test -- module quarkus.arc.deployment (auto)
-   io.quarkus:quarkus-arc-dev:jar:3.40.1:test -- module quarkus.arc.dev (auto)
-   io.quarkus:quarkus-arc-test-supplement-decorator:jar:3.40.1:test -- module quarkus.arc.test.supplement.decorator (auto)
-   io.quarkus:quarkus-arc-test-supplement:jar:3.40.1:test -- module quarkus.arc.test.supplement (auto)
-   io.quarkus:quarkus-arc:jar:3.40.1:compile -- module quarkus.arc (auto)
-   io.quarkus:quarkus-bootstrap-app-model:jar:3.40.1:test -- module quarkus.bootstrap.app.model (auto)
-   io.quarkus:quarkus-bootstrap-core:jar:3.40.1:test -- module quarkus.bootstrap.core (auto)
-   io.quarkus:quarkus-bootstrap-gradle-resolver:jar:3.40.1:test -- module quarkus.bootstrap.gradle.resolver (auto)
-   io.quarkus:quarkus-bootstrap-json:jar:3.40.1:test -- module quarkus.bootstrap.json (auto)
-   io.quarkus:quarkus-bootstrap-maven-resolver:jar:3.40.1:test -- module quarkus.bootstrap.maven.resolver (auto)
-   io.quarkus:quarkus-bootstrap-maven4-resolver:jar:3.40.1:test -- module quarkus.bootstrap.maven4.resolver (auto)
-   io.quarkus:quarkus-bootstrap-runner:jar:3.40.1:compile -- module io.quarkus.bootstrap.runner
-   io.quarkus:quarkus-builder:jar:3.40.1:test -- module quarkus.builder (auto)
-   io.quarkus:quarkus-class-change-agent:jar:3.40.1:test -- module io.quarkus.changeagent
-   io.quarkus:quarkus-classloader-commons:jar:3.40.1:compile -- module io.quarkus.commons.classloading
-   io.quarkus:quarkus-container-image-docker-common:jar:3.40.1:compile -- module quarkus.container.image.docker.common (auto)
-   io.quarkus:quarkus-container-image-docker:jar:3.40.1:compile -- module quarkus.container.image.docker (auto)
-   io.quarkus:quarkus-container-image:jar:3.40.1:compile -- module quarkus.container.image (auto)
-   io.quarkus:quarkus-core-deployment:jar:3.40.1:test -- module quarkus.core.deployment (auto)
-   io.quarkus:quarkus-core:jar:3.40.1:compile -- module io.quarkus.core [auto]
-   io.quarkus:quarkus-credentials:jar:3.40.1:compile -- module quarkus.credentials (auto)
-   io.quarkus:quarkus-datasource-common:jar:3.40.1:compile -- module quarkus.datasource.common (auto)
-   io.quarkus:quarkus-datasource:jar:3.40.1:compile -- module quarkus.datasource (auto)
-   io.quarkus:quarkus-development-mode-spi:jar:3.40.1:compile -- module io.quarkus.dev.spi
-   io.quarkus:quarkus-devservices:jar:3.40.1:compile -- module quarkus.devservices (auto)
-   io.quarkus:quarkus-devui-deployment-spi:jar:3.40.1:test -- module quarkus.devui.deployment.spi (auto)
-   io.quarkus:quarkus-flyway:jar:3.40.1:compile -- module quarkus.flyway (auto)
-   io.quarkus:quarkus-fs-util:jar:1.4.2:compile -- module io.quarkus.fs.util
-   io.quarkus:quarkus-hibernate-validator-spi:jar:3.40.1:test -- module quarkus.hibernate.validator.spi (auto)
-   io.quarkus:quarkus-ide-launcher:jar:3.40.1:compile -- module io.quarkus.launcher [auto]
-   io.quarkus:quarkus-jackson:jar:3.40.1:compile -- module quarkus.jackson (auto)
-   io.quarkus:quarkus-jdbc-postgresql:jar:3.40.1:compile -- module quarkus.jdbc.postgresql (auto)
-   io.quarkus:quarkus-jsonp:jar:3.40.1:compile -- module quarkus.jsonp (auto)
-   io.quarkus:quarkus-junit-common:jar:3.40.1:test -- module quarkus.junit.common (auto)
-   io.quarkus:quarkus-junit-config:jar:3.40.1:test -- module quarkus.junit.config (auto)
-   io.quarkus:quarkus-junit-mockito-config:jar:3.40.1:test -- module quarkus.junit.mockito.config (auto)
-   io.quarkus:quarkus-junit-mockito:jar:3.40.1:test -- module quarkus.junit.mockito (auto)
-   io.quarkus:quarkus-junit:jar:3.40.1:test -- module quarkus.junit (auto)
-   io.quarkus:quarkus-mutiny:jar:3.40.1:compile -- module quarkus.mutiny (auto)
-   io.quarkus:quarkus-narayana-jta:jar:3.40.1:compile -- module quarkus.narayana.jta (auto)
-   io.quarkus:quarkus-netty:jar:3.40.1:compile -- module quarkus.netty (auto)
-   io.quarkus:quarkus-oidc-common:jar:3.40.1:compile -- module quarkus.oidc.common (auto)
-   io.quarkus:quarkus-oidc:jar:3.40.1:compile -- module quarkus.oidc (auto)
-   io.quarkus:quarkus-proxy-registry:jar:3.40.1:compile -- module quarkus.proxy.registry (auto)
-   io.quarkus:quarkus-rest-client-config:jar:3.40.1:compile -- module quarkus.rest.client.config (auto)
-   io.quarkus:quarkus-rest-client-jackson:jar:3.40.1:compile -- module quarkus.rest.client.jackson (auto)
-   io.quarkus:quarkus-rest-client-jaxrs:jar:3.40.1:compile
-   io.quarkus:quarkus-rest-client:jar:3.40.1:compile -- module quarkus.rest.client (auto)
-   io.quarkus:quarkus-rest-common:jar:3.40.1:compile -- module quarkus.rest.common (auto)
-   io.quarkus:quarkus-rest-jackson-common:jar:3.40.1:compile -- module quarkus.rest.jackson.common (auto)
-   io.quarkus:quarkus-rest-jackson:jar:3.40.1:compile -- module quarkus.rest.jackson (auto)
-   io.quarkus:quarkus-rest:jar:3.40.1:compile -- module quarkus.rest (auto)
-   io.quarkus:quarkus-security-runtime-spi:jar:3.40.1:compile -- module quarkus.security.runtime.spi (auto)
-   io.quarkus:quarkus-security:jar:3.40.1:compile -- module quarkus.security (auto)
-   io.quarkus:quarkus-smallrye-context-propagation-spi:jar:3.40.1:test -- module quarkus.smallrye.context.propagation.spi (auto)
-   io.quarkus:quarkus-smallrye-context-propagation:jar:3.40.1:compile -- module quarkus.smallrye.context.propagation (auto)
-   io.quarkus:quarkus-smallrye-health:jar:3.40.1:compile -- module quarkus.smallrye.health (auto)
-   io.quarkus:quarkus-smallrye-jwt-build:jar:3.40.1:compile -- module quarkus.smallrye.jwt.build (auto)
-   io.quarkus:quarkus-test-common:jar:3.40.1:test -- module quarkus.test.common (auto)
-   io.quarkus:quarkus-test-oidc-server:jar:3.40.1:test -- module quarkus.test.oidc.server (auto)
-   io.quarkus:quarkus-test-security-oidc:jar:3.40.1:test -- module quarkus.test.security.oidc (auto)
-   io.quarkus:quarkus-test-security:jar:3.40.1:test -- module quarkus.test.security (auto)
-   io.quarkus:quarkus-tls-registry-spi:jar:3.40.1:compile -- module quarkus.tls.registry.spi (auto)
-   io.quarkus:quarkus-tls-registry:jar:3.40.1:compile -- module quarkus.tls.registry (auto)
-   io.quarkus:quarkus-transaction-annotations:jar:3.40.1:compile -- module quarkus.transaction.annotations (auto)
-   io.quarkus:quarkus-value-registry:jar:3.40.1:compile -- module quarkus.value.registry (auto)
-   io.quarkus:quarkus-vertx-http:jar:3.40.1:compile -- module quarkus.vertx.http (auto)
-   io.quarkus:quarkus-vertx-latebound-mdc-provider:jar:3.40.1:compile -- module quarkus.vertx.latebound.mdc.provider (auto)
-   io.quarkus:quarkus-vertx:jar:3.40.1:compile -- module quarkus.vertx (auto)
-   io.quarkus:quarkus-virtual-threads:jar:3.40.1:compile -- module quarkus.virtual.threads (auto)
-   io.quarkus:quarkus-websockets-next-spi:jar:3.40.1:compile -- module quarkus.websockets.next.spi (auto)
-   io.r2dbc:r2dbc-spi:jar:1.0.0.RELEASE:compile -- module r2dbc.spi [auto]
-   io.rest-assured:json-path:jar:6.0.1:test -- module json.path (auto)
-   io.rest-assured:rest-assured-common:jar:6.0.1:test -- module rest.assured.common (auto)
-   io.rest-assured:rest-assured:jar:6.0.1:test -- module rest.assured (auto)
-   io.rest-assured:xml-path:jar:6.0.1:test -- module xml.path (auto)
-   io.smallrye.beanbag:smallrye-beanbag-maven:jar:1.6.1:test -- module io.smallrye.beanbag.maven [auto]
-   io.smallrye.beanbag:smallrye-beanbag-sisu:jar:1.6.1:test -- module io.smallrye.beanbag.sisu
-   io.smallrye.beanbag:smallrye-beanbag:jar:1.6.1:test -- module io.smallrye.beanbag
-   io.smallrye.certs:smallrye-private-key-pem-parser:jar:0.9.4:compile -- module io.smallrye.certs.pem.private_keys [auto]
+   io.quarkus.vertx.utils:quarkus-vertx-utils:jar:4.0.1:compile -- module quarkus.vertx.utils (auto)
+   io.quarkus:quarkus-agroal:jar:4.0.1:compile -- module quarkus.agroal (auto)
+   io.quarkus:quarkus-arc-deployment:jar:4.0.1:test -- module quarkus.arc.deployment (auto)
+   io.quarkus:quarkus-arc-dev:jar:4.0.1:test -- module quarkus.arc.dev (auto)
+   io.quarkus:quarkus-arc-test-supplement-decorator:jar:4.0.1:test -- module quarkus.arc.test.supplement.decorator (auto)
+   io.quarkus:quarkus-arc-test-supplement:jar:4.0.1:test -- module quarkus.arc.test.supplement (auto)
+   io.quarkus:quarkus-arc:jar:4.0.1:compile -- module quarkus.arc (auto)
+   io.quarkus:quarkus-bootstrap-app-model:jar:4.0.1:test -- module quarkus.bootstrap.app.model (auto)
+   io.quarkus:quarkus-bootstrap-core:jar:4.0.1:test -- module quarkus.bootstrap.core (auto)
+   io.quarkus:quarkus-bootstrap-gradle-resolver:jar:4.0.1:test -- module quarkus.bootstrap.gradle.resolver (auto)
+   io.quarkus:quarkus-bootstrap-json:jar:4.0.1:test -- module quarkus.bootstrap.json (auto)
+   io.quarkus:quarkus-bootstrap-maven-resolver:jar:4.0.1:test -- module quarkus.bootstrap.maven.resolver (auto)
+   io.quarkus:quarkus-bootstrap-maven4-resolver:jar:4.0.1:test -- module quarkus.bootstrap.maven4.resolver (auto)
+   io.quarkus:quarkus-bootstrap-runner:jar:4.0.1:compile -- module io.quarkus.bootstrap.runner
+   io.quarkus:quarkus-builder:jar:4.0.1:test -- module quarkus.builder (auto)
+   io.quarkus:quarkus-class-change-agent:jar:4.0.1:test -- module io.quarkus.changeagent
+   io.quarkus:quarkus-classloader-commons:jar:4.0.1:compile -- module io.quarkus.commons.classloading
+   io.quarkus:quarkus-container-image-docker-common:jar:4.0.1:compile -- module quarkus.container.image.docker.common (auto)
+   io.quarkus:quarkus-container-image-docker:jar:4.0.1:compile -- module quarkus.container.image.docker (auto)
+   io.quarkus:quarkus-container-image:jar:4.0.1:compile -- module quarkus.container.image (auto)
+   io.quarkus:quarkus-core-deployment:jar:4.0.1:test -- module quarkus.core.deployment (auto)
+   io.quarkus:quarkus-core:jar:4.0.1:compile -- module io.quarkus.core [auto]
+   io.quarkus:quarkus-credentials:jar:4.0.1:compile -- module quarkus.credentials (auto)
+   io.quarkus:quarkus-datasource-common:jar:4.0.1:compile -- module quarkus.datasource.common (auto)
+   io.quarkus:quarkus-datasource:jar:4.0.1:compile -- module quarkus.datasource (auto)
+   io.quarkus:quarkus-development-mode-spi:jar:4.0.1:compile -- module io.quarkus.dev.spi
+   io.quarkus:quarkus-devjsonrpc-deployment-spi:jar:4.0.1:test -- module quarkus.devjsonrpc.deployment.spi (auto)
+   io.quarkus:quarkus-devservices:jar:4.0.1:compile -- module quarkus.devservices (auto)
+   io.quarkus:quarkus-devui-deployment-spi:jar:4.0.1:test -- module quarkus.devui.deployment.spi (auto)
+   io.quarkus:quarkus-flyway-common:jar:4.0.1:compile -- module quarkus.flyway.common (auto)
+   io.quarkus:quarkus-flyway:jar:4.0.1:compile -- module quarkus.flyway (auto)
+   io.quarkus:quarkus-fs-util:jar:1.4.4:compile -- module io.quarkus.fs.util
+   io.quarkus:quarkus-ide-launcher:jar:4.0.1:compile -- module io.quarkus.launcher [auto]
+   io.quarkus:quarkus-jackson:jar:4.0.1:compile -- module quarkus.jackson (auto)
+   io.quarkus:quarkus-jdbc-postgresql:jar:4.0.1:compile -- module quarkus.jdbc.postgresql (auto)
+   io.quarkus:quarkus-jsonp:jar:4.0.1:compile -- module quarkus.jsonp (auto)
+   io.quarkus:quarkus-junit-common:jar:4.0.1:test -- module quarkus.junit.common (auto)
+   io.quarkus:quarkus-junit-config:jar:4.0.1:test -- module quarkus.junit.config (auto)
+   io.quarkus:quarkus-junit-mockito-config:jar:4.0.1:test -- module quarkus.junit.mockito.config (auto)
+   io.quarkus:quarkus-junit-mockito:jar:4.0.1:test -- module quarkus.junit.mockito (auto)
+   io.quarkus:quarkus-junit:jar:4.0.1:test -- module quarkus.junit (auto)
+   io.quarkus:quarkus-modular-spi:jar:4.0.1:test -- module quarkus.modular.spi (auto)
+   io.quarkus:quarkus-mutiny:jar:4.0.1:compile -- module quarkus.mutiny (auto)
+   io.quarkus:quarkus-narayana-jta:jar:4.0.1:compile -- module quarkus.narayana.jta (auto)
+   io.quarkus:quarkus-netty:jar:4.0.1:compile -- module quarkus.netty (auto)
+   io.quarkus:quarkus-oidc-common:jar:4.0.1:compile -- module quarkus.oidc.common (auto)
+   io.quarkus:quarkus-oidc:jar:4.0.1:compile -- module quarkus.oidc (auto)
+   io.quarkus:quarkus-proxy-registry:jar:4.0.1:compile -- module quarkus.proxy.registry (auto)
+   io.quarkus:quarkus-rest-client-config:jar:4.0.1:compile -- module quarkus.rest.client.config (auto)
+   io.quarkus:quarkus-rest-client-jackson:jar:4.0.1:compile -- module quarkus.rest.client.jackson (auto)
+   io.quarkus:quarkus-rest-client-jaxrs:jar:4.0.1:compile
+   io.quarkus:quarkus-rest-client:jar:4.0.1:compile -- module quarkus.rest.client (auto)
+   io.quarkus:quarkus-rest-common:jar:4.0.1:compile -- module quarkus.rest.common (auto)
+   io.quarkus:quarkus-rest-jackson-common:jar:4.0.1:compile -- module quarkus.rest.jackson.common (auto)
+   io.quarkus:quarkus-rest-jackson:jar:4.0.1:compile -- module quarkus.rest.jackson (auto)
+   io.quarkus:quarkus-rest:jar:4.0.1:compile -- module quarkus.rest (auto)
+   io.quarkus:quarkus-security-runtime-spi:jar:4.0.1:compile -- module quarkus.security.runtime.spi (auto)
+   io.quarkus:quarkus-security:jar:4.0.1:compile -- module quarkus.security (auto)
+   io.quarkus:quarkus-smallrye-context-propagation-spi:jar:4.0.1:test -- module quarkus.smallrye.context.propagation.spi (auto)
+   io.quarkus:quarkus-smallrye-context-propagation:jar:4.0.1:compile -- module quarkus.smallrye.context.propagation (auto)
+   io.quarkus:quarkus-smallrye-health:jar:4.0.1:compile -- module quarkus.smallrye.health (auto)
+   io.quarkus:quarkus-smallrye-jwt-build:jar:4.0.1:compile -- module quarkus.smallrye.jwt.build (auto)
+   io.quarkus:quarkus-spiffe-client-api:jar:4.0.1:compile -- module quarkus.spiffe.client.api (auto)
+   io.quarkus:quarkus-test-common:jar:4.0.1:test -- module quarkus.test.common (auto)
+   io.quarkus:quarkus-test-oidc-server:jar:4.0.1:test -- module quarkus.test.oidc.server (auto)
+   io.quarkus:quarkus-test-security-oidc:jar:4.0.1:test -- module quarkus.test.security.oidc (auto)
+   io.quarkus:quarkus-test-security:jar:4.0.1:test -- module quarkus.test.security (auto)
+   io.quarkus:quarkus-tls-registry-spi:jar:4.0.1:compile -- module quarkus.tls.registry.spi (auto)
+   io.quarkus:quarkus-tls-registry:jar:4.0.1:compile -- module quarkus.tls.registry (auto)
+   io.quarkus:quarkus-transaction-annotations:jar:4.0.1:compile -- module quarkus.transaction.annotations (auto)
+   io.quarkus:quarkus-value-registry:jar:4.0.1:compile -- module io.quarkus.value.registry
+   io.quarkus:quarkus-vertx-http:jar:4.0.1:compile -- module quarkus.vertx.http (auto)
+   io.quarkus:quarkus-vertx-latebound-mdc-provider:jar:4.0.1:compile -- module quarkus.vertx.latebound.mdc.provider (auto)
+   io.quarkus:quarkus-vertx:jar:4.0.1:compile -- module quarkus.vertx (auto)
+   io.quarkus:quarkus-virtual-threads:jar:4.0.1:compile -- module quarkus.virtual.threads (auto)
+   io.quarkus:quarkus-websockets-next-spi:jar:4.0.1:compile -- module quarkus.websockets.next.spi (auto)
+   io.rest-assured:json-path:jar:6.3.0:test -- module json.path (auto)
+   io.rest-assured:rest-assured-common:jar:6.3.0:test -- module rest.assured.common (auto)
+   io.rest-assured:rest-assured:jar:6.3.0:test -- module rest.assured (auto)
+   io.rest-assured:xml-path:jar:6.3.0:test -- module xml.path (auto)
+   io.smallrye.beanbag:smallrye-beanbag-maven:jar:1.7.0:test -- module io.smallrye.beanbag.maven [auto]
+   io.smallrye.beanbag:smallrye-beanbag-sisu:jar:1.7.0:test -- module io.smallrye.beanbag.sisu
+   io.smallrye.beanbag:smallrye-beanbag:jar:1.7.0:test -- module io.smallrye.beanbag
+   io.smallrye.certs:smallrye-private-key-pem-parser:jar:1.1.3:compile -- module io.smallrye.certs.pem.private_keys [auto]
    io.smallrye.classfile:jdk-classfile-backport:jar:26:test -- module io.smallrye.classfile
-   io.smallrye.common:smallrye-common-annotation:jar:2.19.0:compile -- module io.smallrye.common.annotation
-   io.smallrye.common:smallrye-common-classloader:jar:2.19.0:compile -- module io.smallrye.common.classloader
-   io.smallrye.common:smallrye-common-constraint:jar:2.19.0:compile -- module io.smallrye.common.constraint
-   io.smallrye.common:smallrye-common-cpu:jar:2.19.0:compile -- module io.smallrye.common.cpu
-   io.smallrye.common:smallrye-common-expression:jar:2.19.0:compile -- module io.smallrye.common.expression
-   io.smallrye.common:smallrye-common-function:jar:2.19.0:compile -- module io.smallrye.common.function
-   io.smallrye.common:smallrye-common-io:jar:2.19.0:compile -- module io.smallrye.common.io
-   io.smallrye.common:smallrye-common-net:jar:2.19.0:compile -- module io.smallrye.common.net
-   io.smallrye.common:smallrye-common-os:jar:2.19.0:compile -- module io.smallrye.common.os
-   io.smallrye.common:smallrye-common-process:jar:2.19.0:test -- module io.smallrye.common.process
-   io.smallrye.common:smallrye-common-ref:jar:2.19.0:compile -- module io.smallrye.common.ref
-   io.smallrye.common:smallrye-common-resource:jar:2.19.0:test -- module io.smallrye.common.resource
-   io.smallrye.common:smallrye-common-search:jar:2.19.0:compile -- module io.smallrye.common.search
-   io.smallrye.common:smallrye-common-vertx-context:jar:2.19.0:compile -- module io.smallrye.common.vertx
-   io.smallrye.config:smallrye-config-common:jar:3.17.2:compile -- module io.smallrye.config.common
-   io.smallrye.config:smallrye-config-core:jar:3.17.2:compile -- module io.smallrye.config
-   io.smallrye.config:smallrye-config:jar:3.17.2:compile -- module io.smallrye.config.inject
-   io.smallrye.reactive:mutiny-smallrye-context-propagation:jar:3.3.0:compile -- module io.smallrye.mutiny.context [auto]
-   io.smallrye.reactive:mutiny-zero-flow-adapters:jar:1.2.1:compile -- module io.smallrye.mutiny.zero.flow.adapters
-   io.smallrye.reactive:mutiny:jar:3.3.0:compile -- module io.smallrye.mutiny
-   io.smallrye.reactive:smallrye-mutiny-vertx-auth-common:jar:3.23.1:compile -- module io.smallrye.mutiny.vertx.auth.common [auto]
-   io.smallrye.reactive:smallrye-mutiny-vertx-bridge-common:jar:3.23.1:compile -- module io.smallrye.mutiny.vertx.bridge.common [auto]
-   io.smallrye.reactive:smallrye-mutiny-vertx-core:jar:3.23.1:compile -- module io.smallrye.mutiny.vertx.core [auto]
-   io.smallrye.reactive:smallrye-mutiny-vertx-runtime:jar:3.23.1:compile -- module io.smallrye.mutiny.vertx.runtime [auto]
-   io.smallrye.reactive:smallrye-mutiny-vertx-uri-template:jar:3.23.1:compile -- module io.smallrye.mutiny.vertx.uri.template [auto]
-   io.smallrye.reactive:smallrye-mutiny-vertx-web-client:jar:3.23.1:compile -- module io.smallrye.mutiny.vertx.web.client [auto]
-   io.smallrye.reactive:smallrye-mutiny-vertx-web-common:jar:3.23.1:compile -- module io.smallrye.mutiny.vertx.web.common [auto]
-   io.smallrye.reactive:smallrye-mutiny-vertx-web:jar:3.23.1:compile -- module io.smallrye.mutiny.vertx.web [auto]
+   io.smallrye.common:smallrye-common-annotation:jar:2.20.0:compile -- module io.smallrye.common.annotation
+   io.smallrye.common:smallrye-common-classloader:jar:2.20.0:compile -- module io.smallrye.common.classloader
+   io.smallrye.common:smallrye-common-constraint:jar:2.20.0:compile -- module io.smallrye.common.constraint
+   io.smallrye.common:smallrye-common-cpu:jar:2.20.0:compile -- module io.smallrye.common.cpu
+   io.smallrye.common:smallrye-common-expression:jar:2.20.0:compile -- module io.smallrye.common.expression
+   io.smallrye.common:smallrye-common-function:jar:2.20.0:compile -- module io.smallrye.common.function
+   io.smallrye.common:smallrye-common-io:jar:2.20.0:compile -- module io.smallrye.common.io
+   io.smallrye.common:smallrye-common-net:jar:2.20.0:compile -- module io.smallrye.common.net
+   io.smallrye.common:smallrye-common-os:jar:2.20.0:compile -- module io.smallrye.common.os
+   io.smallrye.common:smallrye-common-process:jar:2.20.0:test -- module io.smallrye.common.process
+   io.smallrye.common:smallrye-common-ref:jar:2.20.0:compile -- module io.smallrye.common.ref
+   io.smallrye.common:smallrye-common-resource:jar:2.20.0:test -- module io.smallrye.common.resource
+   io.smallrye.common:smallrye-common-search:jar:2.20.0:compile -- module io.smallrye.common.search
+   io.smallrye.common:smallrye-common-version:jar:2.20.0:test -- module io.smallrye.common.version
+   io.smallrye.common:smallrye-common-vertx5-context:jar:2.20.0:compile -- module io.smallrye.common.vertx
+   io.smallrye.config:smallrye-config-common:jar:4.2.2:compile -- module io.smallrye.config.common
+   io.smallrye.config:smallrye-config-core:jar:4.2.2:compile -- module io.smallrye.config
+   io.smallrye.config:smallrye-config-microprofile:jar:4.2.2:compile -- module io.smallrye.config.microprofile
+   io.smallrye.config:smallrye-config:jar:4.2.2:compile -- module io.smallrye.config.inject
+   io.smallrye.modules:smallrye-modules:jar:1.0.beta1:test -- module io.smallrye.modules
+   io.smallrye.reactive:mutiny-smallrye-context-propagation:jar:3.3.1:compile -- module io.smallrye.mutiny.context [auto]
+   io.smallrye.reactive:mutiny-zero-flow-adapters:jar:1.3.1:compile -- module io.smallrye.mutiny.zero.flow.adapters
+   io.smallrye.reactive:mutiny:jar:3.3.1:compile -- module io.smallrye.mutiny
+   io.smallrye.reactive:smallrye-mutiny-vertx-auth-common:jar:4.1.1:compile -- module io.smallrye.mutiny.vertx.auth.common [auto]
+   io.smallrye.reactive:smallrye-mutiny-vertx-bridge-common:jar:4.1.1:compile -- module io.smallrye.mutiny.vertx.bridge.common [auto]
+   io.smallrye.reactive:smallrye-mutiny-vertx-core:jar:4.1.1:compile -- module io.smallrye.mutiny.vertx.core [auto]
+   io.smallrye.reactive:smallrye-mutiny-vertx-health-check:jar:4.1.1:compile -- module io.smallrye.mutiny.vertx.health.checks [auto]
+   io.smallrye.reactive:smallrye-mutiny-vertx-runtime:jar:4.1.1:compile -- module io.smallrye.mutiny.vertx.runtime [auto]
+   io.smallrye.reactive:smallrye-mutiny-vertx-uri-template:jar:4.1.1:compile -- module io.smallrye.mutiny.vertx.uri.template [auto]
+   io.smallrye.reactive:smallrye-mutiny-vertx-web-client:jar:4.1.1:compile -- module io.smallrye.mutiny.vertx.web.client [auto]
+   io.smallrye.reactive:smallrye-mutiny-vertx-web-common:jar:4.1.1:compile -- module io.smallrye.mutiny.vertx.web.common [auto]
+   io.smallrye.reactive:smallrye-mutiny-vertx-web:jar:4.1.1:compile -- module io.smallrye.mutiny.vertx.web [auto]
    io.smallrye.reactive:smallrye-reactive-converter-api:jar:3.0.3:compile -- module smallrye.reactive.converter.api (auto)
    io.smallrye.reactive:smallrye-reactive-converter-mutiny:jar:3.0.3:compile -- module smallrye.reactive.converter.mutiny (auto)
-   io.smallrye.stork:stork-api:jar:2.7.10:compile -- module io.smallrye.stork.api
-   io.smallrye:jandex-gizmo2:jar:3.6.0:test -- module org.jboss.jandex.gizmo2
-   io.smallrye:jandex:jar:3.6.0:compile -- module org.jboss.jandex
-   io.smallrye:smallrye-context-propagation-api:jar:2.3.0:compile -- module smallrye.context.propagation.api (auto)
-   io.smallrye:smallrye-context-propagation-jta:jar:2.3.0:compile -- module smallrye.context.propagation.jta (auto)
-   io.smallrye:smallrye-context-propagation-storage:jar:2.3.0:compile -- module smallrye.context.propagation.storage (auto)
-   io.smallrye:smallrye-context-propagation:jar:2.3.0:compile -- module smallrye.context.propagation (auto)
-   io.smallrye:smallrye-fault-tolerance-vertx:jar:6.11.4:compile -- module io.smallrye.faulttolerance.vertx [auto]
+   io.smallrye.serial:smallrye-serial:jar:1.0.beta6:test -- module io.smallrye.serial
+   io.smallrye.stork:stork-api:jar:3.0.3:compile -- module io.smallrye.stork.api
+   io.smallrye:jandex-gizmo2:jar:3.6.1:test -- module org.jboss.jandex.gizmo2
+   io.smallrye:jandex:jar:3.6.1:compile -- module org.jboss.jandex
+   io.smallrye:smallrye-context-propagation-api:jar:2.4.0:compile -- module smallrye.context.propagation.api (auto)
+   io.smallrye:smallrye-context-propagation-jta:jar:2.4.0:compile -- module smallrye.context.propagation.jta (auto)
+   io.smallrye:smallrye-context-propagation-storage:jar:2.4.0:compile -- module smallrye.context.propagation.storage (auto)
+   io.smallrye:smallrye-context-propagation:jar:2.4.0:compile -- module smallrye.context.propagation (auto)
+   io.smallrye:smallrye-fault-tolerance-vertx:jar:7.1.1:compile -- module io.smallrye.faulttolerance.vertx [auto]
    io.smallrye:smallrye-health-api:jar:4.3.0:compile -- module smallrye.health.api (auto)
    io.smallrye:smallrye-health-provided-checks:jar:4.3.0:compile -- module smallrye.health.provided.checks (auto)
    io.smallrye:smallrye-health:jar:4.3.0:compile -- module smallrye.health (auto)
-   io.smallrye:smallrye-jwt-build:jar:4.6.4:compile -- module smallrye.jwt.build (auto)
-   io.smallrye:smallrye-jwt-common:jar:4.6.4:compile -- module smallrye.jwt.common (auto)
-   io.smallrye:smallrye-jwt:jar:4.6.4:compile -- module smallrye.jwt (auto)
-   io.vertx:vertx-auth-common:jar:4.5.34:compile -- module io.vertx.auth.common [auto]
-   io.vertx:vertx-bridge-common:jar:4.5.34:compile -- module io.vertx.eventbusbridge.common [auto]
-   io.vertx:vertx-core:jar:4.5.34:compile -- module io.vertx.core [auto]
-   io.vertx:vertx-uri-template:jar:4.5.34:compile -- module io.vertx.uritemplate [auto]
-   io.vertx:vertx-web-client:jar:4.5.34:compile -- module io.vertx.web.client [auto]
-   io.vertx:vertx-web-common:jar:4.5.34:compile -- module io.vertx.web.common [auto]
-   io.vertx:vertx-web:jar:4.5.34:compile -- module io.vertx.web [auto]
+   io.smallrye:smallrye-jwt-build:jar:5.0.0:compile -- module smallrye.jwt.build (auto)
+   io.smallrye:smallrye-jwt-common:jar:5.0.0:compile -- module smallrye.jwt.common (auto)
+   io.smallrye:smallrye-jwt:jar:5.0.0:compile -- module smallrye.jwt (auto)
+   io.vertx:vertx-auth-common:jar:5.2.3:compile -- module io.vertx.auth.common
+   io.vertx:vertx-bridge-common:jar:5.2.3:compile -- module io.vertx.eventbusbridge
+   io.vertx:vertx-codegen-api:jar:5.2.3:compile -- module io.vertx.codegen.api
+   io.vertx:vertx-core-logging:jar:5.2.3:compile -- module io.vertx.core.logging
+   io.vertx:vertx-core:jar:5.2.3:compile -- module io.vertx.core
+   io.vertx:vertx-eventbus-bridge-common:jar:5.2.3:compile -- module io.vertx.eventbusbridge.common
+   io.vertx:vertx-health-check:jar:5.2.3:compile -- module io.vertx.healthcheck
+   io.vertx:vertx-uri-template:jar:5.2.3:compile -- module io.vertx.uritemplate
+   io.vertx:vertx-web-client:jar:5.2.3:compile -- module io.vertx.web.client
+   io.vertx:vertx-web-common:jar:5.2.3:compile -- module io.vertx.web.common
+   io.vertx:vertx-web:jar:5.2.3:compile -- module io.vertx.web
    jakarta.activation:jakarta.activation-api:jar:2.1.4:compile -- module jakarta.activation
    jakarta.annotation:jakarta.annotation-api:jar:3.0.0:compile -- module jakarta.annotation
-   jakarta.el:jakarta.el-api:jar:6.0.1:compile -- module jakarta.el
-   jakarta.enterprise:jakarta.enterprise.cdi-api:jar:4.1.0:compile -- module jakarta.cdi
-   jakarta.enterprise:jakarta.enterprise.lang-model:jar:4.1.0:compile -- module jakarta.cdi.lang.model
+   jakarta.cdi:jakarta.cdi-api:jar:5.0.0:compile -- module jakarta.cdi
+   jakarta.cdi:jakarta.cdi-lang-model-api:jar:5.0.0:compile -- module jakarta.cdi.lang.model
    jakarta.inject:jakarta.inject-api:jar:2.0.1:compile -- module jakarta.inject
    jakarta.interceptor:jakarta.interceptor-api:jar:2.2.0:compile -- module jakarta.interceptor
    jakarta.json:jakarta.json-api:jar:2.1.3:compile -- module jakarta.json
    jakarta.resource:jakarta.resource-api:jar:2.1.0:compile -- module jakarta.resource
    jakarta.servlet:jakarta.servlet-api:jar:6.0.0:test -- module jakarta.servlet
    jakarta.transaction:jakarta.transaction-api:jar:2.0.1:compile -- module jakarta.transaction
-   jakarta.ws.rs:jakarta.ws.rs-api:jar:3.1.0:compile -- module jakarta.ws.rs
+   jakarta.ws.rs:jakarta.ws.rs-api:jar:4.0.0:compile -- module jakarta.ws.rs
    jakarta.xml.bind:jakarta.xml.bind-api:jar:4.0.5:compile -- module jakarta.xml.bind
    javax.annotation:javax.annotation-api:jar:1.3.2:test -- module java.annotation [auto]
    javax.inject:javax.inject:jar:1:test -- module javax.inject (auto)
-   net.bytebuddy:byte-buddy-agent:jar:1.18.8:test -- module net.bytebuddy.agent
-   net.bytebuddy:byte-buddy:jar:1.18.8:test -- module net.bytebuddy
-   org.aesh:aesh:jar:3.18.2:test -- module org.aesh.aesh [auto]
-   org.aesh:readline-api:jar:3.18.1:test -- module org.aesh.readline.api [auto]
-   org.aesh:readline:jar:3.18.1:test -- module org.aesh.readline [auto]
-   org.aesh:terminal-api:jar:3.18.1:test -- module org.aesh.terminal.api [auto]
-   org.aesh:terminal-detect:jar:3.18.1:test -- module org.aesh.terminal.detect [auto]
-   org.aesh:terminal-tty:jar:3.18.1:test -- module org.aesh.terminal.tty [auto]
+   net.bytebuddy:byte-buddy-agent:jar:1.18.17:test -- module net.bytebuddy.agent
+   net.bytebuddy:byte-buddy:jar:1.18.17:test -- module net.bytebuddy
+   org.aesh:aesh:jar:3.19:test -- module org.aesh.aesh [auto]
+   org.aesh:readline-api:jar:3.19:test -- module org.aesh.readline.api [auto]
+   org.aesh:readline:jar:3.19:test -- module org.aesh.readline [auto]
+   org.aesh:terminal-api:jar:3.19:test -- module org.aesh.terminal.api [auto]
+   org.aesh:terminal-detect:jar:3.19:test -- module org.aesh.terminal.detect [auto]
+   org.aesh:terminal-tty:jar:3.19:test -- module org.aesh.terminal.tty [auto]
    org.apache.commons:commons-compress:jar:1.28.0:test -- module org.apache.commons.compress
-   org.apache.commons:commons-lang3:jar:3.20.0:test -- module org.apache.commons.lang3
-   org.apache.groovy:groovy-json:jar:5.0.3:test -- module org.apache.groovy.json [auto]
-   org.apache.groovy:groovy-xml:jar:5.0.3:test -- module org.apache.groovy.xml [auto]
-   org.apache.groovy:groovy:jar:5.0.3:test -- module org.apache.groovy [auto]
+   org.apache.commons:commons-lang3:jar:3.22.0:test -- module org.apache.commons.lang3
+   org.apache.groovy:groovy-json:jar:5.0.8:test -- module org.apache.groovy.json [auto]
+   org.apache.groovy:groovy-xml:jar:5.0.8:test -- module org.apache.groovy.xml [auto]
+   org.apache.groovy:groovy:jar:5.0.8:test -- module org.apache.groovy [auto]
    org.apache.httpcomponents:httpclient:jar:4.5.14:test -- module org.apache.httpcomponents.httpclient [auto]
    org.apache.httpcomponents:httpcore:jar:4.4.16:test -- module org.apache.httpcomponents.httpcore [auto]
    org.apache.httpcomponents:httpmime:jar:4.5.14:test -- module org.apache.httpcomponents.httpmime [auto]
@@ -221,8 +228,8 @@ The following files have been resolved:
    org.apache.maven.resolver:maven-resolver-transport-http:jar:1.9.27:test -- module org.apache.maven.resolver.transport.http [auto]
    org.apache.maven.resolver:maven-resolver-util:jar:1.9.27:test -- module org.apache.maven.resolver.util [auto]
    org.apache.maven.shared:maven-shared-utils:jar:3.4.2:test -- module maven.shared.utils (auto)
-   org.apache.maven:maven-api-meta:jar:4.0.0-alpha-7:test -- module maven.api.meta (auto)
-   org.apache.maven:maven-api-xml:jar:4.0.0-alpha-7:test -- module maven.api.xml (auto)
+   org.apache.maven:maven-api-annotations:jar:4.0.0-rc-3:test -- module maven.api.annotations (auto)
+   org.apache.maven:maven-api-xml:jar:4.0.0-rc-3:test -- module maven.api.xml (auto)
    org.apache.maven:maven-artifact:jar:3.9.16:test -- module maven.artifact (auto)
    org.apache.maven:maven-builder-support:jar:3.9.16:test -- module maven.builder.support (auto)
    org.apache.maven:maven-core:jar:3.9.16:test -- module maven.core (auto)
@@ -234,10 +241,10 @@ The following files have been resolved:
    org.apache.maven:maven-resolver-provider:jar:3.9.16:test -- module maven.resolver.provider (auto)
    org.apache.maven:maven-settings-builder:jar:3.9.16:test -- module maven.settings.builder (auto)
    org.apache.maven:maven-settings:jar:3.9.16:test -- module maven.settings (auto)
-   org.apache.maven:maven-xml-impl:jar:4.0.0-alpha-7:test -- module maven.xml.impl (auto)
+   org.apache.maven:maven-xml:jar:4.0.0-rc-3:test -- module maven.xml (auto)
    org.apiguardian:apiguardian-api:jar:1.1.2:test -- module org.apiguardian.api
    org.awaitility:awaitility:jar:4.3.0:test -- module awaitility (auto)
-   org.bitbucket.b_c:jose4j:jar:0.9.6:compile -- module org.jose4j [auto]
+   org.bitbucket.b_c:jose4j:jar:0.9.7:compile -- module org.jose4j [auto]
    org.ccil.cowan.tagsoup:tagsoup:jar:1.2.1:test -- module tagsoup (auto)
    org.codehaus.plexus:plexus-cipher:jar:2.0:test -- module plexus.cipher (auto)
    org.codehaus.plexus:plexus-classworlds:jar:2.6.0:test -- module plexus.classworlds (auto)
@@ -245,19 +252,20 @@ The following files have been resolved:
    org.codehaus.plexus:plexus-interpolation:jar:1.26:test -- module plexus.interpolation (auto)
    org.codehaus.plexus:plexus-sec-dispatcher:jar:2.0:test -- module plexus.sec.dispatcher (auto)
    org.codehaus.plexus:plexus-utils:jar:3.6.1:test -- module org.codehaus.plexus.util [auto]
-   org.codehaus.plexus:plexus-xml:jar:4.0.2:test -- module plexus.xml (auto)
+   org.codehaus.plexus:plexus-xml:jar:4.1.0:test -- module plexus.xml (auto)
+   org.codehaus.woodstox:stax2-api:jar:4.3.2:test -- module org.codehaus.stax2
    org.crac:crac:jar:1.5.0:compile -- module org.crac
-   org.eclipse.microprofile.config:microprofile-config-api:jar:3.1.1:compile -- module org.eclipse.microprofile.config [auto]
+   org.eclipse.microprofile.config:microprofile-config-api:jar:3.1.3:compile -- module org.eclipse.microprofile.config [auto]
    org.eclipse.microprofile.context-propagation:microprofile-context-propagation-api:jar:1.3:compile -- module microprofile.context.propagation.api (auto)
-   org.eclipse.microprofile.health:microprofile-health-api:jar:4.0.1:compile -- module microprofile.health.api (auto)
-   org.eclipse.microprofile.jwt:microprofile-jwt-auth-api:jar:2.1:compile -- module microprofile.jwt.auth.api (auto)
+   org.eclipse.microprofile.health:microprofile-health-api:jar:4.0.2:compile -- module org.eclipse.microprofile.health
+   org.eclipse.microprofile.jwt:microprofile-jwt-auth-api:jar:2.2.1:compile -- module microprofile.jwt.auth.api (auto)
    org.eclipse.microprofile.rest.client:microprofile-rest-client-api:jar:4.0:compile -- module microprofile.rest.client.api (auto)
    org.eclipse.parsson:parsson:jar:1.1.9:compile -- module org.eclipse.parsson
    org.eclipse.sisu:org.eclipse.sisu.inject:jar:1.0.1:test -- module org.eclipse.sisu.inject [auto]
    org.eclipse.sisu:org.eclipse.sisu.plexus:jar:1.0.1:test -- module org.eclipse.sisu.plexus [auto]
-   org.flywaydb:flyway-core:jar:12.0.0:compile -- module flyway.core (auto)
-   org.graalvm.sdk:nativeimage:jar:25.0.4.1:test -- module org.graalvm.nativeimage
-   org.graalvm.sdk:word:jar:25.0.4.1:test -- module org.graalvm.word
+   org.flywaydb:flyway-core:jar:13.12.2:compile -- module flyway.core (auto)
+   org.graalvm.sdk:nativeimage:jar:25.0.4.1:compile -- module org.graalvm.nativeimage
+   org.graalvm.sdk:word:jar:25.0.4.1:compile -- module org.graalvm.word
    org.hamcrest:hamcrest:jar:2.2:test -- module org.hamcrest [auto]
    org.jboss.logging:commons-logging-jboss-logging:jar:2.0.0.Final:compile -- module org.apache.commons.logging
    org.jboss.logging:jboss-logging:jar:3.6.3.Final:compile -- module org.jboss.logging
@@ -265,10 +273,9 @@ The following files have been resolved:
    org.jboss.narayana.jta:narayana-jta:jar:7.3.4.Final:compile -- module narayana.jta (auto)
    org.jboss.narayana.jts:narayana-jts-integration:jar:7.3.4.Final:compile -- module narayana.jts.integration (auto)
    org.jboss.slf4j:slf4j-jboss-logmanager:jar:2.0.2.Final:compile -- module slf4j.jboss.logmanager (auto)
-   org.jboss.threads:jboss-threads:jar:3.9.2:compile -- module org.jboss.threads
+   org.jboss.threads:jboss-threads:jar:3.11.1:compile -- module org.jboss.threads
    org.jboss:jboss-transaction-spi:jar:8.0.0.Final:compile -- module jboss.transaction.spi (auto)
    org.jctools:jctools-core:jar:4.0.5:compile -- module org.jctools.core
-   org.jooq:jooq:jar:3.21.9:compile -- module org.jooq
    org.jspecify:jspecify:jar:1.0.0:compile -- module org.jspecify
    org.junit.jupiter:junit-jupiter-api:jar:6.1.3:test -- module org.junit.jupiter.api
    org.junit.jupiter:junit-jupiter-engine:jar:6.1.3:test -- module org.junit.jupiter.engine
@@ -277,19 +284,22 @@ The following files have been resolved:
    org.junit.platform:junit-platform-commons:jar:6.1.3:test -- module org.junit.platform.commons
    org.junit.platform:junit-platform-engine:jar:6.1.3:test -- module org.junit.platform.engine
    org.junit.platform:junit-platform-launcher:jar:6.1.3:test -- module org.junit.platform.launcher
-   org.mockito:mockito-core:jar:5.21.0:test -- module org.mockito
-   org.mockito:mockito-junit-jupiter:jar:5.21.0:test -- module org.mockito.junit.jupiter
+   org.mockito:mockito-core:jar:5.24.0:test -- module org.mockito
+   org.mockito:mockito-junit-jupiter:jar:5.24.0:test -- module org.mockito.junit.jupiter
+   org.mybatis:mybatis:jar:3.5.19:compile -- module org.mybatis [auto]
    org.objenesis:objenesis:jar:3.3:test -- module org.objenesis [auto]
    org.opentest4j:opentest4j:jar:1.3.0:test -- module org.opentest4j
-   org.ow2.asm:asm-analysis:jar:9.10.1:test -- module org.objectweb.asm.tree.analysis
-   org.ow2.asm:asm-commons:jar:9.10.1:test -- module org.objectweb.asm.commons
-   org.ow2.asm:asm-tree:jar:9.10.1:test -- module org.objectweb.asm.tree
-   org.ow2.asm:asm-util:jar:9.10.1:test -- module org.objectweb.asm.util
-   org.ow2.asm:asm:jar:9.10.1:test -- module org.objectweb.asm
-   org.postgresql:postgresql:jar:42.7.13:compile -- module org.postgresql.jdbc [auto]
+   org.ow2.asm:asm-analysis:jar:9.11.1:test -- module org.objectweb.asm.tree.analysis
+   org.ow2.asm:asm-commons:jar:9.11.1:test -- module org.objectweb.asm.commons
+   org.ow2.asm:asm-tree:jar:9.11.1:test -- module org.objectweb.asm.tree
+   org.ow2.asm:asm-util:jar:9.11.1:test -- module org.objectweb.asm.util
+   org.ow2.asm:asm:jar:9.11.1:test -- module org.objectweb.asm
+   org.postgresql:postgresql:jar:42.7.14:compile -- module org.postgresql.jdbc [auto]
    org.projectlombok:lombok:jar:1.18.48:provided -- module lombok
    org.reactivestreams:reactive-streams:jar:1.0.4:compile -- module org.reactivestreams [auto]
-   org.slf4j:slf4j-api:jar:2.0.18:compile -- module org.slf4j
+   org.slf4j:slf4j-api:jar:2.0.20:compile -- module org.slf4j
    org.wildfly.common:wildfly-common:jar:2.0.1:compile -- module org.wildfly.common
    org.wiremock:wiremock-standalone:jar:3.13.2:test -- module wiremock.standalone (auto)
+   tools.jackson.core:jackson-core:jar:3.1.8:compile -- module tools.jackson.core
+   tools.jackson.core:jackson-databind:jar:3.1.8:compile -- module tools.jackson.databind
 
