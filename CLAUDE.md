@@ -59,7 +59,7 @@ Ingestion: PC Windows separato → POST /internal/ingest
 
 ## 3. Backend — `pathfinder-be`
 
-- **Quarkus 3.40.1** (JVM, niente native/GraalVM), Java 21, Lombok. Versione progetto 0.0.17.
+- **Quarkus 4.0.1** (JVM, niente native/GraalVM), Java 21, Lombok. Versione progetto 0.1.0.
 - **Persistenza [verificato]**: niente JPA, **jOOQ 3.21.9** (MyBatis non è presente). Codegen con `testcontainers-jooq-codegen-maven-plugin` (Postgres in Testcontainers + migrazioni Flyway). Producer in `jooq/JooqProducer.java`, converter `InstantConverter`, repository in `repository/`.
 - Migrazioni Flyway in `src/main/resources/db/migration` (`migrate-at-start`), ultima `V0.0.4__simplify-schema.sql`.
 - **Dockerfile [verificato]**: è in uso `src/main/docker/Dockerfile.jvm` con `quarkus-container-image-docker` (`quarkus.docker.dockerfile-jvm-path`). Non è multi-stage: copia `target/quarkus-app/` già compilato su `eclipse-temurin:21-jre-alpine`, utente non-root `app`, `java -jar quarkus-run.jar`, `HEALTHCHECK` con curl su `/q/health/live`. Il multi-stage con Maven non esiste. `Dockerfile.native*` sono quelli generati dallo scaffold e non vengono usati.
