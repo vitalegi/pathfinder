@@ -36,8 +36,8 @@ Ingestion: PC Windows separato → POST /internal/ingest
 
 - **Host**: Raspberry Pi con Docker, sistema installato su SSD Samsung T5 500 GB (la SD resta come fallback). Utente `pi`.
 - **Stack**: tutto in `/opt/stacks/pathfinder`; Caddy fa da reverse proxy per fe/be in uno stack dedicato, raggiungibile da cloudflared. Caddy rimuove il prefisso `/api` prima di girare la richiesta al backend (il backend espone ad es. `/auth/...`, `/media/...`).
-- **cloudflared**: `/opt/stacks/cloudflared` (config.yml + credenziali montati read-only), stesso tunnel di mangar. Ingress `pathfinder.go-pucci.com` e `www.pathfinder.go-pucci.com` → `http://caddy:8080`. In corso il passaggio a `dhi.io/cloudflared:2026-alpine`. Questa config non è su GitHub ed esiste solo sul Raspberry.
-- **Postgres 18**: stack indipendente, rete `backend-net` (internal), porta 5432 solo su 127.0.0.1. Ha già backup/restore con dump `pg_dump` alle 2:00, upload su S3 con un'utenza dedicata. Non è su GitHub.
+- **cloudflared**: `/opt/stacks/cloudflared` (config.yml + credenziali montati read-only), stesso tunnel di mangar. Ingress `pathfinder.go-pucci.com` e `www.pathfinder.go-pucci.com` → `http://caddy:8080`. Immagine `dhi.io/cloudflared:2026-alpine`. Gli stack dell'host (`/opt/stacks`: cloudflared, caddy, postgres, pathfinder, ...) sono versionati in [`platform-3/stacks`](https://github.com/vitalegi/platform-3/tree/main/stacks), con segnaposto al posto di ID, domini e credenziali.
+- **Postgres 18**: stack indipendente, rete `backend-net` (internal), porta 5432 solo su 127.0.0.1. Ha già backup/restore con dump `pg_dump` alle 2:00, upload su S3 con un'utenza dedicata. Compose e `dump-dbs.sh` in platform-3 `stacks/postgres`.
 - **Storage media**: **migrato da S3 a storage locale** (SSD) con URL firmati via nginx `secure_link`. Funziona e le prestazioni sono ottime.
   - [superato] Bucket S3 `pathfinder-media-prod-590183794023-eu-south-1-an` / `pathfinder-media-dev-590183794023-eu-south-1-an` (eu-south-1), presigned URL a 72h.
   - S3 è stato rimosso completamente (codice, variabili `S3_*`/`AWS_*`, LocalStack, domini S3 nel CSP). Non reintrodurlo.
@@ -54,7 +54,7 @@ in [platform-3](https://github.com/vitalegi/platform-3/blob/main/docs/architectu
 - Cron settimanale `docker system prune` + alert sulla soglia del disco
 - Trivy: `/home/pi/scan-images.sh` il lunedì alle 7, report su Discord
 - Metriche Docker raccolte ogni minuto, grafici `plot-*.sh` (gnuplot) ogni 30 minuti; la mappa dei colori sta in un file separato così che a parità di label il colore sia lo stesso
-- CI/CD: le immagini si costruiscono in GitHub Actions, il deploy resta un pull manuale sul Raspberry (`deploy/script/update-raspberry.sh`, come `pi`, senza root né accessi dalla CI al Pi).
+- CI/CD: le immagini si costruiscono in GitHub Actions, il deploy resta un pull manuale sul Raspberry (`/opt/stacks/pathfinder/release.sh X.Y.Z`, come `pi`, senza root né accessi dalla CI al Pi; versionato in platform-3 `stacks/pathfinder`). [superato] `deploy/docker-compose.prod.yml` e `deploy/script/update-raspberry.sh` nel repository.
   - Processo standard descritto in [platform-3](https://github.com/vitalegi/platform-3/blob/main/docs/architecture.md#rilascio). In pathfinder: `release.yml` parte con un tag `vX.Y.Z` (lo crea `bump-version.ps1`) o a mano da Actions: CI backend (`pathfinder-be-ci.yml`) e frontend (`pathfinder-fe-ci.yml`), poi il workflow condiviso `vitalegi/platform-3-workflows/.github/workflows/build-image.yml@main` (repository pubblico; niente copia locale: le modifiche si fanno lì).
   - `build-images-check.yml` costruisce le immagini senza pubblicarle sulle PR che toccano i Dockerfile; `cleanup-images.yml` tiene le ultime 5 versioni (piano Free: 500 MB di Packages, 2.000 minuti di Actions al mese: i workflow usano `concurrency` e filtri sui percorsi).
   - Sul Raspberry serve un `docker login ghcr.io` con un token classic `read:packages` (vedi README).
