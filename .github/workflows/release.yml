@@ -41,7 +41,7 @@ jobs:
 
   image-be:
     needs: [version, ci-be]
-    uses: ./.github/workflows/build-image.yml
+    uses: vitalegi/platform-3-workflows/.github/workflows/build-image.yml@main
     with:
       image: pathfinder-be
       context: pathfinder-be
@@ -50,7 +50,7 @@ jobs:
 
   image-fe:
     needs: [version, ci-fe]
-    uses: ./.github/workflows/build-image.yml
+    uses: vitalegi/platform-3-workflows/.github/workflows/build-image.yml@main
     with:
       image: pathfinder-fe
       context: pathfinder-fe

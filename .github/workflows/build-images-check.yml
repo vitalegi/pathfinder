@@ -11,7 +11,6 @@ on:
       - 'pathfinder-fe/Dockerfile'
       - 'pathfinder-fe/package.json'
       - 'pathfinder-fe/pnpm-lock.yaml'
-      - '.github/workflows/build-image.yml'
       - '.github/workflows/build-images-check.yml'
 
 permissions:
@@ -24,13 +23,13 @@ concurrency:
 
 jobs:
   image-be:
-    uses: ./.github/workflows/build-image.yml
+    uses: vitalegi/platform-3-workflows/.github/workflows/build-image.yml@main
     with:
       image: pathfinder-be
       context: pathfinder-be
 
   image-fe:
-    uses: ./.github/workflows/build-image.yml
+    uses: vitalegi/platform-3-workflows/.github/workflows/build-image.yml@main
     with:
       image: pathfinder-fe
       context: pathfinder-fe
