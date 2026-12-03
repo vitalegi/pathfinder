@@ -25,14 +25,9 @@ docker compose --env-file env/dev.env --profile postgres up -d --build
 
 ### Ambiente prod
 
-- Immagini scaricate da repository
-- tutto in container
-
-```shell script
-cd deploy
-docker compose --env-file env/prod.env -f docker-compose.yml -f docker-compose.prod.yml pull
-docker compose --env-file env/prod.env -f docker-compose.yml -f docker-compose.prod.yml up -d
-```
+Lo stack di produzione (compose, `update.sh`, `release.sh`, modello del `.env`) è versionato in
+`vitalegi/platform-3` (privato), [`stacks/pathfinder`](https://github.com/vitalegi/platform-3/tree/main/stacks/pathfinder), copia di `/opt/stacks/pathfinder` sul
+Raspberry.
 
 ## Release
 
@@ -63,11 +58,10 @@ vedi il Dockerfile).
 
 ## Deploy
 
+Sul Raspberry, come utente `pi`:
+
 ```shell script
-#update deploy/env/prod.env on target device, set updated image versions, e.g.:
-#    PATHFINDER_BE_IMAGE_TAG=0.0.3
-#    PATHFINDER_FE_IMAGE_TAG=0.0.3
-./deploy/script/update-raspberry.sh
+/opt/stacks/pathfinder/release.sh 0.0.3   # aggiorna i tag nel .env e lancia update.sh
 ```
 
 Il Raspberry scarica le immagini da GHCR (private). Una volta, come utente `pi`, con un token classic che ha solo lo
