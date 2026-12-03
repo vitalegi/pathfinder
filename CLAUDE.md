@@ -22,6 +22,10 @@ Per ora gli utenti sono 2 e vedono tutto. OneDrive è la *source of truth*: gli 
 
 ## 2. Architettura
 
+> Architettura comune, convenzioni degli stack Docker, rilascio e autenticazione di tutte le app sono in
+> `vitalegi/platform-3` (privato): [`architecture.md`](https://github.com/vitalegi/platform-3/blob/main/docs/architecture.md), [`stack.md`](https://github.com/vitalegi/platform-3/blob/main/docs/stack.md). Qui solo
+> quanto è specifico di pathfinder o dell'host.
+
 ```
 Internet → Cloudflare Tunnel (cloudflared) → Caddy (container "caddy", :8080)
                                               ├─ /      → pathfinder-fe (nginx unprivileged, statici Vue)
@@ -40,12 +44,9 @@ Ingestion: PC Windows separato → POST /internal/ingest
   - Il media server è il servizio `pathfinder-media` (`nginx/nginx-unprivileged:1.31-alpine`) in `deploy/docker-compose.yml`, config in `deploy/pathfinder-media/`. La firma è in `SecureLinkService`.
   - Niente versioning/retention sullo storage (l'originale è su OneDrive e il soft-delete dà già una finestra di recupero).
 
-### Convenzioni degli stack Docker (riferimento: stack mangar)
-- `security_opt: no-new-privileges:true`, `cap_drop: ALL` su tutti i servizi. Per le porte privilegiate si cambia la porta interna, non si aggiungono capability.
-- Utente non-root, `read_only: true` + `tmpfs` mirati, mai `privileged`, mai mount di `/var/run/docker.sock` (niente Watchtower: il deploy è manuale).
-- Rete interna per stack `internal: true` (es. `<stack>-internal-net`), rete `<stack>-egress` separata solo per l'egress del backend, `backend-net` e `cloudflared-net` esterne referenziate con `name` esplicito.
-- Limiti di risorse con le chiavi top-level `mem_limit` / `cpus` / `pids_limit` (non `deploy.resources`).
-- Healthcheck + `restart: unless-stopped` (verificati). Log rotation globale in `daemon.json` (`max-size: 10m`, `max-file: 5`).
+### Convenzioni degli stack Docker
+Quelle comuni (no-new-privileges, `cap_drop: ALL`, non-root, `read_only`, reti, limiti, healthcheck, log rotation) sono
+in [platform-3](https://github.com/vitalegi/platform-3/blob/main/docs/architecture.md#convenzioni-degli-stack-docker). Specifico di pathfinder:
 - Tag immagini da env: `PATHFINDER_FE_IMAGE_TAG`, `PATHFINDER_BE_IMAGE_TAG`.
 - `.env` con permessi 600 e backup cifrato fuori dal Raspberry (fatto).
 
@@ -54,7 +55,7 @@ Ingestion: PC Windows separato → POST /internal/ingest
 - Trivy: `/home/pi/scan-images.sh` il lunedì alle 7, report su Discord
 - Metriche Docker raccolte ogni minuto, grafici `plot-*.sh` (gnuplot) ogni 30 minuti; la mappa dei colori sta in un file separato così che a parità di label il colore sia lo stesso
 - CI/CD: le immagini si costruiscono in GitHub Actions, il deploy resta un pull manuale sul Raspberry (`deploy/script/update-raspberry.sh`, come `pi`, senza root né accessi dalla CI al Pi).
-  - `release.yml` parte con un tag `vX.Y.Z` (lo crea `bump-version.ps1`) o a mano da Actions: CI backend (`pathfinder-be-ci.yml`) e frontend (`pathfinder-fe-ci.yml`), poi `build-image.yml` (workflow riusabile e identico per tutti i repository): build `linux/arm64`, scansione Trivy (blocca CRITICAL con fix), push su GHCR con tag `X.Y.Z`. Mai `latest`.
+  - Processo standard descritto in [platform-3](https://github.com/vitalegi/platform-3/blob/main/docs/architecture.md#rilascio). In pathfinder: `release.yml` parte con un tag `vX.Y.Z` (lo crea `bump-version.ps1`) o a mano da Actions: CI backend (`pathfinder-be-ci.yml`) e frontend (`pathfinder-fe-ci.yml`), poi `build-image.yml`. Il workflow è ancora una copia locale: l'originale condiviso ora è `vitalegi/platform-3/.github/workflows/build-image.yml`, da richiamare al posto della copia.
   - `build-images-check.yml` costruisce le immagini senza pubblicarle sulle PR che toccano i Dockerfile; `cleanup-images.yml` tiene le ultime 5 versioni (piano Free: 500 MB di Packages, 2.000 minuti di Actions al mese: i workflow usano `concurrency` e filtri sui percorsi).
   - Sul Raspberry serve un `docker login ghcr.io` con un token classic `read:packages` (vedi README).
   - [superato] build e push dal PC con `build-and-push-frontend.ps1` e `build-and-push-backend.ps1` (rimossi).
@@ -97,7 +98,7 @@ Ingestion: PC Windows separato → POST /internal/ingest
 
 ## 4. Autenticazione — AWS Cognito
 
-- Hosted UI, Authorization Code + PKCE. Il backend **valida** soltanto i token e il frontend gestisce il rinnovo.
+- Flusso standard (Hosted UI, Authorization Code + PKCE, servizio condiviso `auth`) in [platform-3](https://github.com/vitalegi/platform-3/blob/main/docs/architecture.md#autenticazione). Oggi pathfinder ha ancora gli endpoint `/auth/*` nel proprio backend, che **valida** i token; il frontend gestisce il rinnovo.
 - Due User Pool separati, region eu-south-1:
   - **dev**: "Pathfinder - dev", pool `eu-south-1_UJh9T58Gg`, dominio `https://eu-south-1ujh9t58gg.auth.eu-south-1.amazoncognito.com`, client `4ctta3gqage1imq7b99s8eanr3`
   - **prod**: dominio `https://eu-south-120jenjaqa.auth.eu-south-1.amazoncognito.com`, client `1bfqvn6joq9rkab3hdl8vscnn1`, redirect `https://pathfinder.go-pucci.com/callback`
@@ -110,7 +111,7 @@ Ingestion: PC Windows separato → POST /internal/ingest
 
 ## 5. Frontend — `pathfinder-fe`
 
-- Vue 3 + TypeScript + **Nuxt UI v4** (modalità Vue, plugin Vite, senza Nuxt) + **Tailwind v4**, vue-router, Pinia. **Niente axios**. Stack comune a tutti i frontend: `vitalegi/vue-kit`, `docs/frontend-stack.md` (pathfinder-fe è stato il pilota, 2026-11-27). [superato] PrimeVue 5 + primeicons.
+- Vue 3 + TypeScript + **Nuxt UI v4** (modalità Vue, plugin Vite, senza Nuxt) + **Tailwind v4**, vue-router, Pinia. **Niente axios**. Stack comune a tutti i frontend: [`platform-3/docs/frontend-stack.md`](https://github.com/vitalegi/platform-3/blob/main/docs/frontend-stack.md) (pathfinder-fe è stato il pilota, 2026-11-27; accorgimenti generali di Nuxt UI e Tailwind descritti lì); codice condiviso in `vitalegi/vue-kit`. [superato] PrimeVue 5 + primeicons.
   - Nuxt UI: tema `primary: emerald`, `neutral: slate` (stessi toni del vecchio Aura), `colorMode: false` (app sempre chiara), icone Lucide incluse nella build con `@iconify-json/lucide` + `icon.clientBundle.scan` (nessuna chiamata all'API Iconify: il CSP resta invariato). Componenti auto-importati (`components.d.ts`, `auto-imports.d.ts` generati e versionati).
   - ⚠️ `#app` in `index.html` deve avere `class="isolate"`: drawer e menu di Nuxt UI stanno in fondo al body con `z-index: auto` e senza il contesto isolato finiscono sotto la toolbar sticky.
   - ⚠️ Gli stili globali (`base.css`, `main.css`) stanno nel layer `base`: fuori dai layer sovrascriverebbero le utility di Nuxt UI (es. `* { font-weight: normal }`). Gli stili scoped dei componenti restano fuori dai layer e vincono sulle utility.
