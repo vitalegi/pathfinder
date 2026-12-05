@@ -40,6 +40,10 @@ tag `vX.Y.Z`; il tag lo crea lo script, che alza la versione di pom e package.js
 .\deploy\script\bump-version.ps1 0.0.3 -DryRun    # solo controlli e bump, poi annulla: non pubblica nulla
 ```
 
+**Senza PC**: Actions → *Bump version* → Run workflow (anche dal telefono), con la versione `X.Y.Z`, su `main`. Fa le
+stesse cose dello script (versione, elenco delle dipendenze, commit, tag, release GitHub); main ha un ruleset che richiede le PR: GitHub Actions deve poterlo aggirare (bypass) per il push del commit e avvia il workflow
+Release sul tag. La logica è nel workflow condiviso `bump-version.yml` di `platform-3-workflows`.
+
 Lo script è quello standard di tutte le applicazioni: controlla che il repository sia su `main`, pulito e allineato, e
 che il tag sia libero; alza la versione di `pathfinder-be/pom.xml` e `pathfinder-fe/package.json` (l'ingestion Java ha
 una versione sua); genera l'elenco delle dipendenze (`target/release/`, non committato); crea commit e tag annotato
