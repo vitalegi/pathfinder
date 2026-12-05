@@ -35,11 +35,15 @@ Le immagini `pathfinder-be` e `pathfinder-fe` si costruiscono in GitHub Actions 
 sono pubblicate su GHCR (`ghcr.io/vitalegi/pathfinder-be` e `-fe`, solo `linux/arm64`). Non serve il PC: parte con un
 tag `vX.Y.Z`; il tag lo crea lo script, che alza la versione di pom e package.json e crea la release su GitHub.
 
-```shell script
-$version="0.0.3"
-$baseDir = "C:/a/projects/pathfinder"
-& "$baseDir/deploy/script/bump-version.ps1" -version $version -baseDir "$baseDir"
+```powershell
+.\deploy\script\bump-version.ps1 0.0.3            # dalla radice del repository
+.\deploy\script\bump-version.ps1 0.0.3 -DryRun    # solo controlli e bump, poi annulla: non pubblica nulla
 ```
+
+Lo script è quello standard di tutte le applicazioni: controlla che il repository sia su `main`, pulito e allineato, e
+che il tag sia libero; alza la versione di `pathfinder-be/pom.xml` e `pathfinder-fe/package.json` (l'ingestion Java ha
+una versione sua); genera l'elenco delle dipendenze (`target/release/`, non committato); crea commit e tag annotato
+`vX.Y.Z`, li pubblica e crea la release GitHub con le note generate e l'elenco in allegato.
 
 Il workflow esegue la CI di backend e frontend (se non e' verde non pubblica), costruisce con i Dockerfile
 multi-stage (`pathfinder-be/Dockerfile`, `pathfinder-fe/Dockerfile`), scansiona l'immagine con Trivy (fallisce con
