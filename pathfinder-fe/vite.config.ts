@@ -32,6 +32,11 @@ export default defineConfig({
   },
   server: {
     proxy: {
+      // Servizio condiviso `auth` in locale (profilo per l'host localhost): prima di '/api', senza riscrittura del path
+      '/api/auth': {
+        target: 'http://localhost:8081',
+        changeOrigin: true,
+      },
       '/api': {
         target: 'http://localhost:8080',
         changeOrigin: true,
