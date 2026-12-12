@@ -20,3 +20,8 @@ peerDependencyRules:
 # vue-demi (dipendenza di Nuxt UI): lo script di postinstall serve solo con Vue 2
 allowBuilds:
   vue-demi: false
+
+# pacchetti propri appena pubblicati: esclusi dall'attesa minima di pnpm (come in spando-fe)
+minimumReleaseAgeExclude:
+  - '@vitalegi/api-client@0.1.1'
+  - '@vitalegi/auth-cognito@1.0.0'
