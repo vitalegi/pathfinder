@@ -60,7 +60,7 @@ Ingestion: PC Windows separato → POST /internal/ingest
 ```
 
 - **Host**: Raspberry Pi con Docker, sistema installato su SSD Samsung T5 500 GB (la SD resta come fallback). Utente `pi`.
-- **Stack**: tutto in `/opt/stacks/pathfinder`; Caddy fa da reverse proxy per fe/be in uno stack dedicato, raggiungibile da cloudflared. Caddy rimuove il prefisso `/api` prima di girare la richiesta al backend (il backend espone ad es. `/auth/...`, `/media/...`).
+- **Stack**: tutto in `/opt/stacks/pathfinder`; Caddy fa da reverse proxy per fe/be in uno stack dedicato, raggiungibile da cloudflared. Caddy rimuove il prefisso `/api` prima di girare la richiesta al backend (il backend espone ad es. `/media/...`). Fa eccezione `/api/auth/*`, che va senza togliere il prefisso al servizio condiviso `auth` (piattaforma: `stacks/caddy`).
 - **cloudflared**: `/opt/stacks/cloudflared` (config.yml + credenziali montati read-only), stesso tunnel di mangar. Ingress `pathfinder.go-pucci.com` e `www.pathfinder.go-pucci.com` → `http://caddy:8080`. Immagine `dhi.io/cloudflared:2026-alpine`. Gli stack dell'host (`/opt/stacks`: cloudflared, caddy, postgres, pathfinder, ...) sono versionati in [`platform-3/stacks`](https://github.com/vitalegi/platform-3/tree/main/stacks), con segnaposto al posto di ID, domini e credenziali.
 - **Postgres 18**: stack indipendente, rete `backend-net` (internal), porta 5432 solo su 127.0.0.1. Ha già backup/restore con dump `pg_dump` alle 2:00, upload su S3 con un'utenza dedicata. Compose e `dump-dbs.sh` in platform-3 `stacks/postgres`.
 - **Storage media**: **migrato da S3 a storage locale** (SSD) con URL firmati via nginx `secure_link`. Funziona e le prestazioni sono ottime.
@@ -98,7 +98,7 @@ in [platform-3](https://github.com/vitalegi/platform-3/blob/main/docs/architectu
   - ⚠️ Nell'XML `#{lista.size}` non funziona (MyBatis non legge proprietà dalle collezioni): si usa `<bind name="n" value="lista.size()"/>`.
 - Migrazioni Flyway in `src/main/resources/db/migration` (`migrate-at-start`), ultima `V0.0.4__simplify-schema.sql`.
 - **Dockerfile**: `pathfinder-be/Dockerfile`, multi-stage. Lo stage di build (`maven:3.9.16-eclipse-temurin-21`, stessa versione del wrapper: aggiornarle insieme) gira su `--platform=$BUILDPLATFORM` e fa `mvn package -DskipTests` (i test sono nella CI); lo stage runtime e' `eclipse-temurin:21-jre-alpine`, utente non-root `app`, `java -jar quarkus-run.jar`, `HEALTHCHECK` con il wget di busybox su `/q/health/live`. Il wrapper `mvnw` non si usa nell'immagine: senza `unzip` scarica il tar.gz e il controllo SHA (calcolato sullo zip) fallisce. Rimossi `quarkus-container-image-docker` e `src/main/docker`.
-- **Variabili d'ambiente** (da `application.properties`): datasource Quarkus, `CORS_ORIGINS`, `QUARKUS_OIDC_*`, `COGNITO_DOMAIN`, `COGNITO_CLIENT_ID`, `COGNITO_REDIRECT_URI`, `COGNITO_LOGOUT_URI`, `COGNITO_LANDING_PAGE_URI`, `INGEST_API_KEY`, `MEDIA_SECURE_LINK_SECRET`, `MEDIA_SECURE_LINK_BASEURL`, `MEDIA_LOCAL_DIR`, `MEDIA_DOWNLOAD_LINK_SECRET` (TTL dei link di download: 120 s).
+- **Variabili d'ambiente** (da `application.properties`): datasource Quarkus, `CORS_ORIGINS`, `QUARKUS_OIDC_AUTH_SERVER_URL` e `QUARKUS_OIDC_CLIENT_ID` (il backend valida solo l'access token: `application-type=service`, claim `token_use=access` e `client_id`), `INGEST_API_KEY`, `MEDIA_SECURE_LINK_SECRET`, `MEDIA_SECURE_LINK_BASEURL`, `MEDIA_LOCAL_DIR`, `MEDIA_DOWNLOAD_LINK_SECRET` (TTL dei link di download: 120 s).
 
 ### Modello dati (stato attuale dopo V0.0.4)
 - **media**: `media_id`, `filename`, `kind` (image/video), coordinate GPS + `gps_altitude`, `width`, `height`, `size_bytes`, `duration_milliseconds`, `content_type`, `taken_at`, `create_date`, `last_updated`, `sha256` (UNIQUE), `pipeline_version`
@@ -116,14 +116,13 @@ in [platform-3](https://github.com/vitalegi/platform-3/blob/main/docs/architectu
   - Gli item sono `MediaSummaryDto` con una lista di `MediaAssetDto`, ciascuno con l'URL firmato già pronto per tutti i formati.
   - Ogni item ha anche `tags: [{tagId, value}]` in forma compatta: namespace e name si ricavano dal `tagId` con lo store `tags.ts` (da `GET /tags`). Misurato il 2026-11-27 su 66k media / 944k valori: +0,6–2,2 ms a pagina da 60 e circa +3 KB gzip. Non usare il formato `MediaTagDto`, che raddoppia la risposta.
 - `GET /tags`: namespace → tag → valori distinti, per il pannello dei filtri. Niente `mediaCount`; i tag "solo etichetta" sono una singola entry in `values`.
-- `GET /auth/me`: dati dell'utente dopo il login (il frontend non decodifica l'id_token).
-- Endpoint di callback auth: code exchange lato server, refresh token in cookie `HttpOnly; Secure; SameSite=Strict`.
+- Login, refresh, logout e `me` **non sono più nel backend**: sono del servizio condiviso `auth` (`/api/auth/{config,callback,refresh,logout,me}`; refresh token in cookie `HttpOnly; Secure; SameSite=Strict`).
 - `POST /internal/ingest`: token statico (`INGEST_API_KEY`) + regola Cloudflare Access dedicata.
 - Download/share multipli: il backend genera uno zip in modo **asincrono**. Anche lo share di un singolo file passa dal backend, perché l'app mostra versioni ridotte.
 
 ## 4. Autenticazione — AWS Cognito
 
-- Flusso standard (Hosted UI, Authorization Code + PKCE, servizio condiviso `auth`) in [platform-3](https://github.com/vitalegi/platform-3/blob/main/docs/architecture.md#autenticazione). Oggi pathfinder ha ancora gli endpoint `/auth/*` nel proprio backend, che **valida** i token; il frontend gestisce il rinnovo.
+- Flusso standard (Hosted UI, Authorization Code + PKCE, servizio condiviso `auth`) in [platform-3](https://github.com/vitalegi/platform-3/blob/main/docs/architecture.md#autenticazione). Il backend di pathfinder **valida** soltanto l'access token; login, refresh e logout sono del servizio `auth`. Il frontend legge dominio e client id da `GET /api/auth/config` all'avvio (`stores/authConfig.ts`, copia in localStorage per l'uso senza rete); in sviluppo valgono le variabili `VITE_COGNITO_*` di `.env.development` e il proxy Vite inoltra `/api/auth` a un `auth` locale (porta 8081, profilo per l'host `localhost`).
 - Due User Pool separati, region eu-south-1:
   - **dev**: "Pathfinder - dev", pool `eu-south-1_UJh9T58Gg`, dominio `https://eu-south-1ujh9t58gg.auth.eu-south-1.amazoncognito.com`, client `4ctta3gqage1imq7b99s8eanr3`
   - **prod**: dominio `https://eu-south-120jenjaqa.auth.eu-south-1.amazoncognito.com`, client `1bfqvn6joq9rkab3hdl8vscnn1`, redirect `https://pathfinder.go-pucci.com/callback`
