@@ -13,12 +13,12 @@ FROM --platform=$BUILDPLATFORM maven:3.9.16-eclipse-temurin-21 AS build
 
 WORKDIR /build
 
-# Prima solo le dipendenze, cosi' il layer resta in cache finche' il pom non cambia
+# Niente dependency:go-offline: scarica molti piu' artefatti di quelli che servono a package e il suo layer non
+# sopravvive comunque al cambio di versione del pom a ogni rilascio (ogni build riparte da un repository vuoto, e
+# troppe richieste a Maven Central danno 429). La cache su /root/.m2 evita i download ripetuti nella stessa build.
 COPY pom.xml ./
-RUN --mount=type=cache,target=/root/.m2 mvn -B -ntp dependency:go-offline
-
 COPY src/ src/
-RUN --mount=type=cache,target=/root/.m2 mvn -B -ntp -DskipTests package
+RUN --mount=type=cache,target=/root/.m2 mvn -q -B -ntp -DskipTests package
 
 # --- STAGE 2: runtime ---
 FROM eclipse-temurin:21-jre-alpine AS runtime
