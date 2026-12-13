@@ -1,7 +1,17 @@
 <template>
   <div class="gallery-toolbar">
     <div class="toolbar-left">
+      <UDropdownMenu :items="sectionItems" :content="{ align: 'start' }">
+        <UButton
+          icon="i-lucide-menu"
+          size="xl"
+          color="primary"
+          variant="ghost"
+          aria-label="Sezioni"
+        />
+      </UDropdownMenu>
       <UButton
+        v-if="showFilters"
         icon="i-lucide-filter"
         size="xl"
         color="primary"
@@ -9,16 +19,8 @@
         aria-label="Filtri"
         @click="emit('openFilters')"
       />
-      <UDropdownMenu :items="menuItems" :content="{ align: 'start' }">
-        <UButton
-          icon="i-lucide-ellipsis-vertical"
-          size="xl"
-          color="primary"
-          variant="ghost"
-          aria-label="Altre opzioni"
-        />
-      </UDropdownMenu>
     </div>
+    <p v-if="title" class="toolbar-title">{{ title }}</p>
     <div class="toolbar-right">
       <UButton
         :label="selectionMode ? 'Annulla' : 'Seleziona'"
@@ -26,17 +28,33 @@
         variant="ghost"
         @click="emit('toggleSelectionMode')"
       />
+      <UDropdownMenu :items="accountItems" :content="{ align: 'end' }">
+        <UButton
+          :avatar="{ alt: auth.user?.email, icon: 'i-lucide-user', size: 'sm' }"
+          color="neutral"
+          variant="ghost"
+          aria-label="Account"
+        />
+      </UDropdownMenu>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue'
+import { useRoute } from 'vue-router'
 import type { DropdownMenuItem } from '@nuxt/ui'
 import { useAuthStore } from '@/stores/auth'
 
-defineProps<{
-  selectionMode: boolean
-}>()
+withDefaults(
+  defineProps<{
+    selectionMode: boolean
+    /** Il filtro c'è solo nella galleria: "Accadde oggi" mostra un giorno fisso. */
+    showFilters?: boolean
+    title?: string
+  }>(),
+  { showFilters: true, title: undefined },
+)
 
 const emit = defineEmits<{
   openFilters: []
@@ -44,14 +62,34 @@ const emit = defineEmits<{
 }>()
 
 const auth = useAuthStore()
+const route = useRoute()
 
-const menuItems: DropdownMenuItem[] = [
-  {
-    label: 'Esci',
-    icon: 'i-lucide-log-out',
-    onSelect: () => auth.logout(),
-  },
-]
+// La voce della sezione corrente è evidenziata
+const sectionItems = computed<DropdownMenuItem[]>(() =>
+  [
+    { label: 'Galleria', icon: 'i-lucide-images', to: { name: 'gallery' }, routeName: 'gallery' },
+    {
+      label: 'Pic of the day',
+      icon: 'i-lucide-sparkles',
+      to: { name: 'pic-of-the-day' },
+      routeName: 'pic-of-the-day',
+    },
+    {
+      label: 'Accadde oggi',
+      icon: 'i-lucide-calendar-heart',
+      to: { name: 'on-this-day' },
+      routeName: 'on-this-day',
+    },
+  ].map(({ routeName, ...item }) => ({
+    ...item,
+    color: route.name === routeName ? 'primary' : undefined,
+  })),
+)
+
+const accountItems = computed<DropdownMenuItem[][]>(() => [
+  ...(auth.user?.email ? [[{ label: auth.user.email, type: 'label' as const }]] : []),
+  [{ label: 'Esci', icon: 'i-lucide-log-out', onSelect: () => auth.logout() }],
+])
 </script>
 
 <style scoped>
@@ -62,14 +100,26 @@ const menuItems: DropdownMenuItem[] = [
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 0.5rem;
   padding: 0.375rem 0.5rem;
   background: white;
   border-bottom: 1px solid #e5e7eb;
 }
 
-.toolbar-left {
+.toolbar-left,
+.toolbar-right {
   display: flex;
   align-items: center;
   gap: 0.125rem;
+}
+
+.toolbar-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  color: #0f172a;
 }
 </style>

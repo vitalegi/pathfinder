@@ -60,6 +60,7 @@ public class MediaService {
             cursorMediaId = decoded.mediaId();
         }
 
+        validateTakenDay(request.takenMonth(), request.takenDay());
         var criteria = new MediaSearchCriteria( //
                 toTagFilters(request.tagFilters()), //
                 request.kinds(), //
@@ -73,6 +74,8 @@ public class MediaService {
                 request.maxLat(), //
                 request.minLon(), //
                 request.maxLon(), //
+                request.takenMonth(), //
+                request.takenDay(), //
                 SortDirection.ASC.equals(sortDir), //
                 cursorTakenAt, //
                 cursorMediaId, //
@@ -81,15 +84,7 @@ public class MediaService {
 
         var hasMore = rows.size() > pageSize;
         List<Media> pageRows = hasMore ? rows.subList(0, pageSize) : rows;
-        var mediaIds = pageRows.stream().map(Media::mediaId).toList();
-
-        var assetsByMediaId = mediaAssetRepository.findByMediaIds(mediaIds).stream() //
-                .map(this::withSecureLink) //
-                .collect(Collectors.groupingBy(MediaAssetDto::mediaId));
-        var tagsByMediaId = mediaTagValueRepository.findValuesByMediaIds(mediaIds);
-        var items = pageRows.stream().map(m -> toSummary(m, //
-                assetsByMediaId.getOrDefault(m.mediaId(), List.of()), //
-                tagsByMediaId.getOrDefault(m.mediaId(), List.of()))).toList();
+        var items = toSummaries(pageRows);
 
         String nextCursor = null;
         if (hasMore && !pageRows.isEmpty()) {
@@ -98,6 +93,30 @@ public class MediaService {
         }
 
         return new PageResponse<>(items, nextCursor);
+    }
+
+    /** Media con asset (URL firmati) e tag, nello stesso ordine della lista ricevuta. */
+    public List<MediaSummaryDto> toSummaries(List<Media> media) {
+        var mediaIds = media.stream().map(Media::mediaId).toList();
+        var assetsByMediaId = mediaAssetRepository.findByMediaIds(mediaIds).stream() //
+                .map(this::withSecureLink) //
+                .collect(Collectors.groupingBy(MediaAssetDto::mediaId));
+        var tagsByMediaId = mediaTagValueRepository.findValuesByMediaIds(mediaIds);
+        return media.stream().map(m -> toSummary(m, //
+                assetsByMediaId.getOrDefault(m.mediaId(), List.of()), //
+                tagsByMediaId.getOrDefault(m.mediaId(), List.of()))).toList();
+    }
+
+    private void validateTakenDay(Integer month, Integer day) {
+        if (month == null && day == null) {
+            return;
+        }
+        if (month == null || day == null) {
+            throw new BadRequestException("takenMonth and takenDay must be set together");
+        }
+        if (month < 1 || month > 12 || day < 1 || day > 31) {
+            throw new BadRequestException("takenMonth must be 1-12 and takenDay 1-31");
+        }
     }
 
     private List<MediaSearchCriteria.TagFilter> toTagFilters(List<MediaSearchRequestDto.TagFilterDto> dtos) {

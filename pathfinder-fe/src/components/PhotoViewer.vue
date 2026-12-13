@@ -35,6 +35,7 @@
           </svg>
         </UButton>
         <UButton
+          v-if="selectable"
           class="round check"
           color="neutral"
           variant="outline"
@@ -123,12 +124,17 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
  */
 type InfoMode = 'none' | 'summary' | 'all'
 
-const props = defineProps<{
-  media: MediaSummaryDto
-  selected: string[]
-  hasPrev: boolean
-  hasNext: boolean
-}>()
+const props = withDefaults(
+  defineProps<{
+    media: MediaSummaryDto
+    selected: string[]
+    hasPrev: boolean
+    hasNext: boolean
+    /** Pulsante di selezione: assente dove non c'è una selezione multipla (Pic of the day). */
+    selectable?: boolean
+  }>(),
+  { selectable: true },
+)
 
 const emit = defineEmits<{
   close: []

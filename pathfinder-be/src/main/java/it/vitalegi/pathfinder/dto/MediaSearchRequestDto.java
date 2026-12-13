@@ -21,7 +21,9 @@ public record MediaSearchRequestDto(
         Double maxLon,
         String sortDir,     // "asc" | "desc", default "desc"
         String cursor,
-        Integer pageSize
+        Integer pageSize,
+        Integer takenMonth, // 1-12, insieme a takenDay: media scattati in quel giorno di qualunque anno (Europe/Rome)
+        Integer takenDay    // 1-31
 ) {
     public record TagFilterDto(UUID tagId, List<String> values) {
     }

@@ -10,6 +10,8 @@ import it.vitalegi.pathfinder.service.DownloadLinkService;
 import it.vitalegi.pathfinder.service.MediaDownloadService;
 import it.vitalegi.pathfinder.service.MediaService;
 import it.vitalegi.pathfinder.service.MediaTagService;
+import it.vitalegi.pathfinder.service.PicOfTheDayService;
+import it.vitalegi.pathfinder.constant.AppZone;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
@@ -24,6 +26,7 @@ import jakarta.ws.rs.core.StreamingOutput;
 import org.eclipse.microprofile.jwt.JsonWebToken;
 import org.jboss.logging.Logger;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
@@ -41,6 +44,8 @@ public class MediaResource {
     @Inject
     MediaTagService mediaTagService;
     @Inject
+    PicOfTheDayService picOfTheDayService;
+    @Inject
     JsonWebToken jwt;
     @Inject
     Logger log;
@@ -54,6 +59,17 @@ public class MediaResource {
         var userId = jwt.getSubject();
         log.infof("Request from %s", userId);
         return mediaService.search(request);
+    }
+
+    /** Media del giorno (Europe/Rome); 204 se non c'è nessun media. */
+    @GET
+    @Produces(MediaType.APPLICATION_JSON)
+    @Path("/pic-of-the-day")
+    @Authenticated
+    public Response picOfTheDay() {
+        return picOfTheDayService.getPicOfTheDay(LocalDate.now(AppZone.ROME)) //
+                .map(media -> Response.ok(media).build()) //
+                .orElseGet(() -> Response.noContent().build());
     }
 
     @POST

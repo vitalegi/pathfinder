@@ -59,6 +59,32 @@ export interface MediaSearchRequestDto {
   sortDir: 'asc' | 'desc'
   cursor: string | null
   pageSize: number | null
+  /** 1-12, insieme a takenDay: media scattati in quel giorno di qualunque anno (Europe/Rome) */
+  takenMonth: number | null
+  takenDay: number | null
+}
+
+/** Richiesta senza filtri: base da completare con i campi che servono. */
+export function emptySearchRequest(): MediaSearchRequestDto {
+  return {
+    tagFilters: null,
+    kinds: null,
+    takenAfter: null,
+    takenBefore: null,
+    minWidth: null,
+    maxWidth: null,
+    minHeight: null,
+    maxHeight: null,
+    minLat: null,
+    maxLat: null,
+    minLon: null,
+    maxLon: null,
+    sortDir: 'desc',
+    cursor: null,
+    pageSize: null,
+    takenMonth: null,
+    takenDay: null,
+  }
 }
 
 export interface PageResponse<T> {

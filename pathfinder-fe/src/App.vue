@@ -7,9 +7,9 @@ import InstallPrompt from '@/components/InstallPrompt.vue'
 const auth = useAuthStore()
 const route = useRoute()
 
-// La galleria ha una toolbar dedicata (filtro, menu con logout, Seleziona),
-// quindi qui nascondiamo la barra generica per non duplicarla.
-const showGlobalMenubar = computed(() => route.name !== 'gallery')
+// Galleria, Accadde oggi e Pic of the day hanno una toolbar o un viewer propri
+// (meta.ownToolbar), quindi qui nascondiamo la barra generica per non duplicarla.
+const showGlobalMenubar = computed(() => !route.meta.ownToolbar)
 
 function handleLogout() {
   auth.logout()
@@ -39,7 +39,11 @@ function handleLogout() {
     </nav>
 
     <main class="container">
-      <RouterView />
+      <!-- key sul nome della rotta: galleria e "Accadde oggi" usano lo stesso componente e senza key
+           Vue riuserebbe l'istanza (niente onMounted, stato della selezione condiviso) -->
+      <RouterView v-slot="{ Component, route: viewRoute }">
+        <component :is="Component" :key="String(viewRoute.name)" />
+      </RouterView>
     </main>
 
     <InstallPrompt />

@@ -7,6 +7,7 @@ import type {
   TagFilterDto,
 } from '@/types/media'
 import type { Kind } from '@/types/media'
+import { emptySearchRequest } from '@/types/media'
 
 export interface GalleryFilters {
   tagFilters: TagFilterDto[]
@@ -23,8 +24,8 @@ interface MediaState {
   filters: GalleryFilters
 }
 
-const DEFAULT_PAGE_SIZE_FIRST_BATCH = 12
-const DEFAULT_PAGE_SIZE = 6
+export const DEFAULT_PAGE_SIZE_FIRST_BATCH = 12
+export const DEFAULT_PAGE_SIZE = 6
 
 function defaultFilters(): GalleryFilters {
   return { tagFilters: [], kind: [], sortDir: 'desc' }
@@ -62,18 +63,9 @@ export const useMediaStore = defineStore('media', {
       this.error = null
 
       const request: MediaSearchRequestDto = {
+        ...emptySearchRequest(),
         tagFilters: this.filters.tagFilters.length ? this.filters.tagFilters : null,
         kinds: this.filters.kind,
-        takenAfter: null,
-        takenBefore: null,
-        minWidth: null,
-        maxWidth: null,
-        minHeight: null,
-        maxHeight: null,
-        minLat: null,
-        maxLat: null,
-        minLon: null,
-        maxLon: null,
         sortDir: this.filters.sortDir,
         cursor: this.cursor,
         pageSize: this.cursor === null ? DEFAULT_PAGE_SIZE_FIRST_BATCH : DEFAULT_PAGE_SIZE,

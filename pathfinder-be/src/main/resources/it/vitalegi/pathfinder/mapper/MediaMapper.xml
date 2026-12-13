@@ -44,6 +44,11 @@
             <if test="maxLat != null">AND gps_latitude &lt;= #{maxLat}</if>
             <if test="minLon != null">AND gps_longitude &gt;= #{minLon}</if>
             <if test="maxLon != null">AND gps_longitude &lt;= #{maxLon}</if>
+            <!-- "Accadde oggi": stesso giorno e mese in qualunque anno, nel fuso di AppZone -->
+            <if test="takenMonth != null and takenDay != null">
+                AND EXTRACT(MONTH FROM taken_at AT TIME ZONE 'Europe/Rome') = #{takenMonth}
+                AND EXTRACT(DAY FROM taken_at AT TIME ZONE 'Europe/Rome') = #{takenDay}
+            </if>
             <if test="cursorTakenAt != null and cursorMediaId != null">
                 <choose>
                     <when test="ascending">AND (taken_at, media_id) &gt; (#{cursorTakenAt}, #{cursorMediaId})</when>

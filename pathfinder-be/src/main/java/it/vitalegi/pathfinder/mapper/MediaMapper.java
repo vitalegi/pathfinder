@@ -18,6 +18,9 @@ import java.util.UUID;
 @Mapper
 public interface MediaMapper {
 
+    @Select("SELECT * FROM media WHERE media_id = #{mediaId}")
+    Media findById(@Param("mediaId") UUID mediaId);
+
     @Select("SELECT * FROM media WHERE sha256 = #{sha256}")
     Media findBySha256(@Param("sha256") String sha256);
 
