@@ -170,9 +170,9 @@ in [platform-3](https://github.com/vitalegi/platform-3/blob/main/docs/architectu
   - In alto a sinistra il menu delle sezioni (icona hamburger: Galleria, Pic of the day, Accadde oggi) e il filtro, che apre un bottom sheet a scomparsa dall'alto.
   - In alto a destra "Seleziona", che diventa "Annulla" (testuale) durante la selezione, e l'avatar con l'email e "Esci".
   - Le rotte con `meta.ownToolbar` disegnano la propria toolbar (`App.vue` nasconde quella globale). `RouterView` usa come `key` il nome della rotta, così galleria e "Accadde oggi" hanno istanze separate di `GalleryView`.
+  - In basso al centro il contatore ("3 selezionati"); in basso a destra condividi/download/elimina.
 - **Accadde oggi** (`/on-this-day/:mediaId?`, `GalleryView` con `mode="onThisDay"`, store `onThisDay.ts`): media con giorno/mese di oggi (Europe/Rome) di tutti gli anni, dal più recente, con un'intestazione per anno (`PhotoGrid` `sections-by-year`). Nessun filtro né ordinamento; al ritorno sulla pagina (`visibilitychange`) ricarica se il giorno è cambiato.
 - **Pic of the day** (`/pic-of-the-day`, `PicOfTheDayView`): apre direttamente il viewer sul media del giorno, senza selezione né frecce; la chiusura torna alla pagina precedente o alla galleria.
-  - In basso al centro il contatore ("3 selezionati"); in basso a destra condividi/download/elimina.
 - **Filtri (fatti)**: per tag (raggruppati namespace/name) e ordinamento per `takenAt` asc/desc. I filtri attivi sono **riflessi nella query string** e sopravvivono a un F5. Ricerca testuale eventualmente in una seconda fase.
 - **Azioni multiple**: download (zip dal backend) e share (zip dal backend + pannello di condivisione di sistema).
 
