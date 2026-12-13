@@ -8,6 +8,9 @@
         controls
         autoplay
         playsinline
+        @play="videoPlaying = true"
+        @pause="videoPlaying = false"
+        @ended="videoPlaying = false"
       ></video>
       <img v-else :src="assetUrl('photo')" class="media" :alt="media.filename" />
 
@@ -35,7 +38,6 @@
           </svg>
         </UButton>
         <UButton
-          v-if="selectable"
           class="round check"
           color="neutral"
           variant="outline"
@@ -73,7 +75,11 @@
         @click="emit('next')"
       />
 
-      <p v-if="infoMode === 'none'" class="summary-line" :class="{ video: media.kind === 'VIDEO' }">
+      <p
+        v-if="infoMode === 'none' && !videoPlaying"
+        class="summary-line"
+        :class="{ video: media.kind === 'VIDEO' }"
+      >
         {{ summary }}
       </p>
 
@@ -114,7 +120,7 @@ import { useTagsStore } from '@/stores/tags'
 import { resolveTags, summaryLine } from '@/utils/mediaInfo'
 import MediaInfoGlass from '@/components/MediaInfoGlass.vue'
 import MediaInfoDetails from '@/components/MediaInfoDetails.vue'
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 
 /**
  * none:    solo la riga minima (data · album)
@@ -124,17 +130,12 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
  */
 type InfoMode = 'none' | 'summary' | 'all'
 
-const props = withDefaults(
-  defineProps<{
-    media: MediaSummaryDto
-    selected: string[]
-    hasPrev: boolean
-    hasNext: boolean
-    /** Pulsante di selezione: assente dove non c'è una selezione multipla (Pic of the day). */
-    selectable?: boolean
-  }>(),
-  { selectable: true },
-)
+const props = defineProps<{
+  media: MediaSummaryDto
+  selected: string[]
+  hasPrev: boolean
+  hasNext: boolean
+}>()
 
 const emit = defineEmits<{
   close: []
@@ -148,6 +149,12 @@ const isWide = useMediaQuery('(min-width: 900px)')
 const tagsStore = useTagsStore()
 
 const infoMode = ref<InfoMode>('none')
+// Mentre un video è in riproduzione la riga minima (data · album) è nascosta; torna in pausa o alla fine
+const videoPlaying = ref(false)
+watch(
+  () => props.media.mediaId,
+  () => (videoPlaying.value = false),
+)
 
 const resolvedTags = computed(() => resolveTags(props.media, tagsStore.tagIndex))
 const summary = computed(() => summaryLine(props.media, resolvedTags.value))

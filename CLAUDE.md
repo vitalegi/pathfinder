@@ -159,7 +159,7 @@ in [platform-3](https://github.com/vitalegi/platform-3/blob/main/docs/architectu
 - **Griglia**: celle quadrate, 3 colonne fisse su mobile; su schermi più grandi il numero di colonne varia con le celle fisse a 300 px. Icona play sulle preview dei video. Infinite scroll.
 - **Asset per contesto**: `THUMB_SMALL` nella griglia (`THUMB_LARGE` quando le colonne diventeranno dinamiche), `PREVIEW` nel viewer (anche per i video), `ORIGINAL` solo su richiesta di qualità massima (funzionalità futura).
 - **Pannello info nel viewer**: pulsante "i" (anche tasto `I`; `Esc` chiude le info).
-  - Info chiuse: riga minima semitrasparente in basso, "data · album".
+  - Info chiuse: riga minima semitrasparente in basso, "data · album". Mentre un video è in riproduzione è nascosta; torna in pausa o alla fine.
   - Mobile: scheda glass in basso (`MediaInfoGlass`); "N tag ›" apre l'overlay scorrevole con tutti i dettagli.
   - Desktop (≥ 900 px): barra laterale a destra con tutti i dettagli (`MediaInfoDetails`, usato anche dall'overlay mobile). Formattazione in `utils/mediaInfo.ts`.
 - **Viewer**: overlay sulla stessa route e sullo stesso componente della griglia (`/gallery/:mediaId?` su `GalleryView`), così scroll e dati non si perdono. Con swipe o frecce si passa al media successivo/precedente; all'uscita la griglia torna sul media di partenza. Video senza preload: si mostra la preview finché il video non è pronto, con play/pausa, barra di avanzamento con minutaggio e fast forward se possibile.
