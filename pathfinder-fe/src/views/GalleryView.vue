@@ -2,7 +2,7 @@
   <div :inert="!!currentMedia" class="gallery-page">
     <GalleryToolbar
       :selection-mode="selectionMode"
-      :show-filters="!isOnThisDay"
+      :show-filters="isGallery"
       :title="toolbarTitle"
       @open-filters="filtersOpen = true"
       @toggle-selection-mode="toggleSelectionMode"
@@ -16,7 +16,7 @@
       :loading="list.loading"
       :has-more="list.hasMore"
       :sections-by-year="isOnThisDay"
-      :empty-text="isOnThisDay ? 'Nessuna foto o video scattati in questo giorno' : undefined"
+      :empty-text="emptyText"
       @open="openPhoto"
       @toggle-selection="toggleSelection"
       @load-more="loadMore"
@@ -36,7 +36,7 @@
   />
 
   <FilterSheet
-    v-if="!isOnThisDay"
+    v-if="isGallery"
     v-model:visible="filtersOpen"
     :tag-filters="mediaStore.filters.tagFilters"
     :sort-dir="mediaStore.filters.sortDir"
@@ -63,15 +63,18 @@ import FilterSheet from '@/components/FilterSheet.vue'
 import SelectionBar from '@/components/SelectionBar.vue'
 import { useMediaStore } from '@/stores/media'
 import { useOnThisDayStore } from '@/stores/onThisDay'
-import { dayInRome, formatDayLabel } from '@/utils/onThisDay'
+import { usePicsOfTheDayStore } from '@/stores/picsOfTheDay'
+import { dateKeyInRome, dayInRome, formatDayLabel } from '@/utils/onThisDay'
 import type { Kind, TagFilterDto } from '@/types/media'
 import { downloadMedia } from '@/services/mediaDownload'
 
 /**
  * gallery:   tutti i media, con filtri riflessi nella query string
  * onThisDay: "Accadde oggi", i media scattati nel giorno e mese di oggi, divisi per anno e senza filtri
+ * picsOfTheDay: "Pics of the day", i media del giorno scelti dal backend, senza filtri
  */
-const props = withDefaults(defineProps<{ mediaId?: string; mode?: 'gallery' | 'onThisDay' }>(), {
+type Mode = 'gallery' | 'onThisDay' | 'picsOfTheDay'
+const props = withDefaults(defineProps<{ mediaId?: string; mode?: Mode }>(), {
   mediaId: undefined,
   mode: 'gallery',
 })
@@ -80,20 +83,40 @@ const route = useRoute()
 const router = useRouter()
 const mediaStore = useMediaStore()
 const onThisDayStore = useOnThisDayStore()
+const picsOfTheDayStore = usePicsOfTheDayStore()
 
+const isGallery = computed(() => props.mode === 'gallery')
 const isOnThisDay = computed(() => props.mode === 'onThisDay')
-// Lista mostrata: i due store espongono gli stessi campi per griglia e viewer
-const list = computed(() => (isOnThisDay.value ? onThisDayStore : mediaStore))
-const routeName = computed(() => (isOnThisDay.value ? 'on-this-day' : 'gallery'))
-const toolbarTitle = computed(() =>
-  isOnThisDay.value && onThisDayStore.day
-    ? `Accadde oggi · ${formatDayLabel(onThisDayStore.day)}`
-    : undefined,
-)
+// Lista mostrata: gli store espongono gli stessi campi per griglia e viewer
+const list = computed(() => {
+  if (props.mode === 'onThisDay') return onThisDayStore
+  if (props.mode === 'picsOfTheDay') return picsOfTheDayStore
+  return mediaStore
+})
+const ROUTE_NAMES: Record<Mode, string> = {
+  gallery: 'gallery',
+  onThisDay: 'on-this-day',
+  picsOfTheDay: 'pics-of-the-day',
+}
+const routeName = computed(() => ROUTE_NAMES[props.mode])
+const toolbarTitle = computed(() => {
+  if (props.mode === 'picsOfTheDay') return 'Pics of the day'
+  if (props.mode === 'onThisDay' && onThisDayStore.day)
+    return `Accadde oggi · ${formatDayLabel(onThisDayStore.day)}`
+  return undefined
+})
+const emptyText = computed(() => {
+  if (props.mode === 'onThisDay') return 'Nessuna foto o video scattati in questo giorno'
+  if (props.mode === 'picsOfTheDay')
+    return picsOfTheDayStore.error ?? 'Non ci sono ancora foto o video'
+  return undefined
+})
 
 // Se l'app resta aperta oltre la mezzanotte, tornando in primo piano si passa al nuovo giorno
 function loadToday() {
-  void onThisDayStore.loadDay(dayInRome(new Date()))
+  const now = new Date()
+  if (props.mode === 'onThisDay') void onThisDayStore.loadDay(dayInRome(now))
+  else if (props.mode === 'picsOfTheDay') void picsOfTheDayStore.loadDay(dateKeyInRome(now))
 }
 
 function onVisibilityChange() {
@@ -131,7 +154,7 @@ function parseKindFiltersFromQuery(raw: unknown): Kind[] {
 // Se lo store ha già dati (si torna da un overlay o da un'altra route), non
 // tocca nulla: scroll e dati restano quelli di prima, nessun refetch.
 onMounted(async () => {
-  if (isOnThisDay.value) {
+  if (!isGallery.value) {
     loadToday()
     document.addEventListener('visibilitychange', onVisibilityChange)
     return
@@ -246,7 +269,7 @@ async function deleteSelected() {
 watch(
   () => mediaStore.filters,
   (filters) => {
-    if (isOnThisDay.value) return
+    if (!isGallery.value) return
     const query: Record<string, string> = { ...(route.query as Record<string, string>) }
     query.sort = filters.sortDir
     if (filters.tagFilters.length > 0) query.tags = JSON.stringify(filters.tagFilters)

@@ -18,10 +18,6 @@ public class MediaRepository {
     @Inject
     MediaMapper mapper;
 
-    public Optional<Media> findById(UUID mediaId) {
-        return Optional.ofNullable(mapper.findById(mediaId));
-    }
-
     public Optional<Media> findBySha256(String sha256) {
         return Optional.ofNullable(mapper.findBySha256(sha256));
     }

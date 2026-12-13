@@ -33,6 +33,12 @@ export function dayInRome(date: Date): MonthDay {
   return { month, day }
 }
 
+/** Data di calendario a Roma in formato ISO ("2026-12-13"): identifica il giorno dei "Pics of the day". */
+export function dateKeyInRome(date: Date): string {
+  const { year, month, day } = partsInRome(date)
+  return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+}
+
 /** Anno di scatto a Roma (un media della notte di Capodanno in UTC può essere dell'anno dopo). */
 export function yearInRome(takenAt: string): number {
   return partsInRome(new Date(takenAt)).year

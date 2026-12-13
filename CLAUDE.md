@@ -96,18 +96,18 @@ in [platform-3](https://github.com/vitalegi/platform-3/blob/main/docs/architectu
   - Mappatura: `map-underscore-to-camel-case` e `arg-name-based-constructor-auto-mapping` costruiscono i record abbinando le colonne ai nomi dei parametri, che sono disponibili perché il pom compila con `-parameters`. Ogni parametro del costruttore deve avere una colonna: per esempio `NULL AS url` per `MediaAssetDto`.
   - `UuidTypeHandler` (`@MappedTypes`, registrato in automatico) serve perché MyBatis 3.5 non gestisce gli UUID. Gli `Instant` usano l'handler incluso in MyBatis.
   - ⚠️ Nell'XML `#{lista.size}` non funziona (MyBatis non legge proprietà dalle collezioni): si usa `<bind name="n" value="lista.size()"/>`.
-- Migrazioni Flyway in `src/main/resources/db/migration` (`migrate-at-start`), ultima `V0.0.5__pic-of-the-day.sql`.
+- Migrazioni Flyway in `src/main/resources/db/migration` (`migrate-at-start`), ultima `V0.0.6__pics-of-the-day.sql`.
 - **Dockerfile**: `pathfinder-be/Dockerfile`, multi-stage. Lo stage di build (`maven:3.9.16-eclipse-temurin-21`, stessa versione del wrapper: aggiornarle insieme) gira su `--platform=$BUILDPLATFORM` e fa `mvn package -DskipTests` (i test sono nella CI); lo stage runtime e' `eclipse-temurin:21-jre-alpine`, utente non-root `app`, `java -jar quarkus-run.jar`, `HEALTHCHECK` con il wget di busybox su `/q/health/live`. Il wrapper `mvnw` non si usa nell'immagine: senza `unzip` scarica il tar.gz e il controllo SHA (calcolato sullo zip) fallisce. Rimossi `quarkus-container-image-docker` e `src/main/docker`.
 - **Variabili d'ambiente** (da `application.properties`): datasource Quarkus, `CORS_ORIGINS`, `QUARKUS_OIDC_AUTH_SERVER_URL` e `QUARKUS_OIDC_CLIENT_ID` (il backend valida solo l'access token: `application-type=service`, claim `token_use=access` e `client_id`), `INGEST_API_KEY`, `MEDIA_SECURE_LINK_SECRET`, `MEDIA_SECURE_LINK_BASEURL`, `MEDIA_LOCAL_DIR`, `MEDIA_DOWNLOAD_LINK_SECRET` (TTL dei link di download: 120 s).
 
-### Modello dati (stato attuale dopo V0.0.5)
+### Modello dati (stato attuale dopo V0.0.6)
 - **media**: `media_id`, `filename`, `kind` (image/video), coordinate GPS + `gps_altitude`, `width`, `height`, `size_bytes`, `duration_milliseconds`, `content_type`, `taken_at`, `create_date`, `last_updated`, `sha256` (UNIQUE), `pipeline_version`
 - **media_asset**: `media_asset_id`, `media_id`, `asset_kind` (`THUMB_SMALL`/`THUMB_LARGE`/`PREVIEW`/`ORIGINAL`), `width`, `height`, `size_bytes`, `content_type`, `storage_path`. La durata sta solo su media.
 - **tag**: `tag_id`, `source` (`FILE_METADATA`/`FOLDER_PATH`/`USER`), `namespace`, `name`, con UNIQUE(source, namespace, name)
 - **media_tag_value**: `media_tag_id`, `media_id`, `tag_id`, `entry_source` (`AUTOMATIC`/`USER_INPUT`), `value`, con UNIQUE(media_id, tag_id, value)
   - Più valori per la stessa coppia media/tag sono ammessi (più località, più persone).
   - Tag "solo etichetta": `value` non è nullable ed è uguale al name o a un valore fisso.
-- **pic_of_the_day**: `day` (PK, giorno Europe/Rome), `media_id` (FK, `ON DELETE CASCADE`), `create_date`. Tiene solo le ultime 30 righe (`PicOfTheDayRepository.HISTORY_SIZE`).
+- **pics_of_the_day**: `day` (giorno Europe/Rome), `position` (ordine di scelta), `media_id` (FK, `ON DELETE CASCADE`), `create_date`, con PK(day, media_id). Tiene solo gli ultimi 30 giorni (`PicsOfTheDayRepository.HISTORY_DAYS`). [superato] `pic_of_the_day` con un media al giorno (V0.0.5).
 - Path degli asset costante per media (hash sha256 + estensione, es. `/preview/{hash}.jpg`), mentre cambiano solo i parametri di firma: il path si può usare come chiave di cache.
 - In futuro: associare media e tag a utenti/gruppi per definire coni di visibilità.
 
@@ -117,7 +117,7 @@ in [platform-3](https://github.com/vitalegi/platform-3/blob/main/docs/architectu
   - Gli item sono `MediaSummaryDto` con una lista di `MediaAssetDto`, ciascuno con l'URL firmato già pronto per tutti i formati.
   - Ogni item ha anche `tags: [{tagId, value}]` in forma compatta: namespace e name si ricavano dal `tagId` con lo store `tags.ts` (da `GET /tags`). Misurato il 2026-11-27 su 66k media / 944k valori: +0,6–2,2 ms a pagina da 60 e circa +3 KB gzip. Non usare il formato `MediaTagDto`, che raddoppia la risposta.
   - `takenMonth` + `takenDay` (insieme, oppure nessuno dei due; altrimenti 400): media scattati in quel giorno/mese di qualsiasi anno, calcolato in Europe/Rome (`taken_at AT TIME ZONE 'Europe/Rome'`). Usato da "Accadde oggi".
-- `GET /media/pic-of-the-day` (`@Authenticated`): media del giorno (`MediaSummaryDto`), 204 se non ci sono media. Scelto a caso alla prima richiesta del giorno (Europe/Rome, `AppZone.ROME`), uguale per tutti gli utenti, escludendo gli ultimi 30 mostrati (se sono stati mostrati tutti, ne ripropone uno). Nessuno scheduler; le richieste concorrenti convergono con `ON CONFLICT (day) DO NOTHING` e rilettura (`PicOfTheDayService`).
+- `GET /media/pics-of-the-day` (`@Authenticated`): i 10 media del giorno (`List<MediaSummaryDto>`, nell'ordine di scelta), lista vuota se non ci sono media. Scelti a caso alla prima richiesta del giorno (Europe/Rome, `AppZone.ROME`), uguali per tutti gli utenti, evitando quelli mostrati negli ultimi 30 giorni (se non bastano, si completa con quelli già mostrati). Nessuno scheduler; le richieste concorrenti si serializzano con `LOCK TABLE pics_of_the_day IN SHARE ROW EXCLUSIVE MODE` e rilettura (`PicsOfTheDayService`). [superato] `GET /media/pic-of-the-day` con un solo media.
 - `GET /tags`: namespace → tag → valori distinti, per il pannello dei filtri. Niente `mediaCount`; i tag "solo etichetta" sono una singola entry in `values`.
 - Login, refresh, logout e `me` **non sono più nel backend**: sono del servizio condiviso `auth` (`/api/auth/{config,callback,refresh,logout,me}`; refresh token in cookie `HttpOnly; Secure; SameSite=Strict`).
 - `POST /internal/ingest`: token statico (`INGEST_API_KEY`) + regola Cloudflare Access dedicata.
@@ -167,12 +167,12 @@ in [platform-3](https://github.com/vitalegi/platform-3/blob/main/docs/architectu
   - Desktop: il click sull'anteprima apre sempre il media; si seleziona solo con il pallino in alto a destra. Esc esce dalla selezione. Il tasto destro è stato rimosso. **[verificato]** Lo shift-click a range non è implementato (nel frontend non c'è gestione di `shiftKey`).
   - Mobile: fuori dalla selezione, tap apre e long-press avvia la selezione; durante la selezione, tap seleziona/deseleziona e long-press apre comunque il media.
 - **Toolbar mobile** (fatta: `GalleryToolbar`, `FilterSheet`, `SelectionBar`, store `tags.ts`):
-  - In alto a sinistra il menu delle sezioni (icona hamburger: Galleria, Pic of the day, Accadde oggi) e il filtro, che apre un bottom sheet a scomparsa dall'alto.
+  - In alto a sinistra il menu delle sezioni (icona hamburger: Galleria, Pics of the day, Accadde oggi) e il filtro, che apre un bottom sheet a scomparsa dall'alto.
   - In alto a destra "Seleziona", che diventa "Annulla" (testuale) durante la selezione, e l'avatar con l'email e "Esci".
-  - Le rotte con `meta.ownToolbar` disegnano la propria toolbar (`App.vue` nasconde quella globale). `RouterView` usa come `key` il nome della rotta, così galleria e "Accadde oggi" hanno istanze separate di `GalleryView`.
+  - Le rotte con `meta.ownToolbar` disegnano la propria toolbar (`App.vue` nasconde quella globale). `RouterView` usa come `key` il nome della rotta, così galleria, "Accadde oggi" e "Pics of the day" hanno istanze separate di `GalleryView`.
   - In basso al centro il contatore ("3 selezionati"); in basso a destra condividi/download/elimina.
 - **Accadde oggi** (`/on-this-day/:mediaId?`, `GalleryView` con `mode="onThisDay"`, store `onThisDay.ts`): media con giorno/mese di oggi (Europe/Rome) di tutti gli anni, dal più recente, con un'intestazione per anno (`PhotoGrid` `sections-by-year`). Nessun filtro né ordinamento; al ritorno sulla pagina (`visibilitychange`) ricarica se il giorno è cambiato.
-- **Pic of the day** (`/pic-of-the-day`, `PicOfTheDayView`): apre direttamente il viewer sul media del giorno, senza selezione né frecce; la chiusura torna alla pagina precedente o alla galleria.
+- **Pics of the day** (`/pics-of-the-day/:mediaId?`, `GalleryView` con `mode="picsOfTheDay"`, store `picsOfTheDay.ts`): griglia dei 10 media del giorno, il tap apre il viewer. Nessun filtro; al ritorno sulla pagina ricarica se il giorno è cambiato. [superato] viewer diretto su un solo media (`PicOfTheDayView`).
 - **Filtri (fatti)**: per tag (raggruppati namespace/name) e ordinamento per `takenAt` asc/desc. I filtri attivi sono **riflessi nella query string** e sopravvivono a un F5. Ricerca testuale eventualmente in una seconda fase.
 - **Azioni multiple**: download (zip dal backend) e share (zip dal backend + pannello di condivisione di sistema).
 

@@ -34,10 +34,11 @@ const router = createRouter({
       props: (route) => ({ mediaId: route.params.mediaId || undefined, mode: 'onThisDay' }),
     },
     {
-      path: '/pic-of-the-day',
-      name: 'pic-of-the-day',
-      component: () => import('../views/PicOfTheDayView.vue'),
+      path: '/pics-of-the-day/:mediaId?',
+      name: 'pics-of-the-day',
+      component: () => import('../views/GalleryView.vue'),
       meta: { requiresAuth: true, ownToolbar: true },
+      props: (route) => ({ mediaId: route.params.mediaId || undefined, mode: 'picsOfTheDay' }),
     },
     {
       path: '/callback',
