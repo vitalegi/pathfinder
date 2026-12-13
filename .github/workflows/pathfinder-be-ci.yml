@@ -40,7 +40,7 @@ jobs:
       # risponde 429 alla raffica di download). Si salva anche se la build fallisce, cosi' i tentativi convergono.
       - name: Cache Maven
         id: maven-cache
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: ~/.m2/repository
           key: maven-${{ runner.os }}-${{ hashFiles('pathfinder-be/pom.xml') }}
@@ -54,7 +54,7 @@ jobs:
         run: scripts/mvn-retry.sh -B -ntp verify
       - name: Salva la cache Maven
         if: always() && steps.maven-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: ~/.m2/repository
           key: maven-${{ runner.os }}-${{ hashFiles('pathfinder-be/pom.xml') }}
