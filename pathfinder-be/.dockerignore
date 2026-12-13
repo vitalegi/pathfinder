@@ -14,3 +14,5 @@
 !target/
 !target/quarkus-app/
 !target/quarkus-app/**
+!scripts/
+!scripts/mvn-retry.sh
