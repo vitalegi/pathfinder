@@ -1,34 +1,46 @@
 <template>
   <div ref="scrollEl" class="gallery-scroll">
     <div class="gallery-spacer" :style="{ height: `${rowVirtualizer.getTotalSize()}px` }">
-      <div
+      <template
         v-for="virtualRow in rowVirtualizer.getVirtualItems()"
         :key="elementKey(virtualRow.key)"
-        class="gallery-row"
-        :style="{
-          transform: `translateY(${virtualRow.start}px)`,
-          gridTemplateColumns: `repeat(${columns}, ${cellSize}px)`,
-          gap: `${GAP}px`,
-        }"
       >
-        <PhotoCell
-          v-for="item in rows[virtualRow.index]"
-          :key="item.mediaId"
-          :item="item"
-          :selection-mode="selectionMode"
-          :is-selected="selected.includes(item.mediaId)"
-          :selection-index="selectionIndexOf(item.mediaId)"
-          :style="{ width: `${cellSize}px`, height: `${cellSize}px` }"
-          @open="emit('open', $event)"
-          @toggle-selection="emit('toggleSelection', $event)"
-        />
-      </div>
+        <h2
+          v-if="rows[virtualRow.index]?.kind === 'header'"
+          class="gallery-section"
+          :style="{ transform: `translateY(${virtualRow.start}px)`, height: `${SECTION_HEIGHT}px` }"
+        >
+          {{ (rows[virtualRow.index] as HeaderRow).label }}
+        </h2>
+        <div
+          v-else
+          class="gallery-row"
+          :style="{
+            transform: `translateY(${virtualRow.start}px)`,
+            gridTemplateColumns: `repeat(${columns}, ${cellSize}px)`,
+            gap: `${GAP}px`,
+          }"
+        >
+          <PhotoCell
+            v-for="item in (rows[virtualRow.index] as ItemsRow | undefined)?.items ?? []"
+            :key="item.mediaId"
+            :item="item"
+            :selection-mode="selectionMode"
+            :is-selected="selected.includes(item.mediaId)"
+            :selection-index="selectionIndexOf(item.mediaId)"
+            :style="{ width: `${cellSize}px`, height: `${cellSize}px` }"
+            @open="emit('open', $event)"
+            @toggle-selection="emit('toggleSelection', $event)"
+          />
+        </div>
+      </template>
     </div>
 
     <div v-if="loading" class="status-row">Caricamento…</div>
     <div v-else-if="hasMore" class="status-row">
       <UButton label="Carica di più" color="primary" variant="ghost" @click="emit('loadMore')" />
     </div>
+    <div v-else-if="items.length === 0 && emptyText" class="status-row">{{ emptyText }}</div>
   </div>
 </template>
 
@@ -38,6 +50,7 @@ import { useVirtualizer } from '@tanstack/vue-virtual'
 import type { MediaSummaryDto } from '@/types/media'
 import PhotoCell from '@/components/PhotoCell.vue'
 import { useElementWidth } from '@/composables/useElementWidth'
+import { groupByYear } from '@/utils/onThisDay'
 
 const props = defineProps<{
   items: MediaSummaryDto[]
@@ -45,6 +58,10 @@ const props = defineProps<{
   selectionMode: boolean
   loading: boolean
   hasMore: boolean
+  /** Intestazione per ogni anno di scatto ("Accadde oggi"); i media devono arrivare già ordinati per data. */
+  sectionsByYear?: boolean
+  /** Testo mostrato quando non c'è nessun media e non ce ne sono altri da caricare. */
+  emptyText?: string
 }>()
 
 const emit = defineEmits<{
@@ -88,7 +105,28 @@ function chunk<T>(arr: T[], size: number): T[][] {
   return result
 }
 
-const rows = computed(() => chunk(props.items, columns.value))
+// Le righe virtuali sono intestazioni di sezione (anno) oppure righe di `columns` foto
+interface HeaderRow {
+  kind: 'header'
+  label: string
+}
+interface ItemsRow {
+  kind: 'items'
+  items: MediaSummaryDto[]
+}
+type GridRow = HeaderRow | ItemsRow
+
+const SECTION_HEIGHT = 44
+
+const rows = computed<GridRow[]>(() => {
+  const toItemRows = (items: MediaSummaryDto[]): GridRow[] =>
+    chunk(items, columns.value).map((items) => ({ kind: 'items', items }))
+  if (!props.sectionsByYear) return toItemRows(props.items)
+  return groupByYear(props.items).flatMap((section) => [
+    { kind: 'header', label: String(section.year) } satisfies GridRow,
+    ...toItemRows(section.items),
+  ])
+})
 
 function selectionIndexOf(mediaId: string): number | null {
   const index = props.selected.indexOf(mediaId)
@@ -103,13 +141,14 @@ function elementKey(key: number | string | bigint): number | string {
 }
 
 // --- Virtualizzatore verticale: una riga = un item virtuale ---
-// Righe di altezza nota e fissa (celle sempre quadrate), quindi niente
-// misurazione dinamica: estimateSize basta ed è sempre esatto.
+// Righe di altezza nota e fissa (celle sempre quadrate, intestazioni di
+// SECTION_HEIGHT), quindi niente misurazione dinamica: estimateSize basta ed è sempre esatto.
 const rowVirtualizer = useVirtualizer(
   computed(() => ({
     count: rows.value.length,
     getScrollElement: () => scrollEl.value,
-    estimateSize: () => rowHeight.value,
+    estimateSize: (index: number) =>
+      rows.value[index]?.kind === 'header' ? SECTION_HEIGHT : rowHeight.value,
     overscan: 6,
   })),
 )
@@ -120,7 +159,9 @@ const rowVirtualizer = useVirtualizer(
 // adattano in larghezza (legata direttamente a cellSize via style) ma lo
 // spazio verticale tra le righe resta quello vecchio. measure() forza lo
 // scarto della cache e il ricalcolo con il nuovo estimateSize.
-watch(rowHeight, () => rowVirtualizer.value.measure())
+// Con le sezioni per anno, cambiare il numero di colonne sposta le intestazioni
+// su altri indici: anche in quel caso le altezze in cache non valgono più.
+watch([rowHeight, columns], () => rowVirtualizer.value.measure())
 
 // --- Trigger caricamento pagina successiva ---
 // Sostituisce il vecchio IntersectionObserver su un sentinel: qui il
@@ -156,6 +197,19 @@ watch(
 .gallery-spacer {
   position: relative;
   width: 100%;
+}
+
+.gallery-section {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  display: flex;
+  align-items: flex-end;
+  padding: 0 0.75rem 0.375rem;
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: #0f172a;
 }
 
 .gallery-row {

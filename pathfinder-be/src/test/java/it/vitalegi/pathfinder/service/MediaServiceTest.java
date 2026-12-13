@@ -77,7 +77,7 @@ class MediaServiceTest {
 
         mediaAssetRepository.insert(asset);
 
-        var request = new MediaSearchRequestDto(null, null, null, null, null, null, null, null, null, null, null, null, null, null, 2);
+        var request = new MediaSearchRequestDto(null, null, null, null, null, null, null, null, null, null, null, null, null, null, 2, null, null);
 
         var result = mediaService.search(request);
 
@@ -107,7 +107,7 @@ class MediaServiceTest {
         insertAsset(imageId, MediaAssetType.PREVIEW, Kind.IMAGE, "preview/" + imageId + ".jpg");
         insertAsset(videoId, MediaAssetType.PREVIEW, Kind.IMAGE, "preview/" + videoId + ".jpg");
 
-        var request = new MediaSearchRequestDto(null, List.of(Kind.IMAGE), null, null, null, null, null, null, null, null, null, null, SortDirection.DESC, null, null);
+        var request = new MediaSearchRequestDto(null, List.of(Kind.IMAGE), null, null, null, null, null, null, null, null, null, null, SortDirection.DESC, null, null, null, null);
 
         var result = mediaService.search(request);
 
@@ -127,7 +127,7 @@ class MediaServiceTest {
         insertAsset(imageId, MediaAssetType.THUMB_SMALL, Kind.IMAGE, "sample1.png");
         insertAsset(videoId, MediaAssetType.THUMB_SMALL, Kind.IMAGE, "sample2.png");
 
-        var request = new MediaSearchRequestDto(null, null, null, null, null, null, null, null, null, null, null, null, SortDirection.DESC, null, null);
+        var request = new MediaSearchRequestDto(null, null, null, null, null, null, null, null, null, null, null, null, SortDirection.DESC, null, null, null, null);
 
         var result = mediaService.search(request);
 
@@ -147,7 +147,7 @@ class MediaServiceTest {
         var newest = insertMedia(Kind.IMAGE, "c.jpg", Instant.parse("2024-01-03T00:00:00Z"));
         insertAsset(newest, MediaAssetType.THUMB_SMALL, Kind.IMAGE, "sample2.png");
 
-        var request = new MediaSearchRequestDto(null, null, null, null, null, null, null, null, null, null, null, null, SortDirection.DESC, null, 2);
+        var request = new MediaSearchRequestDto(null, null, null, null, null, null, null, null, null, null, null, null, SortDirection.DESC, null, 2, null, null);
 
         var result = mediaService.search(request);
 
@@ -170,11 +170,11 @@ class MediaServiceTest {
         var id2 = insertMedia(Kind.IMAGE, "c.jpg", Instant.parse("2024-01-03T00:00:00Z"));
         insertAsset(id2, MediaAssetType.THUMB_SMALL, Kind.IMAGE, "sample3.png");
 
-        var firstPageRequest = new MediaSearchRequestDto(null, null, null, null, null, null, null, null, null, null, null, null, SortDirection.DESC, null, 2);
+        var firstPageRequest = new MediaSearchRequestDto(null, null, null, null, null, null, null, null, null, null, null, null, SortDirection.DESC, null, 2, null, null);
         var firstPage = mediaService.search(firstPageRequest);
         assertNotNull(firstPage.cursor());
 
-        var secondPageRequest = new MediaSearchRequestDto(null, null, null, null, null, null, null, null, null, null, null, null, SortDirection.DESC, firstPage.cursor(), 2);
+        var secondPageRequest = new MediaSearchRequestDto(null, null, null, null, null, null, null, null, null, null, null, null, SortDirection.DESC, firstPage.cursor(), 2, null, null);
         var secondPage = mediaService.search(secondPageRequest);
 
         assertEquals(1, secondPage.items().size());
@@ -189,7 +189,7 @@ class MediaServiceTest {
         var id2 = insertMedia(Kind.IMAGE, "b.jpg", Instant.parse("2024-01-02T00:00:00Z"));
         insertAsset(id2, MediaAssetType.THUMB_SMALL, Kind.IMAGE, "sample2.png");
 
-        var request = new MediaSearchRequestDto(null, null, null, null, null, null, null, null, null, null, null, null, SortDirection.DESC, null, null);
+        var request = new MediaSearchRequestDto(null, null, null, null, null, null, null, null, null, null, null, null, SortDirection.DESC, null, null, null, null);
 
         var result = mediaService.search(request);
 
@@ -206,7 +206,7 @@ class MediaServiceTest {
         insertMediaTagValue(mediaWithTag, personTagId, MediaTagValueType.USER_INPUT, "Marco");
 
         var tagFilters = List.of(new MediaSearchRequestDto.TagFilterDto(personTagId, List.of("Marco")));
-        var request = new MediaSearchRequestDto(tagFilters, null, null, null, null, null, null, null, null, null, null, null, SortDirection.DESC, null, null);
+        var request = new MediaSearchRequestDto(tagFilters, null, null, null, null, null, null, null, null, null, null, null, SortDirection.DESC, null, null, null, null);
 
         var result = mediaService.search(request);
 
@@ -232,7 +232,7 @@ class MediaServiceTest {
         insertMediaTagValue(mediaMatchingOnlyLocation, locationTagId, MediaTagValueType.USER_INPUT, "Roma");
 
         var tagFilters = List.of(new MediaSearchRequestDto.TagFilterDto(personTagId, List.of("Marco")), new MediaSearchRequestDto.TagFilterDto(locationTagId, List.of("Roma")));
-        var request = new MediaSearchRequestDto(tagFilters, null, null, null, null, null, null, null, null, null, null, null, SortDirection.DESC, null, null);
+        var request = new MediaSearchRequestDto(tagFilters, null, null, null, null, null, null, null, null, null, null, null, SortDirection.DESC, null, null, null, null);
 
         var result = mediaService.search(request);
 
@@ -249,7 +249,7 @@ class MediaServiceTest {
         insertMediaTagValue(mediaId, albumTagId, MediaTagValueType.AUTOMATIC, "Vacanze 2025");
         insertMediaTagValue(mediaId, makeTagId, MediaTagValueType.AUTOMATIC, "Apple");
 
-        var request = new MediaSearchRequestDto(null, null, null, null, null, null, null, null, null, null, null, null, SortDirection.DESC, null, null);
+        var request = new MediaSearchRequestDto(null, null, null, null, null, null, null, null, null, null, null, null, SortDirection.DESC, null, null, null, null);
         var tags = mediaService.search(request).items().getFirst().tags();
 
         assertEquals(3, tags.size());
@@ -262,7 +262,7 @@ class MediaServiceTest {
     void search_mediaWithoutTags_returnsEmptyTagList() {
         insertMedia(Kind.IMAGE, "a.jpg", Instant.parse("2024-01-01T00:00:00Z"));
 
-        var request = new MediaSearchRequestDto(null, null, null, null, null, null, null, null, null, null, null, null, SortDirection.DESC, null, null);
+        var request = new MediaSearchRequestDto(null, null, null, null, null, null, null, null, null, null, null, null, SortDirection.DESC, null, null, null, null);
         var tags = mediaService.search(request).items().getFirst().tags();
 
         assertNotNull(tags);
@@ -273,7 +273,7 @@ class MediaServiceTest {
     void search_tagFilterWithoutValues_throwsBadRequest() {
         var personTagId = insertTag(TagSourceType.USER, "Persona", "Persona");
         var tagFilters = List.of(new MediaSearchRequestDto.TagFilterDto(personTagId, List.of()));
-        var request = new MediaSearchRequestDto(tagFilters, null, null, null, null, null, null, null, null, null, null, null, SortDirection.DESC, null, null);
+        var request = new MediaSearchRequestDto(tagFilters, null, null, null, null, null, null, null, null, null, null, null, SortDirection.DESC, null, null, null, null);
 
         assertThrows(BadRequestException.class, () -> mediaService.search(request));
     }
@@ -284,11 +284,11 @@ class MediaServiceTest {
         var middle = insertMedia(Kind.IMAGE, "b.jpg", Instant.parse("2024-01-02T00:00:00Z"));
         var newest = insertMedia(Kind.IMAGE, "c.jpg", Instant.parse("2024-01-03T00:00:00Z"));
 
-        var firstPage = mediaService.search(new MediaSearchRequestDto(null, null, null, null, null, null, null, null, null, null, null, null, SortDirection.ASC, null, 2));
+        var firstPage = mediaService.search(new MediaSearchRequestDto(null, null, null, null, null, null, null, null, null, null, null, null, SortDirection.ASC, null, 2, null, null));
         assertEquals(List.of(oldest, middle), firstPage.items().stream().map(MediaSummaryDto::mediaId).toList());
         assertNotNull(firstPage.cursor());
 
-        var secondPage = mediaService.search(new MediaSearchRequestDto(null, null, null, null, null, null, null, null, null, null, null, null, SortDirection.ASC, firstPage.cursor(), 2));
+        var secondPage = mediaService.search(new MediaSearchRequestDto(null, null, null, null, null, null, null, null, null, null, null, null, SortDirection.ASC, firstPage.cursor(), 2, null, null));
         assertEquals(List.of(newest), secondPage.items().stream().map(MediaSummaryDto::mediaId).toList());
         assertNull(secondPage.cursor());
     }
@@ -301,8 +301,8 @@ class MediaServiceTest {
             ids.add(insertMedia(Kind.IMAGE, i + ".jpg", takenAt));
         }
 
-        var firstPage = mediaService.search(new MediaSearchRequestDto(null, null, null, null, null, null, null, null, null, null, null, null, SortDirection.DESC, null, 2));
-        var secondPage = mediaService.search(new MediaSearchRequestDto(null, null, null, null, null, null, null, null, null, null, null, null, SortDirection.DESC, firstPage.cursor(), 2));
+        var firstPage = mediaService.search(new MediaSearchRequestDto(null, null, null, null, null, null, null, null, null, null, null, null, SortDirection.DESC, null, 2, null, null));
+        var secondPage = mediaService.search(new MediaSearchRequestDto(null, null, null, null, null, null, null, null, null, null, null, null, SortDirection.DESC, firstPage.cursor(), 2, null, null));
 
         var returned = new ArrayList<UUID>();
         firstPage.items().forEach(i -> returned.add(i.mediaId()));
@@ -318,7 +318,7 @@ class MediaServiceTest {
         var inRange = insertMedia(Kind.IMAGE, "in.jpg", Instant.parse("2024-02-01T00:00:00Z"));
         insertMedia(Kind.IMAGE, "after.jpg", Instant.parse("2024-03-01T00:00:00Z"));
 
-        var request = new MediaSearchRequestDto(null, null, Instant.parse("2024-01-15T00:00:00Z"), Instant.parse("2024-02-15T00:00:00Z"), null, null, null, null, null, null, null, null, SortDirection.DESC, null, null);
+        var request = new MediaSearchRequestDto(null, null, Instant.parse("2024-01-15T00:00:00Z"), Instant.parse("2024-02-15T00:00:00Z"), null, null, null, null, null, null, null, null, SortDirection.DESC, null, null, null, null);
 
         var result = mediaService.search(request);
 
@@ -330,17 +330,17 @@ class MediaServiceTest {
         // MediaUtil inserisce media 30x40 a lat 10, lon 15
         var mediaId = insertMedia(Kind.IMAGE, "a.jpg", Instant.parse("2024-01-01T00:00:00Z"));
 
-        var matching = new MediaSearchRequestDto(null, null, null, null, 30, 30, 40, 40, 10.0, 10.0, 15.0, 15.0, SortDirection.DESC, null, null);
+        var matching = new MediaSearchRequestDto(null, null, null, null, 30, 30, 40, 40, 10.0, 10.0, 15.0, 15.0, SortDirection.DESC, null, null, null, null);
         assertEquals(List.of(mediaId), mediaService.search(matching).items().stream().map(MediaSummaryDto::mediaId).toList());
 
-        assertTrue(mediaService.search(new MediaSearchRequestDto(null, null, null, null, 31, null, null, null, null, null, null, null, SortDirection.DESC, null, null)).items().isEmpty());
-        assertTrue(mediaService.search(new MediaSearchRequestDto(null, null, null, null, null, 29, null, null, null, null, null, null, SortDirection.DESC, null, null)).items().isEmpty());
-        assertTrue(mediaService.search(new MediaSearchRequestDto(null, null, null, null, null, null, 41, null, null, null, null, null, SortDirection.DESC, null, null)).items().isEmpty());
-        assertTrue(mediaService.search(new MediaSearchRequestDto(null, null, null, null, null, null, null, 39, null, null, null, null, SortDirection.DESC, null, null)).items().isEmpty());
-        assertTrue(mediaService.search(new MediaSearchRequestDto(null, null, null, null, null, null, null, null, 10.5, null, null, null, SortDirection.DESC, null, null)).items().isEmpty());
-        assertTrue(mediaService.search(new MediaSearchRequestDto(null, null, null, null, null, null, null, null, null, 9.5, null, null, SortDirection.DESC, null, null)).items().isEmpty());
-        assertTrue(mediaService.search(new MediaSearchRequestDto(null, null, null, null, null, null, null, null, null, null, 15.5, null, SortDirection.DESC, null, null)).items().isEmpty());
-        assertTrue(mediaService.search(new MediaSearchRequestDto(null, null, null, null, null, null, null, null, null, null, null, 14.5, SortDirection.DESC, null, null)).items().isEmpty());
+        assertTrue(mediaService.search(new MediaSearchRequestDto(null, null, null, null, 31, null, null, null, null, null, null, null, SortDirection.DESC, null, null, null, null)).items().isEmpty());
+        assertTrue(mediaService.search(new MediaSearchRequestDto(null, null, null, null, null, 29, null, null, null, null, null, null, SortDirection.DESC, null, null, null, null)).items().isEmpty());
+        assertTrue(mediaService.search(new MediaSearchRequestDto(null, null, null, null, null, null, 41, null, null, null, null, null, SortDirection.DESC, null, null, null, null)).items().isEmpty());
+        assertTrue(mediaService.search(new MediaSearchRequestDto(null, null, null, null, null, null, null, 39, null, null, null, null, SortDirection.DESC, null, null, null, null)).items().isEmpty());
+        assertTrue(mediaService.search(new MediaSearchRequestDto(null, null, null, null, null, null, null, null, 10.5, null, null, null, SortDirection.DESC, null, null, null, null)).items().isEmpty());
+        assertTrue(mediaService.search(new MediaSearchRequestDto(null, null, null, null, null, null, null, null, null, 9.5, null, null, SortDirection.DESC, null, null, null, null)).items().isEmpty());
+        assertTrue(mediaService.search(new MediaSearchRequestDto(null, null, null, null, null, null, null, null, null, null, 15.5, null, SortDirection.DESC, null, null, null, null)).items().isEmpty());
+        assertTrue(mediaService.search(new MediaSearchRequestDto(null, null, null, null, null, null, null, null, null, null, null, 14.5, SortDirection.DESC, null, null, null, null)).items().isEmpty());
     }
 
     @Test
@@ -354,7 +354,7 @@ class MediaServiceTest {
         insertMediaTagValue(other, albumTagId, MediaTagValueType.AUTOMATIC, "Altro");
 
         var tagFilters = List.of(new MediaSearchRequestDto.TagFilterDto(albumTagId, List.of("Valmalenco", "Roma")));
-        var request = new MediaSearchRequestDto(tagFilters, null, null, null, null, null, null, null, null, null, null, null, SortDirection.DESC, null, null);
+        var request = new MediaSearchRequestDto(tagFilters, null, null, null, null, null, null, null, null, null, null, null, SortDirection.DESC, null, null, null, null);
 
         var result = mediaService.search(request);
 
@@ -367,7 +367,7 @@ class MediaServiceTest {
         var mediaId = insertMedia(Kind.VIDEO, "clip.mp4", takenAt);
         insertAsset(mediaId, MediaAssetType.PREVIEW, Kind.VIDEO, "preview/clip.mp4");
 
-        var item = mediaService.search(new MediaSearchRequestDto(null, null, null, null, null, null, null, null, null, null, null, null, SortDirection.DESC, null, null)).items().getFirst();
+        var item = mediaService.search(new MediaSearchRequestDto(null, null, null, null, null, null, null, null, null, null, null, null, SortDirection.DESC, null, null, null, null)).items().getFirst();
 
         assertEquals(mediaId, item.mediaId());
         assertEquals("clip.mp4", item.filename());
@@ -393,6 +393,38 @@ class MediaServiceTest {
         assertEquals("image/jpeg", asset.contentType());
         assertEquals("preview/clip.mp4", asset.storagePath());
         assertTrue(asset.url().contains("preview/clip.mp4"));
+    }
+
+    @Test
+    void search_takenMonthAndDay_returnsMediaOfThatDayInEveryYearInRomeTime() {
+        var sameDay = insertMedia(Kind.IMAGE, "a.jpg", Instant.parse("2023-12-13T10:00:00Z"));
+        // 12/12 23:30 UTC = 13/12 00:30 a Roma: e' il 13
+        var lateNightUtc = insertMedia(Kind.IMAGE, "b.jpg", Instant.parse("2021-12-12T23:30:00Z"));
+        // 13/12 23:30 UTC = 14/12 00:30 a Roma: e' il 14
+        insertMedia(Kind.IMAGE, "c.jpg", Instant.parse("2020-12-13T23:30:00Z"));
+        insertMedia(Kind.IMAGE, "d.jpg", Instant.parse("2022-11-13T10:00:00Z"));
+
+        var request = new MediaSearchRequestDto(null, null, null, null, null, null, null, null, null, null, null, null, SortDirection.DESC, null, null, 12, 13);
+
+        var result = mediaService.search(request);
+
+        assertEquals(List.of(sameDay, lateNightUtc), result.items().stream().map(MediaSummaryDto::mediaId).toList());
+    }
+
+    @Test
+    void search_takenMonthWithoutDay_throwsBadRequest() {
+        var request = new MediaSearchRequestDto(null, null, null, null, null, null, null, null, null, null, null, null, SortDirection.DESC, null, null, 12, null);
+
+        assertThrows(BadRequestException.class, () -> mediaService.search(request));
+    }
+
+    @Test
+    void search_invalidTakenMonthOrDay_throwsBadRequest() {
+        var badMonth = new MediaSearchRequestDto(null, null, null, null, null, null, null, null, null, null, null, null, SortDirection.DESC, null, null, 13, 1);
+        var badDay = new MediaSearchRequestDto(null, null, null, null, null, null, null, null, null, null, null, null, SortDirection.DESC, null, null, 1, 32);
+
+        assertThrows(BadRequestException.class, () -> mediaService.search(badMonth));
+        assertThrows(BadRequestException.class, () -> mediaService.search(badDay));
     }
 
     private UUID insertMedia(Kind kind, String filename, Instant takenAt) {

@@ -23,8 +23,21 @@ const router = createRouter({
       path: '/gallery/:mediaId?',
       name: 'gallery',
       component: () => import('../views/GalleryView.vue'),
-      meta: { requiresAuth: true },
+      meta: { requiresAuth: true, ownToolbar: true },
       props: true,
+    },
+    {
+      path: '/on-this-day/:mediaId?',
+      name: 'on-this-day',
+      component: () => import('../views/GalleryView.vue'),
+      meta: { requiresAuth: true, ownToolbar: true },
+      props: (route) => ({ mediaId: route.params.mediaId || undefined, mode: 'onThisDay' }),
+    },
+    {
+      path: '/pic-of-the-day',
+      name: 'pic-of-the-day',
+      component: () => import('../views/PicOfTheDayView.vue'),
+      meta: { requiresAuth: true, ownToolbar: true },
     },
     {
       path: '/callback',
@@ -42,5 +55,13 @@ const router = createRouter({
 // Al primo ingresso ripristina la sessione dal cookie di refresh, poi protegge le rotte con
 // meta.requiresAuth (senza sessione → home).
 installAuthGuard(router, useAuthStore)
+
+declare module 'vue-router' {
+  interface RouteMeta {
+    requiresAuth?: boolean
+    /** La pagina ha una toolbar propria: App.vue non mostra la barra generica. */
+    ownToolbar?: boolean
+  }
+}
 
 export default router

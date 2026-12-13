@@ -12,6 +12,13 @@ import it.vitalegi.pathfinder.service.DownloadLinkService;
 import it.vitalegi.pathfinder.service.MediaDownloadService;
 import it.vitalegi.pathfinder.service.MediaService;
 import it.vitalegi.pathfinder.service.MediaTagService;
+import it.vitalegi.pathfinder.service.PicOfTheDayService;
+import it.vitalegi.pathfinder.constant.Kind;
+import it.vitalegi.pathfinder.dto.MediaSummaryDto;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.Optional;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
@@ -39,6 +46,8 @@ class MediaResourceTest {
     DownloadLinkService downloadLinkService;
     @InjectMock
     MediaDownloadService mediaDownloadService;
+    @InjectMock
+    PicOfTheDayService picOfTheDayService;
 
     @Test
     void search_noToken_401() {
@@ -68,6 +77,45 @@ class MediaResourceTest {
                 .when() //
                 .post("/media/search") //
                 .then().statusCode(200);
+    }
+
+    @Test
+    void picOfTheDay_noToken_401() {
+        given() //
+                .when() //
+                .get("/media/pic-of-the-day") //
+                .then().statusCode(401);
+
+        verify(picOfTheDayService, never()).getPicOfTheDay(any());
+    }
+
+    @Test
+    @TestSecurity(user = "test-user", roles = {})
+    @OidcSecurity(claims = {@Claim(key = "sub", value = "test-user"), @Claim(key = "email", value = "test@example.com")})
+    void picOfTheDay_validToken_returnsTodaysMediaInRomeTime() {
+        var mediaId = UUID.randomUUID();
+        var media = new MediaSummaryDto(mediaId, "a.jpg", Kind.IMAGE, null, null, null, Instant.parse("2024-01-01T00:00:00Z"), 1, 2, 3L, null, "image/jpeg", List.of(), List.of());
+        when(picOfTheDayService.getPicOfTheDay(any())).thenReturn(Optional.of(media));
+
+        given() //
+                .when() //
+                .get("/media/pic-of-the-day") //
+                .then().statusCode(200) //
+                .body("mediaId", org.hamcrest.Matchers.equalTo(mediaId.toString()));
+
+        verify(picOfTheDayService, times(1)).getPicOfTheDay(LocalDate.now(ZoneId.of("Europe/Rome")));
+    }
+
+    @Test
+    @TestSecurity(user = "test-user", roles = {})
+    @OidcSecurity(claims = {@Claim(key = "sub", value = "test-user"), @Claim(key = "email", value = "test@example.com")})
+    void picOfTheDay_noMedia_204() {
+        when(picOfTheDayService.getPicOfTheDay(any())).thenReturn(Optional.empty());
+
+        given() //
+                .when() //
+                .get("/media/pic-of-the-day") //
+                .then().statusCode(204);
     }
 
     @Test

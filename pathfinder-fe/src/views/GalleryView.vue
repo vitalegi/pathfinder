@@ -2,17 +2,21 @@
   <div :inert="!!currentMedia" class="gallery-page">
     <GalleryToolbar
       :selection-mode="selectionMode"
+      :show-filters="!isOnThisDay"
+      :title="toolbarTitle"
       @open-filters="filtersOpen = true"
       @toggle-selection-mode="toggleSelectionMode"
     />
 
     <PhotoGrid
       class="gallery-page__grid"
-      :items="mediaStore.items"
+      :items="list.items"
       :selected="selectedIds"
       :selection-mode="selectionMode"
-      :loading="mediaStore.loading"
-      :has-more="mediaStore.hasMore"
+      :loading="list.loading"
+      :has-more="list.hasMore"
+      :sections-by-year="isOnThisDay"
+      :empty-text="isOnThisDay ? 'Nessuna foto o video scattati in questo giorno' : undefined"
       @open="openPhoto"
       @toggle-selection="toggleSelection"
       @load-more="loadMore"
@@ -32,6 +36,7 @@
   />
 
   <FilterSheet
+    v-if="!isOnThisDay"
     v-model:visible="filtersOpen"
     :tag-filters="mediaStore.filters.tagFilters"
     :sort-dir="mediaStore.filters.sortDir"
@@ -49,7 +54,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import PhotoGrid from '@/components/PhotoGrid.vue'
 import PhotoViewer from '@/components/PhotoViewer.vue'
@@ -57,14 +62,43 @@ import GalleryToolbar from '@/components/GalleryToolbar.vue'
 import FilterSheet from '@/components/FilterSheet.vue'
 import SelectionBar from '@/components/SelectionBar.vue'
 import { useMediaStore } from '@/stores/media'
+import { useOnThisDayStore } from '@/stores/onThisDay'
+import { dayInRome, formatDayLabel } from '@/utils/onThisDay'
 import type { Kind, TagFilterDto } from '@/types/media'
 import { downloadMedia } from '@/services/mediaDownload'
 
-const props = defineProps<{ mediaId?: string }>()
+/**
+ * gallery:   tutti i media, con filtri riflessi nella query string
+ * onThisDay: "Accadde oggi", i media scattati nel giorno e mese di oggi, divisi per anno e senza filtri
+ */
+const props = withDefaults(defineProps<{ mediaId?: string; mode?: 'gallery' | 'onThisDay' }>(), {
+  mediaId: undefined,
+  mode: 'gallery',
+})
 
 const route = useRoute()
 const router = useRouter()
 const mediaStore = useMediaStore()
+const onThisDayStore = useOnThisDayStore()
+
+const isOnThisDay = computed(() => props.mode === 'onThisDay')
+// Lista mostrata: i due store espongono gli stessi campi per griglia e viewer
+const list = computed(() => (isOnThisDay.value ? onThisDayStore : mediaStore))
+const routeName = computed(() => (isOnThisDay.value ? 'on-this-day' : 'gallery'))
+const toolbarTitle = computed(() =>
+  isOnThisDay.value && onThisDayStore.day
+    ? `Accadde oggi · ${formatDayLabel(onThisDayStore.day)}`
+    : undefined,
+)
+
+// Se l'app resta aperta oltre la mezzanotte, tornando in primo piano si passa al nuovo giorno
+function loadToday() {
+  void onThisDayStore.loadDay(dayInRome(new Date()))
+}
+
+function onVisibilityChange() {
+  if (document.visibilityState === 'visible') loadToday()
+}
 
 const selectedIds = ref<string[]>([])
 const selectionMode = ref(false)
@@ -97,6 +131,11 @@ function parseKindFiltersFromQuery(raw: unknown): Kind[] {
 // Se lo store ha già dati (si torna da un overlay o da un'altra route), non
 // tocca nulla: scroll e dati restano quelli di prima, nessun refetch.
 onMounted(async () => {
+  if (isOnThisDay.value) {
+    loadToday()
+    document.addEventListener('visibilitychange', onVisibilityChange)
+    return
+  }
   if (mediaStore.items.length === 0) {
     const sortDir = route.query.sort === 'asc' ? 'asc' : 'desc'
     const kind = parseKindFiltersFromQuery(route.query.kind)
@@ -106,14 +145,18 @@ onMounted(async () => {
   }
 })
 
-const currentMedia = computed(() => (props.mediaId ? mediaStore.byId(props.mediaId) : undefined))
+onUnmounted(() => {
+  document.removeEventListener('visibilitychange', onVisibilityChange)
+})
+
+const currentMedia = computed(() => (props.mediaId ? list.value.byId(props.mediaId) : undefined))
 
 const currentIndex = computed(() =>
-  props.mediaId ? mediaStore.items.findIndex((m) => m.mediaId === props.mediaId) : -1,
+  props.mediaId ? list.value.items.findIndex((m) => m.mediaId === props.mediaId) : -1,
 )
 const hasPrev = computed(() => currentIndex.value > 0)
 const hasNext = computed(
-  () => currentIndex.value >= 0 && currentIndex.value < mediaStore.items.length - 1,
+  () => currentIndex.value >= 0 && currentIndex.value < list.value.items.length - 1,
 )
 
 function toggleSelection(mediaId: string) {
@@ -148,14 +191,14 @@ let openedInternally = props.mediaId === undefined
 
 function openPhoto(mediaId: string) {
   openedInternally = true
-  router.push({ name: 'gallery', params: { mediaId }, query: route.query })
+  router.push({ name: routeName.value, params: { mediaId }, query: route.query })
 }
 
 function closePhoto() {
   if (openedInternally) {
     router.back()
   } else {
-    router.replace({ name: 'gallery', params: {}, query: route.query })
+    router.replace({ name: routeName.value, params: {}, query: route.query })
   }
 }
 
@@ -165,18 +208,18 @@ async function goToOffset(offset: number) {
 
   // Se siamo vicini alla fine di quello che abbiamo caricato, carichiamo
   // subito la pagina successiva così "avanti" non resta mai bloccato.
-  if (nextIndex >= mediaStore.items.length - 1 && mediaStore.hasMore) {
-    await mediaStore.fetchNextPage()
+  if (nextIndex >= list.value.items.length - 1 && list.value.hasMore) {
+    await list.value.fetchNextPage()
   }
 
-  const target = mediaStore.items[nextIndex]
+  const target = list.value.items[nextIndex]
   if (!target) return
 
-  router.replace({ name: 'gallery', params: { mediaId: target.mediaId }, query: route.query })
+  router.replace({ name: routeName.value, params: { mediaId: target.mediaId }, query: route.query })
 }
 
 function loadMore() {
-  void mediaStore.fetchNextPage()
+  void list.value.fetchNextPage()
 }
 
 async function applyFilters(payload: { tagFilters: TagFilterDto[]; sortDir: 'asc' | 'desc' }) {
@@ -203,6 +246,7 @@ async function deleteSelected() {
 watch(
   () => mediaStore.filters,
   (filters) => {
+    if (isOnThisDay.value) return
     const query: Record<string, string> = { ...(route.query as Record<string, string>) }
     query.sort = filters.sortDir
     if (filters.tagFilters.length > 0) query.tags = JSON.stringify(filters.tagFilters)

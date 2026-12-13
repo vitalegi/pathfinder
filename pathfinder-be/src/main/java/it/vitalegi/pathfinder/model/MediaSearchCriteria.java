@@ -9,7 +9,8 @@ import java.util.UUID;
 /**
  * Parametri della query di ricerca dei media ({@code MediaMapper.search}).
  * {@code cursorTakenAt}/{@code cursorMediaId} sono la posizione dell'ultimo media della pagina precedente,
- * {@code limit} il numero massimo di righe da leggere.
+ * {@code limit} il numero massimo di righe da leggere. {@code takenMonth}/{@code takenDay} filtrano per giorno e mese
+ * di scatto in Europe/Rome, in qualunque anno.
  */
 public record MediaSearchCriteria(
         List<TagFilter> tagFilters,
@@ -24,6 +25,8 @@ public record MediaSearchCriteria(
         Double maxLat,
         Double minLon,
         Double maxLon,
+        Integer takenMonth,
+        Integer takenDay,
         boolean ascending,
         Instant cursorTakenAt,
         UUID cursorMediaId,
