@@ -16,9 +16,12 @@ WORKDIR /build
 # Niente dependency:go-offline: scarica molti piu' artefatti di quelli che servono a package e il suo layer non
 # sopravvive comunque al cambio di versione del pom a ogni rilascio (ogni build riparte da un repository vuoto, e
 # troppe richieste a Maven Central danno 429). La cache su /root/.m2 evita i download ripetuti nella stessa build.
+# mvn-retry.sh ripete la build solo se il fallimento e' un download rifiutato (429); la cache su /root/.m2 tiene
+# quanto gia' scaricato, quindi i tentativi successivi completano il lavoro.
+COPY scripts/mvn-retry.sh /usr/local/bin/mvn-retry
 COPY pom.xml ./
 COPY src/ src/
-RUN --mount=type=cache,target=/root/.m2 mvn -q -B -ntp -DskipTests package
+RUN --mount=type=cache,target=/root/.m2 mvn-retry -q -B -ntp -DskipTests package
 
 # --- STAGE 2: runtime ---
 FROM eclipse-temurin:21-jre-alpine AS runtime
