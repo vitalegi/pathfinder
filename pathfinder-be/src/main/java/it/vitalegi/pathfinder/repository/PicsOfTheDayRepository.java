@@ -13,7 +13,7 @@ import java.util.UUID;
 public class PicsOfTheDayRepository {
 
     /** Quanti media si mostrano ogni giorno. */
-    public static final int PICS_PER_DAY = 10;
+    public static final int PICS_PER_DAY = 12;
     /** Per quanti giorni un media mostrato non viene riproposto, e quindi quanti giorni di storico si tengono. */
     public static final int HISTORY_DAYS = 30;
 

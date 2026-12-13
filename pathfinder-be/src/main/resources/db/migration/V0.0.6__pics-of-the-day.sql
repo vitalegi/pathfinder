@@ -1,4 +1,4 @@
--- "Pics of the day": 10 media per giorno invece di uno, nell'ordine in cui sono stati scelti (position).
+-- "Pics of the day": 12 media per giorno invece di uno, nell'ordine in cui sono stati scelti (position).
 -- Lo storico tiene gli ultimi 30 giorni, che servono a non riproporre gli stessi media.
 ALTER TABLE pic_of_the_day RENAME TO pics_of_the_day;
 ALTER TABLE pics_of_the_day DROP CONSTRAINT pic_of_the_day_pkey;

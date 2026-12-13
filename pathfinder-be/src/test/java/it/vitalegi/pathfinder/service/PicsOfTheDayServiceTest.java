@@ -61,20 +61,20 @@ class PicsOfTheDayServiceTest {
     }
 
     @Test
-    void getPicsOfTheDay_calledTwiceOnSameDay_returnsSameTenDistinctMediaInSameOrder() {
+    void getPicsOfTheDay_calledTwiceOnSameDay_returnsSameTwelveDistinctMediaInSameOrder() {
         insertMedia(25);
 
         var first = ids(picsOfTheDayService.getPicsOfTheDay(TODAY));
         var second = ids(picsOfTheDayService.getPicsOfTheDay(TODAY));
 
-        assertEquals(10, first.size());
-        assertEquals(10, new HashSet<>(first).size());
+        assertEquals(12, first.size());
+        assertEquals(12, new HashSet<>(first).size());
         assertEquals(first, second);
         assertEquals(List.of(TODAY), picsOfTheDayRepository.findDays());
     }
 
     @Test
-    void getPicsOfTheDay_fewerThanTenMedia_returnsAllOfThem() {
+    void getPicsOfTheDay_fewerThanTwelveMedia_returnsAllOfThem() {
         var all = insertMedia(3);
 
         var pics = ids(picsOfTheDayService.getPicsOfTheDay(TODAY));
@@ -101,7 +101,7 @@ class PicsOfTheDayServiceTest {
         for (int i = 0; i < shown.size(); i++) {
             picsOfTheDayRepository.insert(TODAY.minusDays(30 - i), 0, shown.get(i));
         }
-        var neverShown = insertMedia(10);
+        var neverShown = insertMedia(12);
 
         var pics = ids(picsOfTheDayService.getPicsOfTheDay(TODAY));
 
@@ -114,11 +114,11 @@ class PicsOfTheDayServiceTest {
         for (int i = 0; i < shown.size(); i++) {
             picsOfTheDayRepository.insert(TODAY.minusDays(1), i, shown.get(i));
         }
-        var neverShown = insertMedia(7);
+        var neverShown = insertMedia(9);
 
         var pics = ids(picsOfTheDayService.getPicsOfTheDay(TODAY));
 
-        assertEquals(10, pics.size());
+        assertEquals(12, pics.size());
         assertTrue(pics.containsAll(neverShown));
     }
 
