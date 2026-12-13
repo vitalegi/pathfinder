@@ -69,10 +69,10 @@ const sectionItems = computed<DropdownMenuItem[]>(() =>
   [
     { label: 'Galleria', icon: 'i-lucide-images', to: { name: 'gallery' }, routeName: 'gallery' },
     {
-      label: 'Pic of the day',
+      label: 'Pics of the day',
       icon: 'i-lucide-sparkles',
-      to: { name: 'pic-of-the-day' },
-      routeName: 'pic-of-the-day',
+      to: { name: 'pics-of-the-day' },
+      routeName: 'pics-of-the-day',
     },
     {
       label: 'Accadde oggi',

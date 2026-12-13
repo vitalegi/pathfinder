@@ -10,7 +10,7 @@ import it.vitalegi.pathfinder.service.DownloadLinkService;
 import it.vitalegi.pathfinder.service.MediaDownloadService;
 import it.vitalegi.pathfinder.service.MediaService;
 import it.vitalegi.pathfinder.service.MediaTagService;
-import it.vitalegi.pathfinder.service.PicOfTheDayService;
+import it.vitalegi.pathfinder.service.PicsOfTheDayService;
 import it.vitalegi.pathfinder.constant.AppZone;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.Consumes;
@@ -44,7 +44,7 @@ public class MediaResource {
     @Inject
     MediaTagService mediaTagService;
     @Inject
-    PicOfTheDayService picOfTheDayService;
+    PicsOfTheDayService picsOfTheDayService;
     @Inject
     JsonWebToken jwt;
     @Inject
@@ -61,15 +61,13 @@ public class MediaResource {
         return mediaService.search(request);
     }
 
-    /** Media del giorno (Europe/Rome); 204 se non c'è nessun media. */
+    /** Media del giorno (Europe/Rome), nell'ordine in cui sono stati scelti; vuota se non c'è nessun media. */
     @GET
     @Produces(MediaType.APPLICATION_JSON)
-    @Path("/pic-of-the-day")
+    @Path("/pics-of-the-day")
     @Authenticated
-    public Response picOfTheDay() {
-        return picOfTheDayService.getPicOfTheDay(LocalDate.now(AppZone.ROME)) //
-                .map(media -> Response.ok(media).build()) //
-                .orElseGet(() -> Response.noContent().build());
+    public List<MediaSummaryDto> picsOfTheDay() {
+        return picsOfTheDayService.getPicsOfTheDay(LocalDate.now(AppZone.ROME));
     }
 
     @POST

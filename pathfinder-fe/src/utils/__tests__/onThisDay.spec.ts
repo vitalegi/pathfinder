@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dayInRome, formatDayLabel, groupByYear, yearInRome } from '../onThisDay'
+import { dateKeyInRome, dayInRome, formatDayLabel, groupByYear, yearInRome } from '../onThisDay'
 import type { MediaSummaryDto } from '@/types/media'
 
 function media(mediaId: string, takenAt: string | null): MediaSummaryDto {
@@ -42,6 +42,19 @@ describe('dayInRome', () => {
         const now = new Date('2026-06-30T22:30:00Z')
         // when / then
         expect(dayInRome(now)).toEqual({ month: 7, day: 1 })
+      })
+    })
+  })
+})
+
+describe('dateKeyInRome', () => {
+  describe('given an instant that is still the previous day in UTC', () => {
+    describe('when the key is computed', () => {
+      it('then it is the Rome calendar date in ISO format', () => {
+        // given: 31/12 23:30 UTC = 01/01 00:30 a Roma (CET)
+        const now = new Date('2026-12-31T23:30:00Z')
+        // when / then
+        expect(dateKeyInRome(now)).toBe('2027-01-01')
       })
     })
   })
