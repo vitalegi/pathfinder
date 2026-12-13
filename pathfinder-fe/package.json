@@ -18,7 +18,7 @@
   "dependencies": {
     "@nuxt/ui": "^4.13.1",
     "@tanstack/vue-virtual": "^3.13.39",
-    "@vitalegi/api-client": "^0.1.0",
+    "@vitalegi/api-client": "^0.1.1",
     "@vitalegi/auth-cognito": "^1.0.0",
     "pinia": "^4.0.2",
     "tailwindcss": "^4.3.5",
