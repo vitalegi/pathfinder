@@ -61,7 +61,8 @@ Assert ($calls[0] -like "*$(Join-Path $s.Dir 'orione'):/app/input/0001:ro*") 'th
 Assert ($calls[0] -like "*$(Join-Path $s.Dir 'morosa'):/app/input/0002:ro*") 'then the second root is mounted as /app/input/0002, read-only'
 Assert ($calls[0] -like "*$(Join-Path $s.Dir 'out'):/app/output *") 'then the single output folder is mounted'
 Assert ($calls[0] -like "*--env-file $(Join-Path $s.Dir 'env')*") 'then the env file is passed'
-Assert ($calls[0] -notmatch '--retry-failed|--limit') 'then no optional flag is passed by default'
+Assert ($calls[0] -notmatch '--retry-failed|--limit|--prune-uploaded-assets') 'then preparation gets no optional flag by default'
+Assert ($calls[1] -match 'ingestion /app/input /app/output --prune-uploaded-assets$') 'then ingestion frees the local assets of uploaded media'
 $log = @(Get-ChildItem (Join-Path $s.Dir 'logs') -Filter '*.log')
 Assert ($log.Count -eq 1) 'then one log file is written'
 Assert ($log.Count -eq 1 -and (Get-Content -Raw $log[0].FullName) -match '=== preparation' -and (Get-Content -Raw $log[0].FullName) -match 'finto output' -and (Get-Content -Raw $log[0].FullName) -match 'finto errore') 'then the log holds the output and the errors of docker'
@@ -71,7 +72,7 @@ $s = New-Sandbox @(0, 0)
 $code = Invoke-Script $s @('-RetryFailed', '-Limit', '5')
 $calls = @(Read-Calls $s)
 Assert ($calls[0] -match 'preparation /app/input /app/output --limit 5 --retry-failed') 'then preparation gets both options'
-Assert ($calls[1] -match 'ingestion /app/input /app/output --limit 5$') 'then ingestion gets only the limit (--retry-failed is a preparation option)'
+Assert ($calls[1] -match 'ingestion /app/input /app/output --limit 5 --prune-uploaded-assets$') 'then ingestion gets the limit, not --retry-failed (a preparation option)'
 
 Write-Host 'given a preparation that fails with a blocking error'
 $s = New-Sandbox @(1, 0)

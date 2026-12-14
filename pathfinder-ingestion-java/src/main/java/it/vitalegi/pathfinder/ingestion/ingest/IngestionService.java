@@ -236,6 +236,58 @@ public class IngestionService implements Uploader {
         return deletedRemotely;
     }
 
+    /**
+     * Elimina gli asset locali della versione corrente dei media già caricati, per liberare spazio. Un asset si
+     * elimina solo se il suo media è UPLOADED e nessun path con lo stesso contenuto aspetta ancora di caricare gli
+     * asset (un reinvio dopo un cambio di album manda solo il manifest). I manifest restano: servono al riuso
+     * per file spostati o duplicati e alla pulizia del server dopo un cambio di versione.
+     *
+     * @return numero di file eliminati
+     */
+    public int pruneUploadedAssets() {
+        Path versionDir = outputDir.resolve(Pipeline.versionPrefix());
+        if (!Files.isDirectory(versionDir)) {
+            return 0;
+        }
+        List<Path> files;
+        try (var walk = Files.walk(versionDir)) {
+            files = walk.filter(Files::isRegularFile).toList();
+        } catch (IOException e) {
+            log.event("prune", null, null, "impossibile leggere " + versionDir + ": " + e.getMessage());
+            return 0;
+        }
+        int deleted = 0;
+        long bytes = 0;
+        for (Path file : files) {
+            // asset: v{N}/{tipo}/{sha256}.{estensione}
+            String name = file.getFileName().toString();
+            int dot = name.lastIndexOf('.');
+            String sha256 = dot > 0 ? name.substring(0, dot) : name;
+            if (!assetsNoLongerNeeded(sha256)) {
+                continue;
+            }
+            try {
+                long size = Files.size(file);
+                Files.delete(file);
+                deleted++;
+                bytes += size;
+            } catch (IOException e) {
+                log.event("prune", null, sha256, "impossibile eliminare " + file + ": " + e.getMessage());
+            }
+        }
+        if (deleted > 0) {
+            log.info(String.format("Asset locali eliminati: %d (%.1f MB)", deleted, bytes / 1024.0 / 1024.0));
+        }
+        return deleted;
+    }
+
+    private boolean assetsNoLongerNeeded(String sha256) {
+        List<StateRecord> current = state.bySha(sha256).stream().filter(r -> r.version() == Pipeline.VERSION).toList();
+        boolean uploaded = current.stream().anyMatch(r -> r.status() == Status.UPLOADED);
+        boolean awaitingAssets = current.stream().anyMatch(r -> r.status().isPendingUpload() && !r.assetsUploaded());
+        return uploaded && !awaitingAssets;
+    }
+
     String remotePath(String storagePath) {
         return remoteBaseDir + "/" + storagePath;
     }

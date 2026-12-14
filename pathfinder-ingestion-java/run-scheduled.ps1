@@ -70,6 +70,8 @@ foreach ($step in 'preparation', 'ingestion') {
     $options = @()
     if ($Limit -gt 0) { $options += @('--limit', "$Limit") }
     if ($RetryFailed -and $step -eq 'preparation') { $options += '--retry-failed' }
+    # i media caricati non hanno piu' bisogno degli asset locali (v4/): si eliminano, i manifest restano
+    if ($step -eq 'ingestion') { $options += '--prune-uploaded-assets' }
     $arguments = @('run', '--rm', '--env-file', $cfg.envFile) + $volumes + @($cfg.image, $step, '/app/input', '/app/output') + $options
 
     "=== $step $(Get-Date -Format o) ===" | Tee-Object -FilePath $log -Append | Out-Host
