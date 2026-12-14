@@ -67,7 +67,7 @@ const route = useRoute()
 // La voce della sezione corrente è evidenziata
 const sectionItems = computed<DropdownMenuItem[]>(() =>
   [
-    { label: 'Galleria', icon: 'i-lucide-images', to: { name: 'gallery' }, routeName: 'gallery' },
+    { label: 'Galleria', icon: 'i-lucide-images', to: { name: 'home' }, routeName: 'home' },
     {
       label: 'Pics of the day',
       icon: 'i-lucide-sparkles',

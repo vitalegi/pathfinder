@@ -1,4 +1,5 @@
-import { flushPromises, mount } from '@vue/test-utils'
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
+import ui from '@nuxt/ui/vue-plugin'
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter, type Router } from 'vue-router'
@@ -7,18 +8,21 @@ import { useAuthStore } from '@/stores/auth'
 
 const Empty = { render: () => null }
 
-async function mountAt(path: string): Promise<{ router: Router; text: () => string }> {
+async function mountAt(
+  path: string,
+): Promise<{ router: Router; text: () => string; wrapper: VueWrapper }> {
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [
       { path: '/callback', name: 'callback', component: CallbackView },
-      { path: '/gallery/:mediaId?', name: 'gallery', component: Empty },
+      { path: '/', name: 'home', component: Empty },
+      { path: '/gallery/:mediaId', name: 'gallery-media', component: Empty },
     ],
   })
   await router.push(path)
-  const wrapper = mount(CallbackView, { global: { plugins: [router] } })
+  const wrapper = mount(CallbackView, { global: { plugins: [router, ui] } })
   await flushPromises()
-  return { router, text: () => wrapper.text() }
+  return { router, text: () => wrapper.text(), wrapper }
 }
 
 describe('CallbackView', () => {
@@ -28,7 +32,7 @@ describe('CallbackView', () => {
 
   describe('given the Hosted UI redirected back with code and state', () => {
     describe('when the login completes without a page to reopen', () => {
-      it('then both values are passed to the store and the gallery opens', async () => {
+      it('then both values are passed to the store and the home opens with the gallery', async () => {
         const auth = useAuthStore()
         const handleCallback = vi.spyOn(auth, 'handleCallback').mockResolvedValue(null)
         const startRefresh = vi.spyOn(auth, 'startProactiveRefresh').mockImplementation(() => {})
@@ -37,7 +41,7 @@ describe('CallbackView', () => {
 
         expect(handleCallback).toHaveBeenCalledWith('abc', 'xyz')
         expect(startRefresh).toHaveBeenCalled()
-        expect(router.currentRoute.value.name).toBe('gallery')
+        expect(router.currentRoute.value.fullPath).toBe('/')
       })
     })
 
@@ -64,6 +68,17 @@ describe('CallbackView', () => {
         expect(text()).toContain('Accesso non riuscito')
         expect(router.currentRoute.value.name).toBe('callback')
       })
+
+      it('then the SSO can be started again', async () => {
+        const auth = useAuthStore()
+        vi.spyOn(auth, 'handleCallback').mockRejectedValue(new Error('Stato OAuth non valido'))
+        const login = vi.spyOn(auth, 'login').mockResolvedValue()
+        const { wrapper } = await mountAt('/callback?code=abc&state=forged')
+
+        await wrapper.get('[data-test="retry"]').trigger('click')
+
+        expect(login).toHaveBeenCalled()
+      })
     })
   })
 
@@ -75,6 +90,15 @@ describe('CallbackView', () => {
 
       expect(handleCallback).not.toHaveBeenCalled()
       expect(text()).toContain('Codice di autorizzazione mancante')
+    })
+
+    it('then the SSO can be started again', async () => {
+      const login = vi.spyOn(useAuthStore(), 'login').mockResolvedValue()
+      const { wrapper } = await mountAt('/callback?error=access_denied')
+
+      await wrapper.get('[data-test="retry"]').trigger('click')
+
+      expect(login).toHaveBeenCalled()
     })
   })
 })
