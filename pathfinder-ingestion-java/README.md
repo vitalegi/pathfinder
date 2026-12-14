@@ -110,4 +110,5 @@ I campi che iniziano con `_` non vengono mai inviati al backend.
 
 - **Orientamento**: le miniature hanno i pixel già ruotati secondo l'EXIF Orientation (`-auto-orient`) e vengono salvate senza EXIF. Le dimensioni dell'originale sono quelle visualizzate.
 - **ImageMagick**: il codice invoca `magick`, cioè ImageMagick 7 su Windows. Nell'immagine Docker (Ubuntu, ImageMagick 6) `magick` è un alias di `convert`.
+- **HEIC**: le foto degli iPhone sono HEIC con codifica HEVC. Su Ubuntu il decoder è il pacchetto `libheif-plugin-libde265`, solo consigliato da `libheif1` e quindi da installare esplicitamente (con `--no-install-recommends` mancava: `Unsupported codec (4.3000)`). La build dell'immagine converte `docker/smoke-test.heic` e fallisce se il decoder manca.
 - **Jar unico**: deve avere `Multi-Release: true` nel manifest (configurato nello shade plugin). Senza, JSch non trova il supporto ed25519 del JDK e l'autenticazione con chiave ed25519 fallisce.
