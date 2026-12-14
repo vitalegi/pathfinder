@@ -25,7 +25,7 @@ class TakenAtResolverTest {
     }
 
     @Test
-    void resolve_withoutOffset_isUtcLikePython() {
+    void resolve_withoutOffset_isUtcLikeExistingMedia() {
         assertEquals("2025-07-12T18:42:00+00:00", TakenAtResolver.resolve(exif("DateTimeOriginal", "2025:07:12 18:42:00"), "x.jpg").value());
         assertEquals("2025-07-12T18:42:00-05:30", TakenAtResolver.parseExifDateTime("2025:07:12 18:42:00", "-05:30"));
         assertEquals("2025-07-12T18:42:00+00:00", TakenAtResolver.parseExifDateTime("2025:07:12 18:42:00", "boh"));

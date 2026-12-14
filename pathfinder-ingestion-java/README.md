@@ -1,6 +1,6 @@
 # pathfinder-ingestion-java
 
-Riscrittura in Java 21 + Maven degli script Python di `pathfinder-ingestion/`.
+Ingestion dei media in Java 21 + Maven (ha sostituito i vecchi script Python).
 A runtime le dipendenze sono solo JDK, Jackson e JSch (`com.github.mwiede:jsch`, fork mantenuto con supporto ed25519).
 Gli argomenti si leggono a mano, i file d'appoggio sono in JSON Lines.
 
@@ -82,7 +82,7 @@ Test dello script (con `pwsh` su Linux o in WSL; gira anche in CI): `pwsh -NoPro
 
 ### Direttamente su Windows
 
-Servono Java 21 e i tool nel PATH (vedi `pathfinder-ingestion/README.md` per exiftool, ffmpeg e ImageMagick 7):
+Servono Java 21 e nel PATH `exiftool`, `ffmpeg` e ImageMagick 7 (`magick`, con il delegate `heic`: controllare con `magick -version`):
 
 ```bash
 java -cp target/pathfinder-ingestion.jar it.vitalegi.pathfinder.ingestion.PreparationMain "D:\Foto" "C:\a\tmp\out" --env-file .env.prod
@@ -99,7 +99,7 @@ java -cp target/pathfinder-ingestion.jar it.vitalegi.pathfinder.ingestion.Prepar
 | `--no-upload` | preparation | Prepara senza caricare. |
 | `--prune-uploaded-assets` | ingestion | Alla fine elimina da `v{N}/` gli asset locali dei media già caricati, per liberare spazio. Restano quelli dei media non ancora caricati o falliti. I manifest in `metadata/` non si toccano. |
 
-La configurazione è descritta in `.env.example`. `SFTP_KNOWN_HOSTS` è opzionale: senza, la host key del server non viene verificata (come `AutoAddPolicy` nel Python).
+La configurazione è descritta in `.env.example`. `SFTP_KNOWN_HOSTS` è opzionale: senza, la host key del server non viene verificata.
 
 ## Cartella di output
 

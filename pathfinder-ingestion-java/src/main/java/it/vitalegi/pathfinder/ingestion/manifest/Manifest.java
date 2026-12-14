@@ -8,7 +8,7 @@ import java.util.List;
 /**
  * Manifest JSON di un media, salvato in metadata/{sha256}.json e inviato a POST /internal/ingest.
  * I campi che iniziano con "_" servono solo all'ingestion e non vengono inviati al backend.
- * Nomi e ordine dei campi sono quelli del manifest generato dal Python.
+ * Nomi e ordine dei campi sono quelli dei manifest già caricati (generati dai vecchi script Python): non cambiarli.
  */
 @JsonPropertyOrder({"sha256", "sourceFile", "fileName", "mediaType", "gpsLatitude", "gpsLongitude", "gpsAltitude", //
         "width", "height", "fileSize", "durationMilliseconds", "contentType", "takenAt", "mediaAssets", "tags", //
