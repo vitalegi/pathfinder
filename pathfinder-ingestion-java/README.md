@@ -41,6 +41,10 @@ docker run --rm --env-file .env.prod -v "C:\Foto:/app/input:ro" -v "C:\a\tmp\out
 
 Al posto di `preparation` si usa `ingestion` per l'altro main. `run-prod.ps1` esegue i due passi uno dopo l'altro.
 
+`exec /app/docker-entrypoint.sh: no such file or directory` vuol dire che lo script è stato copiato con fine riga CRLF
+(checkout su Windows con `core.autocrlf=true`). `.gitattributes` impone LF agli script `.sh` e il Dockerfile toglie
+comunque gli eventuali `\r`. Basta ricostruire l'immagine.
+
 ### Direttamente su Windows
 
 Servono Java 21 e i tool nel PATH (vedi `pathfinder-ingestion/README.md` per exiftool, ffmpeg e ImageMagick 7):

@@ -1,0 +1,24 @@
+name: Line endings
+
+on:
+  pull_request:
+    paths:
+      - '.gitattributes'
+      - '**.sh'
+      - '**/mvnw'
+      - '.github/workflows/line-endings.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: line-endings-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Gli script per Linux sono estratti con LF
+        run: scripts/test-line-endings.sh
