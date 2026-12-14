@@ -67,6 +67,7 @@ Ingestion: PC Windows separato → POST /internal/ingest
   - [superato] Bucket S3 `pathfinder-media-prod-590183794023-eu-south-1-an` / `pathfinder-media-dev-590183794023-eu-south-1-an` (eu-south-1), presigned URL a 72h.
   - S3 è stato rimosso completamente (codice, variabili `S3_*`/`AWS_*`, LocalStack, domini S3 nel CSP). Non reintrodurlo.
   - Il media server è il servizio `pathfinder-media` (`nginx/nginx-unprivileged:1.31-alpine`) in `deploy/docker-compose.yml`, config in `deploy/pathfinder-media/`. La firma è in `SecureLinkService`.
+  - **URL stabili e cache (2026-12-15)**: la scadenza del link non dipende dall'istante della richiesta ma dalla finestra di 15 giorni in cui cade (arrotondamento per difetto, finestre sfasate per path con `hashCode`): per 15 giorni lo stesso asset ha lo stesso URL, quindi browser e Cloudflare lo tengono in cache. Ogni link scade 30 giorni dopo l'inizio della sua finestra (validità residua tra 15 e 30 giorni). Il media server risponde con `Cache-Control: public, max-age=1296000` (15 giorni) solo sulle risposte riuscite. Niente stato né Redis: la firma è deterministica. Il tempo arriva da un `Clock` iniettato (`ClockProducer`). [superato] scadenza `now + 365 giorni`, un URL nuovo a ogni richiesta; piano con Redis.
   - Niente versioning/retention sullo storage (l'originale è su OneDrive e il soft-delete dà già una finestra di recupero).
 
 ### Convenzioni degli stack Docker
@@ -215,10 +216,7 @@ in [platform-3](https://github.com/vitalegi/platform-3/blob/main/docs/architectu
 - Nascondere le frecce del viewer su mobile
 - Eventuale migrazione dei vecchi tag "cartella" già in DB → Etichetta/Album (lo script Python lo fa già per i nuovi file)
 - Collaudo dell'ingestion Java su dati reali (PC Windows + Raspberry), poi rimozione del Python
-- **URL firmati con cache**: ora il backend rigenera tutti gli URL a ogni refresh. Piano:
-  - container Redis con gli URL firmati (se mancano, generati con scadenza di mesi);
-  - Cloudflare mette in cache le risorse, query string inclusa;
-  - `Cache-Control` sul web server più breve della scadenza dell'URL (giorni/settimane).
+- Verificare che Cloudflare tenga in cache i media firmati (query string nella chiave di cache, regola per `jpg`/`mp4`): con URL stabili per 15 giorni dovrebbe funzionare con le impostazioni standard
 - Provare un deploy separato di codice e immagine: jar/fe compilati sul PC, immagine standard costruita sul Raspberry con i file aggiunti
 - Notifiche ntfy.sh per batch di ingestion falliti e disco sotto soglia
 - Uptime check esterno (es. UptimeRobot)
@@ -231,7 +229,7 @@ in [platform-3](https://github.com/vitalegi/platform-3/blob/main/docs/architectu
 - Visibilità per utenti/gruppi
 - Registrazione Cognito pubblica
 
-**Già fatto** (non rifare): SSO Cognito completo, filtri per tag e ordinamento, toolbar e bottom sheet, migrazione dei media su storage locale con secure_link, fix del CSP, rimozione di S3 e del service worker, healthcheck e restart, log rotation, prune + alert disco, `.env` 600 + backup, deploy prod di Cognito.
+**Già fatto** (non rifare): SSO Cognito completo, filtri per tag e ordinamento, toolbar e bottom sheet, migrazione dei media su storage locale con secure_link, URL firmati stabili per la cache, fix del CSP, rimozione di S3 e del service worker, healthcheck e restart, log rotation, prune + alert disco, `.env` 600 + backup, deploy prod di Cognito.
 
 ## 8. Ordine di lavoro concordato in origine
 Scaffold backend → 1 API esposta → setup DB → unit test backend → API REST minime → scaffold frontend → unit test frontend → aggiornamento degli script di ingestion. Poi si riprendono le cose mancanti. Buona parte è già fatta: verificare lo stato reale nel codice.
