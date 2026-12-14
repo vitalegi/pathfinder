@@ -17,7 +17,6 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.BadRequestException;
 
-import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -159,7 +158,7 @@ public class MediaService {
     }
 
     private MediaAssetDto withSecureLink(MediaAssetDto a) {
-        var presignedUrl = secureLinkService.buildSecureLink(a.storagePath(), Duration.ofDays(365));
+        var presignedUrl = secureLinkService.buildSecureLink(a.storagePath());
         return new MediaAssetDto(a.mediaId(), a.mediaAssetId(), a.mediaAssetType(), a.assetKind(), a.width(), a.height(), //
                 a.sizeBytes(), a.contentType(), a.storagePath(), presignedUrl);
     }

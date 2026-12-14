@@ -4,7 +4,10 @@ server {
 
     root /media;
 
-    add_header Cache-Control "public, max-age=31536000, immutable" always;
+    # Il backend restituisce lo stesso URL firmato per 15 giorni (SecureLinkService.STABLE_FOR) e ogni link resta
+    # valido almeno altri 15: la cache di browser e CDN non supera la validita' minima. Senza "always" l'header vale
+    # solo per le risposte riuscite: 403 e 410 non finiscono in cache.
+    add_header Cache-Control "public, max-age=1296000";
 
     add_header Content-Security-Policy "default-src 'none'; img-src 'self'" always;
     add_header X-Content-Type-Options "nosniff" always;
