@@ -67,13 +67,14 @@ import { usePicsOfTheDayStore } from '@/stores/picsOfTheDay'
 import { dateKeyInRome, dayInRome, formatDayLabel } from '@/utils/onThisDay'
 import type { Kind, TagFilterDto } from '@/types/media'
 import { downloadMedia } from '@/services/mediaDownload'
+import { gridRoute, viewerRoute, type GalleryMode } from '@/utils/galleryRoutes'
 
 /**
  * gallery:   tutti i media, con filtri riflessi nella query string
  * onThisDay: "Accadde oggi", i media scattati nel giorno e mese di oggi, divisi per anno e senza filtri
  * picsOfTheDay: "Pics of the day", i media del giorno scelti dal backend, senza filtri
  */
-type Mode = 'gallery' | 'onThisDay' | 'picsOfTheDay'
+type Mode = GalleryMode
 const props = withDefaults(defineProps<{ mediaId?: string; mode?: Mode }>(), {
   mediaId: undefined,
   mode: 'gallery',
@@ -93,12 +94,6 @@ const list = computed(() => {
   if (props.mode === 'picsOfTheDay') return picsOfTheDayStore
   return mediaStore
 })
-const ROUTE_NAMES: Record<Mode, string> = {
-  gallery: 'gallery',
-  onThisDay: 'on-this-day',
-  picsOfTheDay: 'pics-of-the-day',
-}
-const routeName = computed(() => ROUTE_NAMES[props.mode])
 const toolbarTitle = computed(() => {
   if (props.mode === 'picsOfTheDay') return 'Pics of the day'
   if (props.mode === 'onThisDay' && onThisDayStore.day)
@@ -214,14 +209,14 @@ let openedInternally = props.mediaId === undefined
 
 function openPhoto(mediaId: string) {
   openedInternally = true
-  router.push({ name: routeName.value, params: { mediaId }, query: route.query })
+  router.push({ ...viewerRoute(props.mode, mediaId), query: route.query })
 }
 
 function closePhoto() {
   if (openedInternally) {
     router.back()
   } else {
-    router.replace({ name: routeName.value, params: {}, query: route.query })
+    router.replace({ ...gridRoute(props.mode), query: route.query })
   }
 }
 
@@ -238,7 +233,7 @@ async function goToOffset(offset: number) {
   const target = list.value.items[nextIndex]
   if (!target) return
 
-  router.replace({ name: routeName.value, params: { mediaId: target.mediaId }, query: route.query })
+  router.replace({ ...viewerRoute(props.mode, target.mediaId), query: route.query })
 }
 
 function loadMore() {

@@ -146,8 +146,8 @@ in [platform-3](https://github.com/vitalegi/platform-3/blob/main/docs/architectu
   - ⚠️ `#app` in `index.html` deve avere `class="isolate"`: drawer e menu di Nuxt UI stanno in fondo al body con `z-index: auto` e senza il contesto isolato finiscono sotto la toolbar sticky.
   - ⚠️ Gli stili globali (`base.css`, `main.css`) stanno nel layer `base`: fuori dai layer sovrascriverebbero le utility di Nuxt UI (es. `* { font-weight: normal }`). Gli stili scoped dei componenti restano fuori dai layer e vincono sulle utility.
 - **Auth e API** da `@vitalegi/auth-cognito` e `@vitalegi/api-client` (repo `vitalegi/vue-kit`):
-  - `stores/auth.ts`: `defineAuthStore<AuthUser>` (Hosted UI + PKCE, verifica dello `state` OAuth, token solo in memoria, refresh dal cookie httpOnly). Cognito rimanda a `/callback` del frontend, che chiama `handleCallback(code, state)` e riapre la pagina restituita o la galleria.
-  - `api.ts`: `createAuthenticatedApiClient` con `baseUrl: '/api'`; un solo refresh per più 401 contemporanei; se la sessione non è recuperabile pulisce lo store e apre `session-expired`. Si usa con `api.json<T>(path, { method, body })` (body serializzato in JSON).
+  - `stores/auth.ts`: `defineAuthStore<AuthUser>` (Hosted UI + PKCE, verifica dello `state` OAuth, token solo in memoria, refresh dal cookie httpOnly). Cognito rimanda a `/callback` del frontend, pagina d'appoggio che chiama `handleCallback(code, state)` e riapre la pagina restituita o la home `/`; se il login fallisce mostra l'errore e il pulsante "Riprova" (nuovo SSO).
+  - `api.ts`: `createAuthenticatedApiClient` con `baseUrl: '/api'`; un solo refresh per più 401 contemporanei; se la sessione non è recuperabile pulisce lo store e torna sulla landing con l'avviso (`/?expired=1`). [superato] pagina `session-expired`. Si usa con `api.json<T>(path, { method, body })` (body serializzato in JSON).
   - `router/index.ts`: `installAuthGuard` ripristina la sessione al primo ingresso e protegge le rotte con `meta.requiresAuth`. In `main.ts` parte il refresh proattivo ogni 5 minuti.
   - `server.deps.inline` per `@vitalegi` in `vitest.config.ts` serve ancora: la 0.1.0 su GitHub Packages ha import interni senza estensione. La correzione è già nel kit (vue-kit `165b8e4`) e il workaround si toglie quando si installa una versione che la contiene.
 - **Dev**: backend `http://localhost:8080`, frontend `http://localhost:5173`. Il proxy Vite gira `/api` al backend, così il frontend chiama sempre `/api` come in prod.
@@ -158,21 +158,25 @@ in [platform-3](https://github.com/vitalegi/platform-3/blob/main/docs/architectu
   - Offline e già autenticato: galleria con i media già in cache.
 
 ### Pagine e UX
-- Utente non autenticato: landing con l'avvio del login Cognito. Utente autenticato: galleria.
+- **Rotte (2026-12-14)**: `/` (`home`, `HomeView`) mostra la galleria con una sessione e la landing con il pulsante "Accedi" senza; `/gallery/:mediaId` (`gallery-media`) è il viewer della galleria; poi `/on-this-day/:mediaId?`, `/pics-of-the-day/:mediaId?` e `/callback`. Niente barra globale: ogni sezione ha la sua toolbar.
+  - ⚠️ Non usare `/media/*` per le rotte dell'app: è il prefisso del media server (proxy Vite in sviluppo).
+  - La guard (`installAuthGuard` con `redirectTo`) manda chi apre una pagina protetta senza sessione su `/?redirect=<path>`; la landing passa il path a `login({ redirectTo })`, così dopo il SSO si riapre quella pagina.
+  - Nomi delle rotte di griglia e viewer per ogni sezione in `utils/galleryRoutes.ts`.
+  - [superato] `/gallery/:mediaId?` come galleria, `/about`, `/session-expired` e la barra globale Home/Gallery/Esci.
 - **Griglia**: celle quadrate, 3 colonne fisse su mobile; su schermi più grandi il numero di colonne varia con le celle fisse a 300 px. Icona play sulle preview dei video. Infinite scroll.
 - **Asset per contesto**: `THUMB_SMALL` nella griglia (`THUMB_LARGE` quando le colonne diventeranno dinamiche), `PREVIEW` nel viewer (anche per i video), `ORIGINAL` solo su richiesta di qualità massima (funzionalità futura).
 - **Pannello info nel viewer**: pulsante "i" (anche tasto `I`; `Esc` chiude le info).
   - Info chiuse: riga minima semitrasparente in basso, "data · album". Mentre un video è in riproduzione è nascosta; torna in pausa o alla fine.
   - Mobile: scheda glass in basso (`MediaInfoGlass`); "N tag ›" apre l'overlay scorrevole con tutti i dettagli.
   - Desktop (≥ 900 px): barra laterale a destra con tutti i dettagli (`MediaInfoDetails`, usato anche dall'overlay mobile). Formattazione in `utils/mediaInfo.ts`.
-- **Viewer**: overlay sulla stessa route e sullo stesso componente della griglia (`/gallery/:mediaId?` su `GalleryView`), così scroll e dati non si perdono. Con swipe o frecce si passa al media successivo/precedente; all'uscita la griglia torna sul media di partenza. Video senza preload: si mostra la preview finché il video non è pronto, con play/pausa, barra di avanzamento con minutaggio e fast forward se possibile.
+- **Viewer**: overlay sulla stessa route e sullo stesso componente della griglia (`/` e `/gallery/:mediaId` su `HomeView` → `GalleryView`, stessa istanza grazie a `meta.viewKey`), così scroll e dati non si perdono. Con swipe o frecce si passa al media successivo/precedente; all'uscita la griglia torna sul media di partenza. Video senza preload: si mostra la preview finché il video non è pronto, con play/pausa, barra di avanzamento con minutaggio e fast forward se possibile.
 - **Interazione (versione attuale)**:
   - Desktop: il click sull'anteprima apre sempre il media; si seleziona solo con il pallino in alto a destra. Esc esce dalla selezione. Il tasto destro è stato rimosso. **[verificato]** Lo shift-click a range non è implementato (nel frontend non c'è gestione di `shiftKey`).
   - Mobile: fuori dalla selezione, tap apre e long-press avvia la selezione; durante la selezione, tap seleziona/deseleziona e long-press apre comunque il media.
 - **Toolbar mobile** (fatta: `GalleryToolbar`, `FilterSheet`, `SelectionBar`, store `tags.ts`):
   - In alto a sinistra il menu delle sezioni (icona hamburger: Galleria, Pics of the day, Accadde oggi) e il filtro, che apre un bottom sheet a scomparsa dall'alto.
   - In alto a destra "Seleziona", che diventa "Annulla" (testuale) durante la selezione, e l'avatar con l'email e "Esci".
-  - Le rotte con `meta.ownToolbar` disegnano la propria toolbar (`App.vue` nasconde quella globale). `RouterView` usa come `key` il nome della rotta, così galleria, "Accadde oggi" e "Pics of the day" hanno istanze separate di `GalleryView`.
+  - `RouterView` usa come `key` `meta.viewKey` o, se manca, il nome della rotta: galleria, "Accadde oggi" e "Pics of the day" hanno istanze separate di `GalleryView`, mentre `/` e `/gallery/:mediaId` condividono la stessa. [superato] `meta.ownToolbar`.
   - In basso al centro il contatore ("3 selezionati"); in basso a destra condividi/download/elimina.
 - **Accadde oggi** (`/on-this-day/:mediaId?`, `GalleryView` con `mode="onThisDay"`, store `onThisDay.ts`): media con giorno/mese di oggi (Europe/Rome) di tutti gli anni, dal più recente, con un'intestazione per anno (`PhotoGrid` `sections-by-year`). Nessun filtro né ordinamento; al ritorno sulla pagina (`visibilitychange`) ricarica se il giorno è cambiato.
 - **Pics of the day** (`/pics-of-the-day/:mediaId?`, `GalleryView` con `mode="picsOfTheDay"`, store `picsOfTheDay.ts`): griglia dei 12 media del giorno (multiplo di 3 e 4, così le righe sono piene), il tap apre il viewer. Nessun filtro; al ritorno sulla pagina ricarica se il giorno è cambiato. [superato] viewer diretto su un solo media (`PicOfTheDayView`).
