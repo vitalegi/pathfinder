@@ -221,7 +221,7 @@ let touchStartX: number | null = null
 .viewer {
   position: fixed;
   inset: 0;
-  background: black;
+  background: var(--ui-bg);
   z-index: 500;
   display: flex;
 }
@@ -279,23 +279,23 @@ let touchStartX: number | null = null
 }
 
 .actions .info.active {
-  background: #fff;
-  border-color: #fff;
-  color: #000;
-  box-shadow: 0 0 0 3px #9cc7ff;
+  background: var(--ui-bg-inverted);
+  border-color: var(--ui-bg-inverted);
+  color: var(--ui-text-inverted);
+  box-shadow: 0 0 0 3px var(--ui-primary);
 }
 
 .check {
   font-size: 16px;
 }
 
-/* Pallino di selezione e frecce: trasparenti con bordo chiaro, come con PrimeVue
-   (la variante outline di Nuxt UI ha lo sfondo bianco). */
+/* Pallino di selezione e frecce: trasparenti con il bordo del tema
+   (la variante outline di Nuxt UI ha lo sfondo pieno). */
 .check,
 .nav {
   background: transparent;
-  color: #e2e8f0;
-  box-shadow: inset 0 0 0 1px #cbd5e1;
+  color: var(--ui-text-highlighted);
+  box-shadow: inset 0 0 0 1px var(--ui-border-accented);
 }
 
 .nav {
@@ -330,14 +330,15 @@ let touchStartX: number | null = null
   bottom: calc(env(safe-area-inset-bottom) + 20px);
   margin: 0;
   text-align: center;
-  color: #fff;
+  color: var(--ui-text-highlighted);
   opacity: 0.7;
   font-size: 14px;
   font-weight: 500;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+  /* alone del colore di fondo: leggibile anche quando la riga passa sopra la foto */
+  text-shadow: 0 0 4px var(--ui-bg);
   pointer-events: none;
   z-index: 5;
 }
@@ -350,7 +351,7 @@ let touchStartX: number | null = null
 .overlay-all {
   position: absolute;
   inset: 0;
-  background: rgba(0, 0, 0, 0.78);
+  background: color-mix(in oklab, var(--ui-bg) 85%, transparent);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
   z-index: 10;
@@ -370,7 +371,8 @@ let touchStartX: number | null = null
 
 .side-panel {
   flex: 0 0 380px;
-  background: #1c1c1e;
+  background: var(--ui-bg-muted);
+  border-left: 1px solid var(--ui-border);
   padding: 72px 24px 24px;
   box-sizing: border-box;
   overflow-y: auto;

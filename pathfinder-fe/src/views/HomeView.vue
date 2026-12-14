@@ -33,7 +33,7 @@ function handleLogin() {
   border: none;
   border-radius: 6px;
   background: var(--ui-primary);
-  color: white;
+  color: var(--ui-text-inverted);
   cursor: pointer;
 }
 </style>

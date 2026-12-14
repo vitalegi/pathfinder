@@ -57,8 +57,8 @@ function handleLogout() {
   justify-content: space-between;
   gap: 0.5rem;
   padding: 0.5rem;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  background: var(--ui-bg-muted);
+  border: 1px solid var(--ui-border);
   border-radius: 6px;
 }
 

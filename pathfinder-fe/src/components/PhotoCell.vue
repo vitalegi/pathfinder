@@ -182,7 +182,7 @@ function onPointerCancel(event: PointerEvent) {
   aspect-ratio: 1;
   object-fit: cover;
   display: block;
-  background: #e5e7eb;
+  background: var(--ui-bg-elevated);
 
   -webkit-touch-callout: none;
   -webkit-user-select: none;
@@ -192,7 +192,7 @@ function onPointerCancel(event: PointerEvent) {
 
 .check {
   position: absolute;
-  background-color: var(--ui-color-primary-50);
+  background-color: var(--ui-bg);
   top: 6px;
   right: 6px;
   border-radius: 50%;
@@ -207,6 +207,7 @@ function onPointerCancel(event: PointerEvent) {
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
+  /* sopra la miniatura, non sul fondo della pagina: bianco con ombra in entrambi i temi */
   color: white;
   font-size: 1.5rem;
   text-shadow: 0 0 6px rgba(0, 0, 0, 0.6);

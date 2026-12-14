@@ -54,8 +54,8 @@ function label(): string {
   align-items: center;
   justify-content: flex-end;
   padding: 0.625rem 0.75rem;
-  background: white;
-  border-top: 1px solid #e5e7eb;
+  background: var(--ui-bg);
+  border-top: 1px solid var(--ui-border);
 }
 
 .selection-count {

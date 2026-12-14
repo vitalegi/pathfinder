@@ -218,7 +218,7 @@ function applyFilters() {
 }
 
 .filter-hint {
-  color: #6b7280;
+  color: var(--ui-text-muted);
   margin: 0;
 }
 
