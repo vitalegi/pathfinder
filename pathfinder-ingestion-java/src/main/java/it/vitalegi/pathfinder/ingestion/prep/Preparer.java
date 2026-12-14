@@ -23,7 +23,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Pattern;
 
-/** Genera asset e manifest di un singolo file (porting di process_file in data-preparation.py). */
+/** Genera asset e manifest di un singolo file. */
 public class Preparer {
 
     public record Result(Manifest manifest, Status status) {

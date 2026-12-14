@@ -1,7 +1,7 @@
 import type { MediaSummaryDto } from '@/types/media'
 import type { TagInfo } from '@/stores/tags'
 
-/** Namespace e name del tag che l'ingestion usa per le cartelle (vedi data-preparation.py). */
+/** Namespace e name del tag che l'ingestion usa per le cartelle (vedi `TagBuilder` in pathfinder-ingestion-java). */
 export const ALBUM_NAMESPACE = 'Etichetta'
 export const ALBUM_NAME = 'Album'
 export const EXIF_NAMESPACE = 'EXIF'
@@ -77,8 +77,8 @@ function formatYesNo(value: string): string {
 }
 
 /**
- * Campi EXIF prodotti dall'ingestion (get_exif in data-preparation.py, nomi in camelCase
- * per to_strict_camel_case), nell'ordine in cui vanno mostrati. Chiavi in minuscolo.
+ * Campi EXIF prodotti dall'ingestion (`TagBuilder` in pathfinder-ingestion-java, nomi in camelCase
+ * secondo `CamelCase`), nell'ordine in cui vanno mostrati. Chiavi in minuscolo.
  */
 const EXIF_FIELDS = new Map<string, ExifField>([
   ['make', { label: 'Produttore' }],

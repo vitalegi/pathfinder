@@ -33,7 +33,7 @@ class TagBuilderTest {
     }
 
     @Test
-    void exifTags_skipMappedAndEmptyFields_andKeepPythonFormatting() {
+    void exifTags_skipMappedAndEmptyFields_andKeepExistingFormatting() {
         ObjectNode exif = Json.MAPPER.createObjectNode();
         exif.put("SourceFile", "/app/input/x.jpg");
         exif.put("DateTimeOriginal", "2025:07:12 18:42:00");

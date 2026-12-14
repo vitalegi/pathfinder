@@ -55,11 +55,8 @@ vulnerabilita' CRITICAL correggibili) e la pubblica con il tag `X.Y.Z`. Si puo' 
 scegliendo il tag. Ogni domenica `cleanup-images.yml` tiene le ultime 5 versioni di ogni immagine (il piano Free ha
 500 MB di Packages).
 
-L'ingestion (PC Windows) resta fuori dalla pipeline:
-
-```shell script
-& "$baseDir/deploy/script/build-and-push-ingestion.ps1" -version $version -baseDir "$baseDir"
-```
+L'ingestion (PC Windows) resta fuori dalla pipeline: l'immagine si costruisce sul PC con
+`pathfinder-ingestion-java/build.ps1` (vedi il suo README).
 
 In locale: `docker build -t pathfinder-be pathfinder-be` (il frontend richiede il secret `github_packages_token`,
 vedi il Dockerfile).

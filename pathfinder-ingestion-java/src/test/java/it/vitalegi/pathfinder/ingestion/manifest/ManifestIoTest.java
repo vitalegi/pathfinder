@@ -23,7 +23,7 @@ class ManifestIoTest {
     }
 
     @Test
-    void write_usesSameFieldNamesAndOrderAsPythonManifest(@TempDir Path out) throws Exception {
+    void write_usesSameFieldNamesAndOrderAsAlreadyUploadedManifests(@TempDir Path out) throws Exception {
         ManifestIo.write(out, sample());
         ObjectNode tree = ManifestIo.readTree(out, "abc");
         List<String> names = new ArrayList<>();

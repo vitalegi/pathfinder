@@ -3,7 +3,7 @@ package it.vitalegi.pathfinder.ingestion.metadata;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
-/** Nomi dei tag EXIF in camelCase, identici a to_strict_camel_case del Python. */
+/** Nomi dei tag EXIF in camelCase, identici a quelli dei media già caricati (vecchi script Python). */
 public final class CamelCase {
 
     /** Sigla maiuscola iniziale seguita da una parola, da una cifra o dalla fine: "MIMEType" → "mime"+"Type". */

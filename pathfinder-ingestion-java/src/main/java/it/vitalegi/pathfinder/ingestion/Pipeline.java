@@ -7,7 +7,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
 
-/** Costanti della pipeline, condivise da preparation e ingestion (porting di ingestion_common.py). */
+/** Costanti della pipeline, condivise da preparation e ingestion. */
 public final class Pipeline {
 
     /**

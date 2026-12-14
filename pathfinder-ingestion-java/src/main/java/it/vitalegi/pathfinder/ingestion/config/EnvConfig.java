@@ -11,7 +11,7 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * Variabili di configurazione: file .env (se presente) e variabili d'ambiente. Come python-dotenv,
+ * Variabili di configurazione: file .env (se presente) e variabili d'ambiente. Come il formato .env comune,
  * una variabile d'ambiente già definita vince sul valore nel file.
  */
 public final class EnvConfig {

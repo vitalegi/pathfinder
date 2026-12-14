@@ -106,7 +106,7 @@ public class SftpRemoteStore implements RemoteStore {
                 jsch.setKnownHosts(config.knownHosts().toString());
                 session.setConfig("StrictHostKeyChecking", "yes");
             } else {
-                // Come AutoAddPolicy nel Python: nessuna verifica della host key. Va bene per il
+                // Nessuna verifica della host key. Va bene per il
                 // Raspberry sulla rete di casa; altrimenti impostare SFTP_KNOWN_HOSTS.
                 session.setConfig("StrictHostKeyChecking", "no");
             }

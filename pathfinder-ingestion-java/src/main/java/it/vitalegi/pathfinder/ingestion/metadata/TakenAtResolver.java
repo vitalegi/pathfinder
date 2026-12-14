@@ -16,7 +16,7 @@ import java.util.regex.Pattern;
 public final class TakenAtResolver {
 
     private static final DateTimeFormatter EXIF_FORMAT = DateTimeFormatter.ofPattern("uuuu:MM:dd HH:mm:ss").withResolverStyle(ResolverStyle.STRICT);
-    /** Stesso formato di datetime.isoformat() in Python: "2025-07-12T18:42:00+02:00". */
+    /** Stesso formato dei media già caricati (datetime.isoformat() dei vecchi script Python): "2025-07-12T18:42:00+02:00". */
     static final DateTimeFormatter OUTPUT_FORMAT = DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm:ssxxx");
 
     private record FilenamePattern(String name, Pattern pattern, boolean hasTime) {

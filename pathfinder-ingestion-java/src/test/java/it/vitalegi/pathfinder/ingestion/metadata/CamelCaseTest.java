@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class CamelCaseTest {
 
-    /** Stessi risultati di to_strict_camel_case del Python: sono i nomi dei tag già nel backend. */
+    /** Stessi risultati dei vecchi script Python: sono i nomi dei tag già nel backend. */
     @ParameterizedTest
     @CsvSource({ //
             "MIMEType, mimeType", //

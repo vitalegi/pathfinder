@@ -41,7 +41,7 @@ Pathfinder è una PWA personale di galleria foto/video (circa 66k file, ~400 GB 
 Per ora gli utenti sono 2 e vedono tutto. OneDrive è la *source of truth*: gli originali restano lì e l'app serve solo versioni ridotte e convertite.
 
 - Dominio prod: `https://pathfinder.go-pucci.com` (anche `www.`), API su `https://pathfinder.go-pucci.com/api`
-- Repository GitHub: monorepo `vitalegi/pathfinder` con `pathfinder-be/`, `pathfinder-fe/`, `pathfinder-ingestion/`, `deploy/` (compose, env sample, script di build/deploy), `docs/`
+- Repository GitHub: monorepo `vitalegi/pathfinder` con `pathfinder-be/`, `pathfinder-fe/`, `pathfinder-ingestion-java/`, `deploy/` (compose, env sample, script di build/deploy), `docs/`
 - Immagini su GHCR (private, `linux/arm64`): `ghcr.io/vitalegi/pathfinder-fe`, `ghcr.io/vitalegi/pathfinder-be` [superato] Docker Hub
 - Backend Maven: `it.vitalegi.pathfinder:pathfinder-be`
 
@@ -192,7 +192,7 @@ in [platform-3](https://github.com/vitalegi/platform-3/blob/main/docs/architectu
 ## 6. Ingestion
 
 - Gira su un PC Windows separato. Scansiona i file (dalla sincronizzazione OneDrive dei telefoni), converte tutto in JPEG/MP4, genera le 3 versioni ridotte e un manifest JSON di metadati, poi carica sul backend. Lo storage riceve solo versioni convertite, mai l'originale. Deve essere il più automatico possibile (niente GUI) e non serve che sia in tempo reale.
-- **Versione Java (2026-11-27)**: `pathfinder-ingestion-java/` (Java 21 + Maven, dettagli nel suo README). Il Python in `pathfinder-ingestion/` resta finché la versione Java non è collaudata su dati reali.
+- **Versione Java**: `pathfinder-ingestion-java/` (Java 21 + Maven, dettagli nel suo README), collaudata su dati reali. [superato] gli script Python in `pathfinder-ingestion/`, rimossi il 2026-12-14: manifest, nomi dei tag EXIF e formato delle date restano compatibili con i media già caricati da lì.
   - A runtime solo JDK + Jackson + JSch (`com.github.mwiede:jsch`, supporta ed25519). Parsing manuale degli argomenti.
   - File d'appoggio in **JSON Lines** (non CSV): `state.jsonl` (stato per file sorgente, registro in sola aggiunta compattato all'avvio) e `asset-cleanup.jsonl`. Sostituiscono `uploaded.csv` e `upload-failures.csv`.
   - Due main: `PreparationMain` (prepara e carica subito ogni file riuscito) e `IngestionMain` (ritenta i falliti, carica i manifest corretti a mano, elimina gli asset orfani delle versioni precedenti). ffmpeg, exiftool e ImageMagick vengono invocati da Java.
@@ -210,7 +210,7 @@ in [platform-3](https://github.com/vitalegi/platform-3/blob/main/docs/architectu
   - [superato] Retrocompatibilità con le ~10k foto già caricate senza re-upload: con `PIPELINE_VERSION = 4` si riprocessa tutto (fix dell'orientamento delle miniature).
   - Una nuova ingestion dello stesso sha256 sostituisce solo i tag `AUTOMATIC`: quelli `USER_INPUT` restano (`MediaIngestionService`).
   - Errori: se l'upload fallisce, pulizia di quanto caricato, skip e log. Se falliscono metadati o preview, skip e log. Un manifest locale malformato fa fallire solo quel media (l'API riceve un manifest per volta, non batch).
-- **Tag delle cartelle [verificato, già fatto nel Python]**: `data-preparation.py` genera già `source=FOLDER_PATH`, namespace **"Etichetta"**, name **"Album"**, value = nome della cartella (un solo tag, così più voci nel filtro vanno in OR). Esclude le cartelle anno/mese (`EXCLUDED_ALBUM_FOLDER_PATTERNS`). La riscrittura Java deve mantenere lo stesso comportamento. Da verificare se i media già caricati in DB hanno ancora i vecchi tag "cartella".
+- **Tag delle cartelle**: `TagBuilder` genera `source=FOLDER_PATH`, namespace **"Etichetta"**, name **"Album"**, value = nome della cartella (un solo tag, così più voci nel filtro vanno in OR). Esclude le cartelle anno/mese (`Pipeline.EXCLUDED_ALBUM_FOLDER_PATTERNS`). Da verificare se i media già caricati in DB hanno ancora i vecchi tag "cartella".
 - Duplicati da compressioni diverse: non è un problema atteso.
 
 ## 7. Backlog
@@ -222,8 +222,7 @@ in [platform-3](https://github.com/vitalegi/platform-3/blob/main/docs/architectu
 - Social login (Meta/Google/Apple) e registrazione con email
 - Filtro per tipo di media (immagine/video)
 - Nascondere le frecce del viewer su mobile
-- Eventuale migrazione dei vecchi tag "cartella" già in DB → Etichetta/Album (lo script Python lo fa già per i nuovi file)
-- Collaudo dell'ingestion Java su dati reali (PC Windows + Raspberry), poi rimozione del Python
+- Eventuale migrazione dei vecchi tag "cartella" già in DB → Etichetta/Album (l'ingestion lo fa già per i nuovi file)
 - Verificare che Cloudflare tenga in cache i media firmati (query string nella chiave di cache, regola per `jpg`/`mp4`): con URL stabili per 15 giorni dovrebbe funzionare con le impostazioni standard
 - Provare un deploy separato di codice e immagine: jar/fe compilati sul PC, immagine standard costruita sul Raspberry con i file aggiunti
 - Notifiche ntfy.sh per batch di ingestion falliti e disco sotto soglia
@@ -237,7 +236,7 @@ in [platform-3](https://github.com/vitalegi/platform-3/blob/main/docs/architectu
 - Visibilità per utenti/gruppi
 - Registrazione Cognito pubblica
 
-**Già fatto** (non rifare): SSO Cognito completo, filtri per tag e ordinamento, toolbar e bottom sheet, migrazione dei media su storage locale con secure_link, URL firmati stabili per la cache, fix del CSP, rimozione di S3 e del service worker, healthcheck e restart, log rotation, prune + alert disco, `.env` 600 + backup, deploy prod di Cognito.
+**Già fatto** (non rifare): SSO Cognito completo, filtri per tag e ordinamento, toolbar e bottom sheet, migrazione dei media su storage locale con secure_link, URL firmati stabili per la cache, fix del CSP, rimozione di S3 e del service worker, ingestion Java al posto del Python, healthcheck e restart, log rotation, prune + alert disco, `.env` 600 + backup, deploy prod di Cognito.
 
 ## 8. Ordine di lavoro concordato in origine
 Scaffold backend → 1 API esposta → setup DB → unit test backend → API REST minime → scaffold frontend → unit test frontend → aggiornamento degli script di ingestion. Poi si riprendono le cose mancanti. Buona parte è già fatta: verificare lo stato reale nel codice.
