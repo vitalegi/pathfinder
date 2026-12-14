@@ -193,6 +193,7 @@ in [platform-3](https://github.com/vitalegi/platform-3/blob/main/docs/architectu
   - File d'appoggio in **JSON Lines** (non CSV): `state.jsonl` (stato per file sorgente, registro in sola aggiunta compattato all'avvio) e `asset-cleanup.jsonl`. Sostituiscono `uploaded.csv` e `upload-failures.csv`.
   - Due main: `PreparationMain` (prepara e carica subito ogni file riuscito) e `IngestionMain` (ritenta i falliti, carica i manifest corretti a mano, elimina gli asset orfani delle versioni precedenti). ffmpeg, exiftool e ImageMagick vengono invocati da Java.
   - ⚠️ Il jar shaded deve avere `Multi-Release: true`, altrimenti JSch non supporta le chiavi ed25519.
+  - ⚠️ Gli script eseguiti da Linux (`*.sh`, `mvnw`) devono restare LF anche nei checkout Windows: lo impone `.gitattributes`, lo verifica `scripts/test-line-endings.sh` (workflow `line-endings.yml`). Con CRLF il container fallisce con `exec /app/docker-entrypoint.sh: no such file or directory`; il Dockerfile dell'ingestion toglie comunque i `\r`.
 - **Regole**:
   - Se la preparation di un file va a buon fine, ne avvia subito l'ingestion.
   - Se falliscono i metadati, scrive comunque il manifest parziale e le 3 versioni ridotte ma **non** li invia, così il JSON si può correggere a mano.

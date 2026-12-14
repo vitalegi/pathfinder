@@ -14,7 +14,8 @@ RUN command -v magick >/dev/null 2>&1 || ln -s /usr/bin/convert /usr/local/bin/m
 WORKDIR /app
 COPY target/pathfinder-ingestion.jar /app/pathfinder-ingestion.jar
 COPY docker-entrypoint.sh /app/docker-entrypoint.sh
-RUN chmod 755 /app/docker-entrypoint.sh
+# Toglie gli eventuali CR (checkout Windows precedente a .gitattributes): con CRLF la shebang non si avvia
+RUN sed -i 's/\r$//' /app/docker-entrypoint.sh && chmod 755 /app/docker-entrypoint.sh
 
 ENTRYPOINT ["/app/docker-entrypoint.sh"]
 CMD ["--help"]

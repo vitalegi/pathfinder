@@ -1,0 +1,8 @@
+# Script eseguiti da Linux (container, CI): sempre LF, anche su Windows con core.autocrlf=true.
+# Con CRLF la shebang diventa "#!/bin/sh\r" e l'avvio fallisce con "no such file or directory".
+# Controllo: scripts/test-line-endings.sh
+*.sh  text eol=lf
+mvnw  text eol=lf
+# Script di Windows
+*.cmd text eol=crlf
+*.bat text eol=crlf
