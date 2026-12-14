@@ -209,7 +209,7 @@ watch(
   padding: 0 0.75rem 0.375rem;
   font-size: 1.125rem;
   font-weight: 600;
-  color: #0f172a;
+  color: var(--ui-text-highlighted);
 }
 
 .gallery-row {
@@ -223,6 +223,6 @@ watch(
 .status-row {
   text-align: center;
   padding: 1rem;
-  color: #6b7280;
+  color: var(--ui-text-muted);
 }
 </style>

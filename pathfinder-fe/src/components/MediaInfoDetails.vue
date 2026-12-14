@@ -115,7 +115,7 @@ const groups = computed(() =>
   display: flex;
   flex-direction: column;
   gap: 26px;
-  color: #fff;
+  color: var(--ui-text-highlighted);
   text-align: left;
 }
 
@@ -135,7 +135,7 @@ const groups = computed(() =>
 .sub {
   margin: 0;
   font-size: 14px;
-  color: #d1d1d6;
+  color: var(--ui-text-toned);
 }
 
 .section {
@@ -150,7 +150,7 @@ h3 {
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: #c7c7cc;
+  color: var(--ui-text-muted);
 }
 
 .grid {
@@ -170,7 +170,7 @@ h3 {
 
 dt {
   font-size: 12px;
-  color: #c7c7cc;
+  color: var(--ui-text-muted);
 }
 
 dd {
@@ -181,7 +181,7 @@ dd {
 
 .link {
   font-size: 15px;
-  color: #9cc7ff;
+  color: var(--ui-primary);
   text-decoration: none;
 }
 
@@ -197,7 +197,7 @@ dd {
 .chip {
   padding: 7px 12px;
   border-radius: 14px;
-  border: 1px solid rgba(255, 255, 255, 0.3);
+  border: 1px solid var(--ui-border-accented);
   font-size: 13px;
 }
 </style>

@@ -96,11 +96,11 @@ const footer = computed(() =>
   margin: 0 auto;
   padding: 18px;
   border-radius: 22px;
-  background: rgba(28, 28, 30, 0.6);
+  background: color-mix(in oklab, var(--ui-bg-elevated) 70%, transparent);
   backdrop-filter: blur(24px);
   -webkit-backdrop-filter: blur(24px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  color: #fff;
+  border: 1px solid var(--ui-border);
+  color: var(--ui-text-highlighted);
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -124,7 +124,7 @@ const footer = computed(() =>
 
 .time {
   font-size: 14px;
-  color: #d1d1d6;
+  color: var(--ui-text-toned);
   white-space: nowrap;
 }
 
@@ -132,7 +132,7 @@ const footer = computed(() =>
   align-self: center;
   padding: 3px 8px;
   border-radius: 6px;
-  background: rgba(255, 255, 255, 0.18);
+  background: var(--ui-bg-accented);
   font-size: 13px;
   font-weight: 600;
 }
@@ -149,7 +149,7 @@ const footer = computed(() =>
 .chip {
   padding: 7px 12px;
   border-radius: 14px;
-  background: rgba(255, 255, 255, 0.14);
+  background: var(--ui-bg-accented);
   font-size: 13px;
 }
 
@@ -169,7 +169,7 @@ const footer = computed(() =>
 
 .stats dt {
   font-size: 12px;
-  color: #c7c7cc;
+  color: var(--ui-text-muted);
 }
 
 .stats dd {
@@ -186,7 +186,7 @@ const footer = computed(() =>
   align-items: center;
   gap: 8px;
   font-size: 14px;
-  color: #9cc7ff;
+  color: var(--ui-primary);
   text-decoration: none;
 }
 
@@ -195,14 +195,14 @@ const footer = computed(() =>
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  border-top: 1px solid var(--ui-border);
   padding-top: 4px;
 }
 
 .params {
   margin: 0;
   font-size: 13px;
-  color: #d1d1d6;
+  color: var(--ui-text-toned);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -215,7 +215,7 @@ const footer = computed(() =>
   padding: 0 4px;
   border: 0;
   background: transparent;
-  color: #9cc7ff;
+  color: var(--ui-primary);
   font: inherit;
   font-size: 13px;
   font-weight: 500;

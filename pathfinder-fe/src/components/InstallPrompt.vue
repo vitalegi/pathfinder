@@ -29,8 +29,9 @@ async function install() {
   justify-content: space-between;
   gap: 1rem;
   padding: 0.75rem 1rem;
-  background: #1f2937;
-  color: white;
+  background: var(--ui-bg-elevated);
+  color: var(--ui-text-highlighted);
+  border: 1px solid var(--ui-border);
   border-radius: 8px;
   z-index: 1000;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
@@ -52,11 +53,11 @@ button {
 
 .install {
   background: var(--ui-primary);
-  color: white;
+  color: var(--ui-text-inverted);
 }
 
 .dismiss {
   background: transparent;
-  color: #d1d5db;
+  color: var(--ui-text-muted);
 }
 </style>

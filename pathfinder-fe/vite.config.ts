@@ -14,8 +14,9 @@ export default defineConfig({
         // stessi toni del tema Aura di PrimeVue usato in precedenza
         colors: { primary: 'emerald', neutral: 'slate' },
       },
-      // L'app è sempre chiara: senza, Nuxt UI seguirebbe il tema scuro del sistema operativo.
-      colorMode: false,
+      // Tema chiaro o scuro come il sistema operativo (useDark di VueUse: classe "dark" su <html>).
+      // public/color-mode.js applica la classe già prima dell'avvio dell'app, senza lampo chiaro.
+      colorMode: true,
       // Le icone usate (scansione dei sorgenti, collezione @iconify-json/lucide) sono incluse nella
       // build: nessuna richiesta all'API di Iconify a runtime, coerente con il CSP.
       icon: { clientBundle: { scan: true } },

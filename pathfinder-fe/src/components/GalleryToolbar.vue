@@ -102,8 +102,8 @@ const accountItems = computed<DropdownMenuItem[][]>(() => [
   justify-content: space-between;
   gap: 0.5rem;
   padding: 0.375rem 0.5rem;
-  background: white;
-  border-bottom: 1px solid #e5e7eb;
+  background: var(--ui-bg);
+  border-bottom: 1px solid var(--ui-border);
 }
 
 .toolbar-left,
@@ -120,6 +120,6 @@ const accountItems = computed<DropdownMenuItem[][]>(() => [
   text-overflow: ellipsis;
   white-space: nowrap;
   font-weight: 600;
-  color: #0f172a;
+  color: var(--ui-text-highlighted);
 }
 </style>
