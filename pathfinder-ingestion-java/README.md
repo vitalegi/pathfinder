@@ -45,6 +45,39 @@ Al posto di `preparation` si usa `ingestion` per l'altro main. `run-prod.ps1` es
 (checkout su Windows con `core.autocrlf=true`). `.gitattributes` impone LF agli script `.sh` e il Dockerfile toglie
 comunque gli eventuali `\r`. Basta ricostruire l'immagine.
 
+### Lancio pianificato (più alberature)
+
+`run-scheduled.ps1` esegue `preparation` e poi `ingestion` su tutte le alberature, senza attese da tastiera: è pensato
+per l'Utilità di pianificazione di Windows. Dopo il primo caricamento un lancio elabora solo i file nuovi o cambiati
+(il controllo usa path, dimensione e data, senza aprire i file).
+
+- **Configurazione**: copiare `scheduled.sample.json` in `scheduled.json` (non versionato) e indicare file `.env`,
+  chiave SSH, cartella di output, cartella dei log e le alberature.
+- **Una sola cartella di output per tutte le alberature**: lo stato è unico, quindi una foto presente in più
+  alberature riceve l'unione dei loro album. Con output separati, ogni ingestion sostituirebbe gli album dell'altra.
+- **`mount` di 4 cifre** (`0001`, `0002`, ...): ogni alberatura si monta in `/app/input/<mount>`. Le 4 cifre sono un
+  formato già escluso dagli album, quindi il nome della radice non diventa un album (lo script rifiuta altri nomi).
+  Il mount entra nei path di `state.jsonl`: una volta scelto non va cambiato, né va scambiato l'ordine.
+- **Log**: un file per lancio in `logDir` con l'output di Docker; quelli più vecchi di 60 giorni si cancellano.
+- **Exit code**: `0` se i passi sono riusciti (i singoli file falliti restano in `preparation.log.jsonl` e
+  `ingestion.log.jsonl`), `2` se la configurazione non è valida, altrimenti quello del passo fallito (es. Docker spento).
+- Opzioni: `-Limit <n>` e `-RetryFailed`, passate ai main come `--limit` e `--retry-failed`.
+
+Registrazione (una volta, da PowerShell; parte ogni notte, o appena possibile se il PC era spento):
+
+```bash
+$action = New-ScheduledTaskAction -Execute "powershell.exe" -Argument "-NoProfile -ExecutionPolicy Bypass -File `"$PWD\run-scheduled.ps1`""
+$trigger = New-ScheduledTaskTrigger -Daily -At 3am
+$settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Hours 12)
+Register-ScheduledTask -TaskName "Pathfinder ingestion" -Action $action -Trigger $trigger -Settings $settings
+```
+
+Docker Desktop deve essere avviato: l'attività gira nella sessione dell'utente, solo quando è collegato.
+I file solo online di OneDrive vanno letti per calcolare lo sha256: prima del primo caricamento conviene provare un
+lotto con `-Limit 5` su una cartella solo online.
+
+Test dello script (con `pwsh` su Linux o in WSL; gira anche in CI): `pwsh -NoProfile -File test-run-scheduled.ps1`.
+
 ### Direttamente su Windows
 
 Servono Java 21 e i tool nel PATH (vedi `pathfinder-ingestion/README.md` per exiftool, ffmpeg e ImageMagick 7):

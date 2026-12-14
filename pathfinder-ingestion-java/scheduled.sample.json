@@ -1,0 +1,11 @@
+{
+  "envFile": "C:/percorso/pathfinder-ingestion-java/.env.prod",
+  "sshKey": "C:/Users/utente/.ssh/chiave-raspberry",
+  "outputDir": "C:/percorso/pathfinder_data_prod/ricordi",
+  "logDir": "C:/percorso/pathfinder_logs",
+  "image": "vitalegi/pathfinder-ingestion-java",
+  "roots": [
+    { "mount": "0001", "path": "C:/Users/utente/OneDrive/ricordi/alberatura-1" },
+    { "mount": "0002", "path": "C:/Users/utente/OneDrive/ricordi/alberatura-2" }
+  ]
+}

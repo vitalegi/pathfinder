@@ -1,0 +1,23 @@
+name: Ingestion scripts
+
+on:
+  pull_request:
+    paths:
+      - 'pathfinder-ingestion-java/*.ps1'
+      - '.github/workflows/ingestion-scripts.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ingestion-scripts-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # pwsh e' gia' sul runner
+      - name: Test di run-scheduled.ps1
+        run: pwsh -NoProfile -File pathfinder-ingestion-java/test-run-scheduled.ps1
