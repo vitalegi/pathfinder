@@ -18,6 +18,7 @@ public final class ArgsParser {
         Integer limit = null;
         boolean retryFailed = false;
         boolean noUpload = false;
+        boolean pruneUploadedAssets = false;
         Path envFile = null;
 
         for (int i = 0; i < argv.length; i++) {
@@ -35,7 +36,7 @@ public final class ArgsParser {
             }
             switch (name) {
                 case "-h", "--help" -> {
-                    return new Args(null, null, null, null, false, false, null, true);
+                    return new Args(null, null, null, null, false, false, null, false, true);
                 }
                 case "--file" -> {
                     String v = inlineValue != null ? inlineValue : next(argv, ++i, name);
@@ -59,13 +60,18 @@ public final class ArgsParser {
                     noValue(inlineValue, name);
                     noUpload = true;
                 }
+                case "--prune-uploaded-assets" -> {
+                    requireMode(mode, Mode.INGESTION, name);
+                    noValue(inlineValue, name);
+                    pruneUploadedAssets = true;
+                }
                 default -> throw new UsageException("Opzione sconosciuta: " + arg);
             }
         }
         if (positional.size() != 2) {
             throw new UsageException("Servono esattamente 2 argomenti: <source_dir> <output_dir> (trovati " + positional.size() + ")");
         }
-        return new Args(Path.of(positional.get(0)), Path.of(positional.get(1)), file, limit, retryFailed, noUpload, envFile, false);
+        return new Args(Path.of(positional.get(0)), Path.of(positional.get(1)), file, limit, retryFailed, noUpload, envFile, pruneUploadedAssets, false);
     }
 
     public static String usage(Mode mode) {
@@ -79,6 +85,8 @@ public final class ArgsParser {
         if (mode == Mode.PREPARATION) {
             sb.append("  --retry-failed     ritenta anche i file la cui preparation è fallita\n") //
                     .append("  --no-upload        prepara senza caricare\n");
+        } else {
+            sb.append("  --prune-uploaded-assets  elimina gli asset locali dei media già caricati (i manifest restano)\n");
         }
         sb.append("  -h, --help         mostra questo messaggio\n");
         return sb.toString();

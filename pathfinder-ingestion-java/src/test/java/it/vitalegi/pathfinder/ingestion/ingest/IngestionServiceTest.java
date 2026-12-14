@@ -152,4 +152,67 @@ class IngestionServiceTest {
         assertEquals(List.of("/media/v3/preview/" + sha + ".jpg"), h.remote.deleted);
         assertTrue(h.cleanup.entries().isEmpty());
     }
+
+    private List<Path> localAssets(String sha) {
+        return List.of(h.out.resolve("v4/thumb_small/" + sha + ".jpg"), h.out.resolve("v4/thumb_large/" + sha + ".jpg"), //
+                h.out.resolve("v4/preview/" + sha + ".jpg"));
+    }
+
+    @Test
+    void prune_afterUpload_deletesLocalAssetsAndKeepsManifest() throws Exception {
+        h.photo("Valmalenco/IMG_1.HEIC", "one");
+        h.prepare(true);
+        String sha = sha("Valmalenco/IMG_1.HEIC");
+        localAssets(sha).forEach(p -> assertTrue(Files.isRegularFile(p), "asset generato: " + p));
+
+        int deleted = h.ingestion().pruneUploadedAssets();
+
+        assertEquals(3, deleted);
+        localAssets(sha).forEach(p -> assertFalse(Files.exists(p), "asset eliminato: " + p));
+        assertTrue(Files.isRegularFile(ManifestIo.path(h.out, sha)), "il manifest serve ancora (riuso, cleanup)");
+        assertEquals(0, h.ingestion().pruneUploadedAssets(), "una seconda esecuzione non trova altro");
+    }
+
+    @Test
+    void prune_notYetUploaded_keepsAssets() throws Exception {
+        h.photo("IMG_1.HEIC", "one");
+        h.prepare(false);
+
+        int deleted = h.ingestion().pruneUploadedAssets();
+
+        assertEquals(0, deleted);
+        localAssets(sha("IMG_1.HEIC")).forEach(p -> assertTrue(Files.isRegularFile(p), "serve ancora per l'upload: " + p));
+    }
+
+    @Test
+    void prune_failedUpload_keepsAssetsForTheRetry() throws Exception {
+        h.photo("IMG_1.HEIC", "one");
+        h.prepare(false);
+        h.remote.failOnUpload = 1;
+        h.ingestion().run(h.ingestion().pendingSha256(), null);
+        assertEquals(Status.UPLOAD_FAILED, h.state.get("IMG_1.HEIC").orElseThrow().status());
+
+        int deleted = h.ingestion().pruneUploadedAssets();
+
+        assertEquals(0, deleted);
+        localAssets(sha("IMG_1.HEIC")).forEach(p -> assertTrue(Files.isRegularFile(p), p.toString()));
+    }
+
+    @Test
+    void prune_thenSameContentInAnotherAlbum_sendsOnlyTheUpdatedManifest() throws Exception {
+        h.photo("Valmalenco/IMG_1.HEIC", "one");
+        h.prepare(true);
+        String sha = sha("Valmalenco/IMG_1.HEIC");
+        h.ingestion().pruneUploadedAssets();
+        int uploadsBefore = h.remote.files.size();
+
+        h.photo("Engadina/IMG_1-copia.HEIC", "one");
+        h.prepare(true);
+
+        assertEquals(Status.UPLOADED, h.state.get("Engadina/IMG_1-copia.HEIC").orElseThrow().status());
+        assertEquals(uploadsBefore, h.remote.files.size(), "nessun asset ricaricato");
+        var albums = h.api.payloads.getLast().toString();
+        assertTrue(albums.contains("Valmalenco") && albums.contains("Engadina"), albums);
+        assertEquals(sha, h.api.payloads.getLast().get("sha256").asText());
+    }
 }

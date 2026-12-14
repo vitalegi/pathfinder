@@ -63,6 +63,15 @@ class ArgsParserTest {
         assertThrows(UsageException.class, () -> ArgsParser.parse(new String[]{"src", "out", "--verbose"}, Mode.PREPARATION));
         assertThrows(UsageException.class, () -> ArgsParser.parse(new String[]{"src", "out", "--retry-failed"}, Mode.INGESTION));
         assertThrows(UsageException.class, () -> ArgsParser.parse(new String[]{"src", "out", "--no-upload"}, Mode.INGESTION));
+        assertThrows(UsageException.class, () -> ArgsParser.parse(new String[]{"src", "out", "--prune-uploaded-assets"}, Mode.PREPARATION));
+    }
+
+    @Test
+    void parse_pruneUploadedAssets_onlyForIngestion() throws Exception {
+        assertTrue(ArgsParser.parse(new String[]{"src", "out", "--prune-uploaded-assets"}, Mode.INGESTION).pruneUploadedAssets());
+        assertFalse(ArgsParser.parse(new String[]{"src", "out"}, Mode.INGESTION).pruneUploadedAssets());
+        assertTrue(ArgsParser.usage(Mode.INGESTION).contains("--prune-uploaded-assets"));
+        assertFalse(ArgsParser.usage(Mode.PREPARATION).contains("--prune-uploaded-assets"));
     }
 
     @Test

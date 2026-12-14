@@ -11,7 +11,8 @@ import java.util.List;
 
 /**
  * Carica i media preparati e non ancora caricati: quelli rimasti indietro, gli upload falliti e i
- * manifest incompleti corretti a mano. Infine elimina dal server gli asset delle versioni precedenti.
+ * manifest incompleti corretti a mano. Infine elimina dal server gli asset delle versioni precedenti e, con
+ * --prune-uploaded-assets, gli asset locali dei media già caricati.
  */
 public final class IngestionMain {
 
@@ -55,6 +56,9 @@ public final class IngestionMain {
 
             var summary = ingestion.run(shas, args.limit());
             ingestion.cleanupOrphans();
+            if (args.pruneUploadedAssets()) {
+                ingestion.pruneUploadedAssets();
+            }
             rt.log.info(String.format("%nCompletato. Caricati: %d, falliti: %d, in attesa di correzione: %d.", //
                     summary.uploaded(), summary.failed(), summary.notReady()));
             return 0;

@@ -12,8 +12,9 @@ import java.nio.file.Path;
  * @param retryFailed ritenta anche i file la cui preparation è fallita (solo preparation)
  * @param noUpload    prepara senza caricare (solo preparation)
  * @param envFile     file .env da leggere (opzionale)
+ * @param pruneUploadedAssets elimina gli asset locali dei media già caricati (solo ingestion)
  * @param help        stampa l'uso ed esce
  */
 public record Args(Path sourceDir, Path outputDir, Path file, Integer limit, boolean retryFailed, boolean noUpload,
-                   Path envFile, boolean help) {
+                   Path envFile, boolean pruneUploadedAssets, boolean help) {
 }
