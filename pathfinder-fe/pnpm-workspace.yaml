@@ -12,6 +12,13 @@ overrides:
   '@vue/server-renderer': 'rc'
   '@vue/shared': 'rc'
   '@vue/compat': 'rc'
+  # js-beautify (da @vue/test-utils) chiede glob ^13, ma la 13.x (e la minimatch 10 che usa) ha avvisi di sicurezza (GHSA-qxr8-q827-836c,
+  # GHSA-c6wh-w8c3-cv3g) corretti solo in 14.0.6; @vue/test-utils non usa la parte di js-beautify che usa glob.
+  # Da togliere quando js-beautify accetta glob >= 14.0.6.
+  'js-beautify>glob': '^14.0.6'
+  # Stesso motivo per minimatch 10 (GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4), usato da editorconfig, altra
+  # dipendenza di js-beautify: corretto solo in 11.0.8. Da togliere insieme all'override di glob.
+  'editorconfig>minimatch': '^11.0.8'
 
 peerDependencyRules:
   allowAny:
