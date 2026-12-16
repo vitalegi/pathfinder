@@ -17,5 +17,5 @@ docker run -d `
   -p 50100:5432 `
   -v pathfinder_pgdata:/var/lib/postgresql `
   --restart unless-stopped `
-  postgres:18.6
+  postgres:18.7
 ```
