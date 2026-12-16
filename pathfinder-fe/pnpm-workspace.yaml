@@ -1,17 +1,4 @@
 overrides:
-  'vue': 'rc'
-  '@vue/compiler-core': 'rc'
-  '@vue/compiler-dom': 'rc'
-  '@vue/compiler-sfc': 'rc'
-  '@vue/compiler-ssr': 'rc'
-  '@vue/compiler-vapor': 'rc'
-  '@vue/reactivity': 'rc'
-  '@vue/runtime-core': 'rc'
-  '@vue/runtime-dom': 'rc'
-  '@vue/runtime-vapor': 'rc'
-  '@vue/server-renderer': 'rc'
-  '@vue/shared': 'rc'
-  '@vue/compat': 'rc'
   # js-beautify (da @vue/test-utils) chiede glob ^13, ma la 13.x (e la minimatch 10 che usa) ha avvisi di sicurezza (GHSA-qxr8-q827-836c,
   # GHSA-c6wh-w8c3-cv3g) corretti solo in 14.0.6; @vue/test-utils non usa la parte di js-beautify che usa glob.
   # Da togliere quando js-beautify accetta glob >= 14.0.6.
