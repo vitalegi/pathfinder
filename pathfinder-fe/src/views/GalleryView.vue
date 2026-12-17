@@ -27,12 +27,14 @@
     v-if="currentMedia"
     :media="currentMedia"
     :selected="selectedIds"
+    :selection-mode="selectionMode"
     :has-prev="hasPrev"
     :has-next="hasNext"
     @close="closePhoto"
     @prev="goToOffset(-1)"
     @next="goToOffset(1)"
     @toggle-selection="toggleSelection(currentMedia.mediaId)"
+    @download="void downloadMedia([currentMedia.mediaId])"
   />
 
   <FilterSheet

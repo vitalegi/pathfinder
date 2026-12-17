@@ -123,7 +123,7 @@ in [platform-3](https://github.com/vitalegi/platform-3/blob/main/docs/architectu
 - `GET /tags`: namespace → tag → valori distinti, per il pannello dei filtri. Niente `mediaCount`; i tag "solo etichetta" sono una singola entry in `values`.
 - Login, refresh, logout e `me` **non sono più nel backend**: sono del servizio condiviso `auth` (`/api/auth/{config,callback,refresh,logout,me}`; refresh token in cookie `HttpOnly; Secure; SameSite=Strict`).
 - `POST /internal/ingest`: token statico (`INGEST_API_KEY`) + regola Cloudflare Access dedicata.
-- Download/share multipli: il backend genera uno zip in modo **asincrono**. Anche lo share di un singolo file passa dal backend, perché l'app mostra versioni ridotte.
+- Download: `POST /media/download/link` firma il link (TTL 120 s), `GET /media/download` risponde con lo zip degli `ORIGINAL` se i media sono più di uno, con il file così com'è se è uno solo (nome del sorgente con l'estensione del file convertito, `IMG_1.HEIC` → `IMG_1.jpg`; `MediaDownloadService.singleFile`, 2026-12-17). Download/share multipli: il backend genera uno zip in modo **asincrono**. Anche lo share di un singolo file passa dal backend, perché l'app mostra versioni ridotte.
 
 ## 4. Autenticazione — AWS Cognito
 
@@ -166,6 +166,7 @@ in [platform-3](https://github.com/vitalegi/platform-3/blob/main/docs/architectu
   - [superato] `/gallery/:mediaId?` come galleria, `/about`, `/session-expired` e la barra globale Home/Gallery/Esci.
 - **Griglia**: celle quadrate, 3 colonne fisse su mobile; su schermi più grandi il numero di colonne varia con le celle fisse a 300 px. Icona play sulle preview dei video. Infinite scroll.
 - **Asset per contesto**: `THUMB_SMALL` nella griglia (`THUMB_LARGE` quando le colonne diventeranno dinamiche), `PREVIEW` nel viewer (anche per i video), `ORIGINAL` solo su richiesta di qualità massima (funzionalità futura).
+- **Pulsanti in alto nel viewer** (tutti tondi con lo sfondo `soft`): "i", poi fuori dalla selezione "Scarica" (l'`ORIGINAL` del media, senza zip) e in selezione il pallino con la posizione del media tra i selezionati, poi la chiusura.
 - **Pannello info nel viewer**: pulsante "i" (anche tasto `I`; `Esc` chiude le info).
   - Info chiuse: riga minima semitrasparente in basso, "data · album". Mentre un video è in riproduzione è nascosta; torna in pausa o alla fine.
   - Mobile: scheda glass in basso (`MediaInfoGlass`); "N tag ›" apre l'overlay scorrevole con tutti i dettagli.
@@ -182,7 +183,7 @@ in [platform-3](https://github.com/vitalegi/platform-3/blob/main/docs/architectu
 - **Accadde oggi** (`/on-this-day/:mediaId?`, `GalleryView` con `mode="onThisDay"`, store `onThisDay.ts`): media con giorno/mese di oggi (Europe/Rome) di tutti gli anni, dal più recente, con un'intestazione per anno (`PhotoGrid` `sections-by-year`). Nessun filtro né ordinamento; al ritorno sulla pagina (`visibilitychange`) ricarica se il giorno è cambiato.
 - **Pics of the day** (`/pics-of-the-day/:mediaId?`, `GalleryView` con `mode="picsOfTheDay"`, store `picsOfTheDay.ts`): griglia dei 12 media del giorno (multiplo di 3 e 4, così le righe sono piene), il tap apre il viewer. Nessun filtro; al ritorno sulla pagina ricarica se il giorno è cambiato. [superato] viewer diretto su un solo media (`PicOfTheDayView`).
 - **Filtri (fatti)**: per tag (raggruppati namespace/name) e ordinamento per `takenAt` asc/desc. I filtri attivi sono **riflessi nella query string** e sopravvivono a un F5. Ricerca testuale eventualmente in una seconda fase.
-- **Azioni multiple**: download (zip dal backend) e share (zip dal backend + pannello di condivisione di sistema).
+- **Azioni multiple**: download (zip dal backend; con un solo media selezionato il file senza zip) e share (zip dal backend + pannello di condivisione di sistema).
 
 ### Service worker — rimosso
 - [superato] Cache separate per preview (10 MB) e full-res (100 MB) con LRU; poi TTL di 2 minuti e cache solo per le risposte OK.

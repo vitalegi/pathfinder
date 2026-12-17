@@ -26,9 +26,9 @@ function media(mediaId: string, kind: Kind): MediaSummaryDto {
   } as MediaSummaryDto
 }
 
-function mountViewer(item: MediaSummaryDto) {
+function mountViewer(item: MediaSummaryDto, selectionMode = false, selected: string[] = []) {
   return mount(PhotoViewer, {
-    props: { media: item, selected: [], hasPrev: false, hasNext: false },
+    props: { media: item, selected, selectionMode, hasPrev: false, hasNext: false },
     global: { stubs: { UButton: true, MediaInfoGlass: true, MediaInfoDetails: true } },
   })
 }
@@ -49,6 +49,41 @@ describe('PhotoViewer', () => {
           }) as unknown as MediaQueryList,
       ),
     )
+  })
+
+  describe('given the gallery is not in selection mode', () => {
+    describe('when the viewer opens', () => {
+      it('then it shows the download button instead of the selection one', () => {
+        // when
+        const wrapper = mountViewer(media('p1', 'IMAGE'))
+        // then
+        expect(wrapper.find('.download').exists()).toBe(true)
+        expect(wrapper.find('.check').exists()).toBe(false)
+      })
+    })
+
+    describe('when download is clicked', () => {
+      it('then it asks to download the current media', async () => {
+        // given
+        const wrapper = mountViewer(media('p1', 'IMAGE'))
+        // when
+        await wrapper.find('.download').trigger('click')
+        // then
+        expect(wrapper.emitted('download')).toHaveLength(1)
+      })
+    })
+  })
+
+  describe('given the gallery is in selection mode', () => {
+    describe('when the viewer opens on the second selected media', () => {
+      it('then it shows the selection button with its position, without download', () => {
+        // when
+        const wrapper = mountViewer(media('p2', 'IMAGE'), true, ['p1', 'p2'])
+        // then
+        expect(wrapper.find('.check').text()).toBe('2')
+        expect(wrapper.find('.download').exists()).toBe(false)
+      })
+    })
   })
 
   describe('given a video', () => {
