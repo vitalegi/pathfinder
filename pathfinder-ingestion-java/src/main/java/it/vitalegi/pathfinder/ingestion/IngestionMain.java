@@ -1,6 +1,7 @@
 package it.vitalegi.pathfinder.ingestion;
 
 import it.vitalegi.pathfinder.ingestion.cli.Args;
+import it.vitalegi.pathfinder.ingestion.log.RunReport;
 import it.vitalegi.pathfinder.ingestion.cli.ArgsParser;
 import it.vitalegi.pathfinder.ingestion.cli.UsageException;
 import it.vitalegi.pathfinder.ingestion.config.EnvConfig;
@@ -59,8 +60,8 @@ public final class IngestionMain {
             if (args.pruneUploadedAssets()) {
                 ingestion.pruneUploadedAssets();
             }
-            rt.log.info(String.format("%nCompletato. Caricati: %d, falliti: %d, in attesa di correzione: %d.", //
-                    summary.uploaded(), summary.failed(), summary.notReady()));
+            rt.log.info("");
+            rt.log.block(RunReport.ingestion(summary, rt.ticker.nanoTime() - rt.startNanos));
             return 0;
         } catch (IllegalArgumentException | IllegalStateException e) {
             System.err.println(e.getMessage());

@@ -29,6 +29,9 @@ public class FakeMediaTools implements MediaTools {
     public final Set<String> failingFileNames = new HashSet<>();
     public final List<String> calls = new ArrayList<>();
     public final List<Integer> orientations = new ArrayList<>();
+    /** Eseguito a ogni miniatura generata, ad esempio per far avanzare il tempo. */
+    public Runnable onGenerate = () -> {
+    };
     private final Map<Path, Dimensions> generated = new HashMap<>();
 
     public static ObjectNode exif(String dateTimeOriginal, String imageSize, Integer orientation) {
@@ -82,6 +85,7 @@ public class FakeMediaTools implements MediaTools {
     @Override
     public ToolOutcome makeImageAsset(Path source, Path out, int size, Integer orientation) {
         calls.add("makeImage " + source.getFileName() + " " + size);
+        onGenerate.run();
         orientations.add(orientation);
         if (failingFileNames.contains(source.getFileName().toString())) {
             return ToolOutcome.failure("ImageMagick: no decode delegate");

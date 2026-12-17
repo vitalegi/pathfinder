@@ -3,6 +3,7 @@ package it.vitalegi.pathfinder.ingestion.prep;
 import it.vitalegi.pathfinder.ingestion.Pipeline;
 import it.vitalegi.pathfinder.ingestion.ingest.Uploader;
 import it.vitalegi.pathfinder.ingestion.log.EventLog;
+import it.vitalegi.pathfinder.ingestion.log.Ticker;
 import it.vitalegi.pathfinder.ingestion.manifest.Manifest;
 import it.vitalegi.pathfinder.ingestion.manifest.Manifest.Tag;
 import it.vitalegi.pathfinder.ingestion.manifest.ManifestIo;
@@ -37,6 +38,14 @@ public class PreparationService {
     public enum Outcome {SKIPPED, PREPARED, INCOMPLETE, FAILED, REUSED, LIMIT_REACHED}
 
     public static final class Summary {
+        /** File sorgente trovati. */
+        public int found;
+        /** File elaborati in questa esecuzione (non già aggiornati, entro il limite). */
+        public int worked;
+        /** Tempo speso a preparare (sha256, metadati, miniature), invii esclusi. */
+        public long prepareNanos;
+        /** Tempo speso negli invii (asset via SFTP e manifest all'API). */
+        public long uploadNanos;
         public int skipped;
         public int prepared;
         public int incomplete;
@@ -54,11 +63,12 @@ public class PreparationService {
     private final Hasher hasher;
     private final EventLog log;
     private final Clock clock;
+    private final Ticker ticker;
     private final Uploader uploader;
 
     /** @param uploader null per preparare senza caricare */
     public PreparationService(Path sourceDir, Path outputDir, StateStore state, CleanupStore cleanup, Preparer preparer,
-                              Hasher hasher, EventLog log, Clock clock, Uploader uploader) {
+                              Hasher hasher, EventLog log, Clock clock, Ticker ticker, Uploader uploader) {
         this.sourceDir = sourceDir;
         this.outputDir = outputDir;
         this.state = state;
@@ -67,11 +77,13 @@ public class PreparationService {
         this.hasher = hasher;
         this.log = log;
         this.clock = clock;
+        this.ticker = ticker;
         this.uploader = uploader;
     }
 
     public Summary run(List<SourceFile> files, Integer limit, boolean retryFailed) {
         Summary summary = new Summary();
+        summary.found = files.size();
         int worked = 0;
         int index = 0;
         for (SourceFile file : files) {
@@ -85,14 +97,18 @@ public class PreparationService {
                 break;
             }
             worked++;
+            summary.worked = worked;
             log.info("[" + index + "/" + files.size() + "] " + file.relativePath());
             Outcome outcome;
+            long start = ticker.nanoTime();
+            long uploadBefore = summary.uploadNanos;
             try {
                 outcome = process(file, summary);
             } catch (IOException | RuntimeException e) {
                 log.event("unexpected", file.relativePath(), null, e.toString());
                 outcome = Outcome.FAILED;
             }
+            summary.prepareNanos += ticker.nanoTime() - start - (summary.uploadNanos - uploadBefore);
             switch (outcome) {
                 case PREPARED -> summary.prepared++;
                 case INCOMPLETE -> summary.incomplete++;
@@ -196,7 +212,10 @@ public class PreparationService {
         if (uploader == null) {
             return;
         }
-        if (uploader.upload(sha256)) {
+        long start = ticker.nanoTime();
+        boolean ok = uploader.upload(sha256);
+        summary.uploadNanos += ticker.nanoTime() - start;
+        if (ok) {
             summary.uploaded++;
         } else {
             summary.uploadFailed++;

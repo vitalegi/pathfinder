@@ -102,6 +102,22 @@ java -cp target/pathfinder-ingestion.jar it.vitalegi.pathfinder.ingestion.Prepar
 
 La configurazione è descritta in `.env.example`. `SFTP_KNOWN_HOSTS` è opzionale: senza, la host key del server non viene verificata.
 
+### Log a schermo e riepilogo
+
+Ogni riga a schermo inizia con data e ora di Roma (`2026-12-17 09:21:09`), così si leggono le durate; il log JSON in
+`preparation.log.jsonl` / `ingestion.log.jsonl` resta in UTC. Alla fine di ogni main compare un riepilogo:
+
+```
+2026-12-17 10:05:12 Riepilogo
+  File: 57906 trovati, 4300 già aggiornati, 120 elaborati
+  Preparazione: 120 file in 35m 12s (media 17,6 s): ok 115 (di cui 3 riusati), incompleti 2, ko 3
+  Invio: 117 media in 12m 05s (media 6,2 s): ok 115, ko 2
+  Durata totale: 47m 20s
+```
+
+Il tempo di preparazione (sha256, metadati, miniature, compreso il download da OneDrive) non comprende quello degli
+invii (asset via SFTP e manifest all'API). `IngestionMain` riporta solo la riga degli invii.
+
 ## Cartella di output
 
 ```

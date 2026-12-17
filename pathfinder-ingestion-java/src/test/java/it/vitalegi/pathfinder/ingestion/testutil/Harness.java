@@ -27,6 +27,7 @@ public class Harness implements AutoCloseable {
     public final CountingHasher hasher = new CountingHasher();
     public final FakeRemoteStore remote = new FakeRemoteStore();
     public final FakeIngestApi api = new FakeIngestApi();
+    public final FakeTicker ticker = new FakeTicker();
     public final ByteArrayOutputStream console = new ByteArrayOutputStream();
     public StateStore state;
     public CleanupStore cleanup;
@@ -47,11 +48,11 @@ public class Harness implements AutoCloseable {
     }
 
     public IngestionService ingestion() {
-        return new IngestionService(src, out, state, cleanup, remote, api, "/media/", log, TestClock.FIXED);
+        return new IngestionService(src, out, state, cleanup, remote, api, "/media/", log, TestClock.FIXED, ticker);
     }
 
     public PreparationService preparation(boolean withUpload) {
-        return new PreparationService(src, out, state, cleanup, new Preparer(tools, out), hasher, log, TestClock.FIXED, //
+        return new PreparationService(src, out, state, cleanup, new Preparer(tools, out), hasher, log, TestClock.FIXED, ticker, //
                 withUpload ? ingestion() : null);
     }
 

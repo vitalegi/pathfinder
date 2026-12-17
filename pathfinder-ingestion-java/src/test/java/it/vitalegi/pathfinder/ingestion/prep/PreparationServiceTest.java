@@ -55,6 +55,21 @@ class PreparationServiceTest {
     }
 
     @Test
+    void run_measuresPreparationAndUploadTimeSeparately() throws Exception {
+        h.photo("a/IMG_1.HEIC", "one");
+        h.photo("b/IMG_2.HEIC", "two");
+        h.tools.onGenerate = () -> h.ticker.advance(java.time.Duration.ofSeconds(2)); // 3 miniature per foto
+        h.remote.onUpload = () -> h.ticker.advance(java.time.Duration.ofSeconds(1)); // 4 asset per foto
+
+        var summary = h.prepare(true);
+
+        assertEquals(2, summary.found);
+        assertEquals(2, summary.worked);
+        assertEquals(java.time.Duration.ofSeconds(12).toNanos(), summary.prepareNanos, "il tempo degli invii non conta nella preparazione");
+        assertEquals(java.time.Duration.ofSeconds(8).toNanos(), summary.uploadNanos);
+    }
+
+    @Test
     void secondRun_skipsUnchangedFilesWithoutReadingThem() throws Exception {
         h.photo("Valmalenco/IMG_1.HEIC", "one");
         h.photo("Valmalenco/IMG_2.HEIC", "two");

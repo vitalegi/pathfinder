@@ -122,6 +122,18 @@ class IngestionServiceTest {
     }
 
     @Test
+    void run_measuresUploadTime() throws Exception {
+        h.photo("IMG_1.HEIC", "one");
+        h.prepare(false);
+        h.remote.onUpload = () -> h.ticker.advance(java.time.Duration.ofSeconds(3));
+        var service = h.ingestion();
+
+        var summary = service.run(service.pendingSha256(), null);
+
+        assertEquals(java.time.Duration.ofSeconds(12).toNanos(), summary.uploadNanos());
+    }
+
+    @Test
     void run_limitAndDeduplicationBySha() throws Exception {
         h.photo("a/IMG_1.HEIC", "same");
         h.photo("b/IMG_1.HEIC", "same");

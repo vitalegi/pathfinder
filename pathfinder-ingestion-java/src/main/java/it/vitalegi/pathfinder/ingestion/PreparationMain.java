@@ -5,6 +5,7 @@ import it.vitalegi.pathfinder.ingestion.cli.ArgsParser;
 import it.vitalegi.pathfinder.ingestion.cli.UsageException;
 import it.vitalegi.pathfinder.ingestion.config.EnvConfig;
 import it.vitalegi.pathfinder.ingestion.ingest.IngestionService;
+import it.vitalegi.pathfinder.ingestion.log.RunReport;
 import it.vitalegi.pathfinder.ingestion.media.ExternalMediaTools;
 import it.vitalegi.pathfinder.ingestion.prep.Hasher;
 import it.vitalegi.pathfinder.ingestion.prep.PreparationService;
@@ -58,14 +59,14 @@ public final class PreparationMain {
             rt.log.info("File trovati: " + files.size() + " (pipeline v" + Pipeline.VERSION + ")");
 
             var preparer = new Preparer(new ExternalMediaTools(new SystemProcessRunner(30)), rt.outputDir);
-            var service = new PreparationService(rt.sourceDir, rt.outputDir, rt.state, rt.cleanup, preparer, Hasher.SHA256, rt.log, rt.clock, uploader);
+            var service = new PreparationService(rt.sourceDir, rt.outputDir, rt.state, rt.cleanup, preparer, Hasher.SHA256, rt.log, rt.clock, rt.ticker, uploader);
             var summary = service.run(files, args.limit(), args.retryFailed());
 
             if (uploader != null) {
                 uploader.cleanupOrphans();
             }
-            rt.log.info(String.format("%nCompletato. Preparati: %d, incompleti: %d, falliti: %d, riusati: %d, già aggiornati: %d. Caricati: %d, upload falliti: %d.", //
-                    summary.prepared, summary.incomplete, summary.failed, summary.reused, summary.skipped, summary.uploaded, summary.uploadFailed));
+            rt.log.info("");
+            rt.log.block(RunReport.preparation(summary, rt.ticker.nanoTime() - rt.startNanos));
             if (summary.incomplete + summary.failed + summary.uploadFailed > 0) {
                 rt.log.info("Dettagli in: " + rt.outputDir.resolve(Pipeline.PREPARATION_LOG));
             }
