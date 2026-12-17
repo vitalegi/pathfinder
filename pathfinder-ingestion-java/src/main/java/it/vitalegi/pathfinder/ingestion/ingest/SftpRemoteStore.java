@@ -21,6 +21,13 @@ import java.util.Set;
  */
 public class SftpRemoteStore implements RemoteStore {
 
+    /**
+     * Keepalive SSH: senza risposta per KEEPALIVE_INTERVAL_MS * KEEPALIVE_COUNT_MAX la connessione si considera
+     * caduta, invece di restare appesa (succede con le cadute di rete del PC o di Docker Desktop).
+     */
+    static final int KEEPALIVE_INTERVAL_MS = 15_000;
+    static final int KEEPALIVE_COUNT_MAX = 4;
+
     private final UploadConfig config;
     private final Set<String> knownDirs = new HashSet<>();
     private Session session;
@@ -110,6 +117,8 @@ public class SftpRemoteStore implements RemoteStore {
                 // Raspberry sulla rete di casa; altrimenti impostare SFTP_KNOWN_HOSTS.
                 session.setConfig("StrictHostKeyChecking", "no");
             }
+            session.setServerAliveInterval(KEEPALIVE_INTERVAL_MS);
+            session.setServerAliveCountMax(KEEPALIVE_COUNT_MAX);
             session.connect(30_000);
             sftp = (ChannelSftp) session.openChannel("sftp");
             sftp.connect(30_000);

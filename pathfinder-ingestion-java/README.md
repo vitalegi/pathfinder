@@ -142,6 +142,12 @@ Due esecuzioni sulla stessa cartella di output si bloccano a vicenda (`.pathfind
 | `UPLOAD_FAILED` | Upload SFTP o API in errore; gli asset caricati nel tentativo sono già stati rimossi. | — | Ritenta. |
 | `UPLOADED` | Caricato. | Salta. | Salta. |
 
+**Connessione SFTP caduta.** Ogni upload ed eliminazione su SFTP fa fino a 3 tentativi (il secondo dopo 5 secondi, il terzo dopo altri 30), ogni
+volta con una connessione nuova (`RetryingRemoteStore`); nel log compare `errore SFTP (...): nuovo tentativo`. Un
+keepalive SSH ogni 15 secondi fa considerare caduta una connessione che non risponde da un minuto, invece di lasciarla
+appesa. Se anche l'ultimo tentativo fallisce il file diventa `UPLOAD_FAILED` e il file successivo riparte comunque da
+una connessione nuova.
+
 ### Correggere un manifest incompleto
 
 1. Apri `metadata/{sha256}.json`. Il path è scritto nel log, insieme al motivo nel campo `_failures`.

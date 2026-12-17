@@ -210,7 +210,7 @@ in [platform-3](https://github.com/vitalegi/platform-3/blob/main/docs/architectu
   - Stessa foto in più cartelle: un solo media con l'unione degli album.
   - [superato] Retrocompatibilità con le ~10k foto già caricate senza re-upload: con `PIPELINE_VERSION = 4` si riprocessa tutto (fix dell'orientamento delle miniature).
   - Una nuova ingestion dello stesso sha256 sostituisce solo i tag `AUTOMATIC`: quelli `USER_INPUT` restano (`MediaIngestionService`).
-  - Errori: se l'upload fallisce, pulizia di quanto caricato, skip e log. Se falliscono metadati o preview, skip e log. Un manifest locale malformato fa fallire solo quel media (l'API riceve un manifest per volta, non batch).
+  - Errori: se l'upload fallisce, pulizia di quanto caricato, skip e log. Prima, ogni operazione SFTP fa fino a 3 tentativi (il 2° dopo 5 s, il 3° dopo altri 30 s) con una connessione nuova (`RetryingRemoteStore`), con keepalive SSH ogni 15 s: il 2026-12-17 una caduta della connessione dal lato del PC (`Connection reset by peer` nel journal del Raspberry) faceva fallire tutti i file seguenti, perché il canale rotto veniva riusato. Se falliscono metadati o preview, skip e log. Un manifest locale malformato fa fallire solo quel media (l'API riceve un manifest per volta, non batch).
 - **Tag delle cartelle**: `TagBuilder` genera `source=FOLDER_PATH`, namespace **"Etichetta"**, name **"Album"**, value = nome della cartella (un solo tag, così più voci nel filtro vanno in OR). Esclude le cartelle anno/mese (`Pipeline.EXCLUDED_ALBUM_FOLDER_PATTERNS`). Da verificare se i media già caricati in DB hanno ancora i vecchi tag "cartella".
 - Duplicati da compressioni diverse: non è un problema atteso.
 

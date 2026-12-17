@@ -3,6 +3,8 @@ package it.vitalegi.pathfinder.ingestion;
 import it.vitalegi.pathfinder.ingestion.config.UploadConfig;
 import it.vitalegi.pathfinder.ingestion.ingest.HttpIngestApi;
 import it.vitalegi.pathfinder.ingestion.ingest.IngestionService;
+import it.vitalegi.pathfinder.ingestion.ingest.RemoteStore;
+import it.vitalegi.pathfinder.ingestion.ingest.RetryingRemoteStore;
 import it.vitalegi.pathfinder.ingestion.ingest.SftpRemoteStore;
 import it.vitalegi.pathfinder.ingestion.log.EventLog;
 import it.vitalegi.pathfinder.ingestion.state.CleanupStore;
@@ -25,7 +27,7 @@ final class PipelineContext implements Closeable {
     final StateStore state;
     final CleanupStore cleanup;
     final EventLog log;
-    private SftpRemoteStore remote;
+    private RemoteStore remote;
 
     PipelineContext(Path sourceDir, Path outputDir, String logFile) throws IOException {
         this.sourceDir = sourceDir.toAbsolutePath().normalize();
@@ -41,7 +43,7 @@ final class PipelineContext implements Closeable {
     }
 
     IngestionService ingestion(UploadConfig config) {
-        remote = new SftpRemoteStore(config);
+        remote = RetryingRemoteStore.withDefaults(new SftpRemoteStore(config), log::info);
         return new IngestionService(sourceDir, outputDir, state, cleanup, remote, new HttpIngestApi(config.apiUrl(), config.apiKey()), //
                 config.remoteBaseDir(), log, clock);
     }
