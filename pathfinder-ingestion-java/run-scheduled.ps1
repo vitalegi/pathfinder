@@ -16,6 +16,14 @@ param(
 $ErrorActionPreference = 'Stop'
 $LogRetentionDays = 60
 
+# Il container scrive in UTF-8, ma Windows PowerShell 5.1 decodifica l'output dei comandi esterni con la codepage
+# della console (OEM, es. 850): le lettere accentate uscirebbero storpiate a schermo e nel log.
+try {
+    [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+} catch {
+    # senza una console (alcuni lanci pianificati) la codifica non si puo' cambiare: si prosegue
+}
+
 function Read-Config([string]$path) {
     if (-not (Test-Path -LiteralPath $path)) { throw "File di configurazione mancante: $path" }
     $cfg = Get-Content -Raw -LiteralPath $path | ConvertFrom-Json

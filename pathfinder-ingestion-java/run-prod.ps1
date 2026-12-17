@@ -3,6 +3,14 @@ param(
     [int]$limit = 0
 )
 
+# Il container scrive in UTF-8: senza questa riga la console di Windows usa la codepage OEM e le lettere accentate
+# escono storpiate.
+try {
+    [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+} catch {
+    # senza una console la codifica non si puo' cambiare: si prosegue
+}
+
 function Get-StringHash {
     param([string]$InputString)
     $bytes = [System.Text.Encoding]::UTF8.GetBytes($InputString)
