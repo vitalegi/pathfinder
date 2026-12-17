@@ -138,7 +138,33 @@ public class IngestionService implements Uploader {
             log.event("state", file, sha256, "caricato, ma impossibile aggiornare lo stato: " + e.getMessage());
         }
         log.info("  [OK] " + file);
+        deleteLocalAssets(manifest, sha256, file);
         return Outcome.UPLOADED;
+    }
+
+    /**
+     * Elimina subito le copie locali degli asset appena caricati, per liberare spazio. Il manifest resta (riuso per
+     * file spostati o duplicati, cleanup dopo un cambio di versione). L'originale non ha una copia locale.
+     */
+    private void deleteLocalAssets(JsonNode manifest, String sha256, String file) {
+        if (!assetsNoLongerNeeded(sha256)) {
+            return;
+        }
+        for (JsonNode asset : manifest.path("mediaAssets")) {
+            String storagePath = asset.path("storagePath").asText(null);
+            if (storagePath == null || "ORIGINAL".equals(asset.path("mediaAssetType").asText())) {
+                continue;
+            }
+            Path local = outputDir.resolve(storagePath).normalize();
+            if (!local.startsWith(outputDir)) {
+                continue;
+            }
+            try {
+                Files.deleteIfExists(local);
+            } catch (IOException e) {
+                log.event("prune", file, sha256, "impossibile eliminare " + local + ": " + e.getMessage());
+            }
+        }
     }
 
     /** @return messaggio d'errore, o null se tutti gli asset sono stati caricati */
