@@ -8,7 +8,7 @@ Ci sono due main:
 
 | Main | Cosa fa |
 |---|---|
-| `PreparationMain` | Genera miniature, preview e manifest di ogni foto/video. **Carica subito** ogni file preparato correttamente, se la configurazione di upload è presente. |
+| `PreparationMain` | Genera miniature, preview e manifest di ogni foto/video. **Carica subito**, in un thread separato, ogni file preparato correttamente e l'arretrato già pronto, se la configurazione di upload è presente. |
 | `IngestionMain` | Carica ciò che è rimasto indietro: upload falliti, file preparati con `--no-upload` e manifest incompleti corretti a mano. Poi elimina dal server gli asset delle versioni precedenti. |
 
 ## Build
@@ -102,6 +102,23 @@ java -cp target/pathfinder-ingestion.jar it.vitalegi.pathfinder.ingestion.Prepar
 
 La configurazione è descritta in `.env.example`. `SFTP_KNOWN_HOSTS` è opzionale: senza, la host key del server non viene verificata.
 
+### Preparazione e invio in parallelo
+
+Con l'upload attivo `PreparationMain` usa due thread:
+
+- **preparazione** (thread principale): sha256, metadati e miniature, entro il limite `--limit`; ogni media pronto va
+  in una coda di 20 posti. Se la coda è piena (invii più lenti della preparazione) aspetta, così il disco non si
+  riempie di asset in attesa.
+- **invio** (thread `upload`): appena parte invia l'**arretrato**, cioè i media già pronti da esecuzioni precedenti
+  (gli stessi che caricherebbe `IngestionMain`: preparati, falliti, incompleti corretti a mano), senza limite; poi i
+  media della coda, uno alla volta, nell'ordine di arrivo.
+
+Il programma finisce quando la preparazione è terminata e il thread di invio ha svuotato arretrato e coda. Un invio
+fallito conta come ko e il thread passa al successivo; se invece il thread di invio si ferma per un errore grave
+(es. memoria esaurita) anche la preparazione si interrompe. Stato e manifest di un media si modificano solo con il
+lock del suo sha256 (`ShaLocks`): un duplicato preparato mentre lo stesso contenuto è in invio aspetta la fine
+dell'invio e poi rimanda il manifest con gli album uniti.
+
 ### Log a schermo e riepilogo
 
 Ogni riga a schermo inizia con data e ora di Roma (`2026-12-17 09:21:09`), così si leggono le durate; il log JSON in
@@ -115,8 +132,9 @@ Ogni riga a schermo inizia con data e ora di Roma (`2026-12-17 09:21:09`), così
   Durata totale: 47m 20s
 ```
 
-Il tempo di preparazione (sha256, metadati, miniature, compreso il download da OneDrive) non comprende quello degli
-invii (asset via SFTP e manifest all'API). `IngestionMain` riporta solo la riga degli invii.
+Il tempo di preparazione (sha256, metadati, miniature, compreso il download da OneDrive) e quello degli invii (asset
+via SFTP e manifest all'API, arretrato compreso) sono misurati ciascuno nel proprio thread: si sovrappongono, quindi la
+loro somma può superare la durata totale. `IngestionMain` riporta solo la riga degli invii.
 
 ## Cartella di output
 

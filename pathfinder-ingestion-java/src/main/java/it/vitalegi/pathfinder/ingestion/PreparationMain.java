@@ -4,7 +4,9 @@ import it.vitalegi.pathfinder.ingestion.cli.Args;
 import it.vitalegi.pathfinder.ingestion.cli.ArgsParser;
 import it.vitalegi.pathfinder.ingestion.cli.UsageException;
 import it.vitalegi.pathfinder.ingestion.config.EnvConfig;
+import it.vitalegi.pathfinder.ingestion.ingest.BackgroundUploads;
 import it.vitalegi.pathfinder.ingestion.ingest.IngestionService;
+import it.vitalegi.pathfinder.ingestion.ingest.Uploads;
 import it.vitalegi.pathfinder.ingestion.log.RunReport;
 import it.vitalegi.pathfinder.ingestion.media.ExternalMediaTools;
 import it.vitalegi.pathfinder.ingestion.prep.Hasher;
@@ -43,14 +45,14 @@ public final class PreparationMain {
         }
         try (PipelineContext rt = new PipelineContext(args.sourceDir(), args.outputDir(), Pipeline.PREPARATION_LOG)) {
             EnvConfig env = EnvConfig.load(args.envFile(), System.getenv());
-            IngestionService uploader = null;
+            IngestionService ingestion = null;
             if (args.noUpload()) {
                 rt.log.info("Upload disattivato (--no-upload): i file preparati si caricano con IngestionMain.");
             } else if (!env.missingUploadKeys().isEmpty()) {
                 rt.log.info("Upload disattivato, config mancante: " + String.join(", ", env.missingUploadKeys()) //
                         + ". I file preparati si caricano poi con IngestionMain.");
             } else {
-                uploader = rt.ingestion(env.uploadConfig());
+                ingestion = rt.ingestion(env.uploadConfig());
             }
 
             List<SourceFile> files = args.file() != null //
@@ -59,11 +61,14 @@ public final class PreparationMain {
             rt.log.info("File trovati: " + files.size() + " (pipeline v" + Pipeline.VERSION + ")");
 
             var preparer = new Preparer(new ExternalMediaTools(new SystemProcessRunner(30)), rt.outputDir);
-            var service = new PreparationService(rt.sourceDir, rt.outputDir, rt.state, rt.cleanup, preparer, Hasher.SHA256, rt.log, rt.clock, rt.ticker, uploader);
+            // gli invii partono in un thread separato, prima l'arretrato già pronto: la preparazione non li aspetta
+            Uploads uploads = ingestion == null ? null //
+                    : new BackgroundUploads(ingestion, ingestion.pendingSha256(), BackgroundUploads.DEFAULT_CAPACITY, rt.ticker, rt.log);
+            var service = new PreparationService(rt.sourceDir, rt.outputDir, rt.state, rt.cleanup, preparer, Hasher.SHA256, rt.log, rt.clock, rt.ticker, rt.locks, uploads);
             var summary = service.run(files, args.limit(), args.retryFailed());
 
-            if (uploader != null) {
-                uploader.cleanupOrphans();
+            if (ingestion != null) {
+                ingestion.cleanupOrphans();
             }
             rt.log.info("");
             rt.log.block(RunReport.preparation(summary, rt.ticker.nanoTime() - rt.startNanos));

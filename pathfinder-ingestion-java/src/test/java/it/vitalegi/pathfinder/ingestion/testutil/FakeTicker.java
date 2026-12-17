@@ -3,18 +3,19 @@ package it.vitalegi.pathfinder.ingestion.testutil;
 import it.vitalegi.pathfinder.ingestion.log.Ticker;
 
 import java.time.Duration;
+import java.util.concurrent.atomic.AtomicLong;
 
 /** Tempo monotono che avanza solo quando lo fa avanzare il test (o un fake). */
 public class FakeTicker implements Ticker {
 
-    private long nanos;
+    private final AtomicLong nanos = new AtomicLong();
 
     public void advance(Duration d) {
-        nanos += d.toNanos();
+        nanos.addAndGet(d.toNanos());
     }
 
     @Override
     public long nanoTime() {
-        return nanos;
+        return nanos.get();
     }
 }
