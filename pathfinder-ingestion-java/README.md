@@ -62,8 +62,9 @@ per l'Utilità di pianificazione di Windows. Dopo il primo caricamento un lancio
 - **Exit code**: `0` se i passi sono riusciti (i singoli file falliti restano in `preparation.log.jsonl` e
   `ingestion.log.jsonl`), `2` se la configurazione non è valida, altrimenti quello del passo fallito (es. Docker spento).
 - Opzioni: `-Limit <n>` e `-RetryFailed`, passate ai main come `--limit` e `--retry-failed`.
-- Dopo l'`ingestion` gli asset locali dei media caricati si eliminano (`--prune-uploaded-assets`): la cartella di
-  output resta piccola anche dopo il primo caricamento.
+- Gli asset locali di un media si eliminano appena il backend ne conferma l'invio; dopo l'`ingestion`
+  `--prune-uploaded-assets` toglie quelli rimasti da lanci precedenti. La cartella di output resta piccola anche
+  durante il primo caricamento.
 
 Registrazione (una volta, da PowerShell; parte ogni notte, o appena possibile se il PC era spento):
 
@@ -97,7 +98,7 @@ java -cp target/pathfinder-ingestion.jar it.vitalegi.pathfinder.ingestion.Prepar
 | `--env-file <path>` | entrambi | File di configurazione. Di default `.env` nella cartella corrente, se esiste. Le variabili d'ambiente vincono sul file. |
 | `--retry-failed` | preparation | Ritenta anche i file la cui generazione è fallita. |
 | `--no-upload` | preparation | Prepara senza caricare. |
-| `--prune-uploaded-assets` | ingestion | Alla fine elimina da `v{N}/` gli asset locali dei media già caricati, per liberare spazio. Restano quelli dei media non ancora caricati o falliti. I manifest in `metadata/` non si toccano. |
+| `--prune-uploaded-assets` | ingestion | Alla fine elimina da `v{N}/` gli asset locali rimasti dei media già caricati (quelli caricati in questo lancio sono già stati eliminati subito dopo l'invio). Restano quelli dei media non ancora caricati o falliti. I manifest in `metadata/` non si toccano. |
 
 La configurazione è descritta in `.env.example`. `SFTP_KNOWN_HOSTS` è opzionale: senza, la host key del server non viene verificata.
 
@@ -117,8 +118,9 @@ L'asset `ORIGINAL` non ha una copia locale: si carica direttamente dal file sorg
 
 Cosa si può cancellare per fare spazio:
 
-- `v{N}/`: gli asset servono solo per caricarli. Quelli dei media `UPLOADED` si eliminano con
-  `--prune-uploaded-assets` (lo fa `run-scheduled.ps1`): un reinvio successivo, per esempio dopo un cambio di album,
+- `v{N}/`: gli asset servono solo per caricarli. Si eliminano da soli appena il backend conferma l'invio del media
+  (asset e manifest); quelli rimasti da lanci precedenti si eliminano con `--prune-uploaded-assets` (lo fa
+  `run-scheduled.ps1`). Un reinvio successivo, per esempio dopo un cambio di album,
   manda solo il manifest. Non cancellarli a mano: quelli dei media non ancora caricati o falliti servono ancora.
 - `metadata/`: **no**. Servono a riusare gli asset quando un file viene spostato, rinominato o duplicato (senza, si
   rilegge l'originale e si ricarica tutto) e a eliminare dal server gli asset vecchi dopo un cambio di versione. Sono

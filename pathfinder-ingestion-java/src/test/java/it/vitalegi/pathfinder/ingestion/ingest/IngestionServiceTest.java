@@ -159,11 +159,56 @@ class IngestionServiceTest {
     }
 
     @Test
-    void prune_afterUpload_deletesLocalAssetsAndKeepsManifest() throws Exception {
+    void ingest_afterSuccessfulUpload_deletesLocalAssetsRightAwayAndKeepsManifest() throws Exception {
         h.photo("Valmalenco/IMG_1.HEIC", "one");
-        h.prepare(true);
+        h.prepare(false);
         String sha = sha("Valmalenco/IMG_1.HEIC");
         localAssets(sha).forEach(p -> assertTrue(Files.isRegularFile(p), "asset generato: " + p));
+        var service = h.ingestion();
+
+        service.run(service.pendingSha256(), null);
+
+        localAssets(sha).forEach(p -> assertFalse(Files.exists(p), "asset eliminato dopo l'invio: " + p));
+        assertTrue(Files.isRegularFile(ManifestIo.path(h.out, sha)), "il manifest serve ancora (riuso, cleanup)");
+    }
+
+    @Test
+    void ingest_failedUpload_keepsLocalAssetsForTheRetry() throws Exception {
+        h.photo("IMG_1.HEIC", "one");
+        h.prepare(false);
+        h.remote.failOnUpload = 2;
+
+        h.ingestion().run(h.ingestion().pendingSha256(), null);
+
+        localAssets(sha("IMG_1.HEIC")).forEach(p -> assertTrue(Files.isRegularFile(p), "serve al nuovo tentativo: " + p));
+    }
+
+    @Test
+    void ingest_apiRejectsManifest_keepsLocalAssets() throws Exception {
+        h.photo("IMG_1.HEIC", "one");
+        h.prepare(false);
+        h.api.response = new IngestApi.Response(false, "HTTP 500");
+
+        h.ingestion().run(h.ingestion().pendingSha256(), null);
+
+        assertEquals(Status.UPLOAD_FAILED, h.state.get("IMG_1.HEIC").orElseThrow().status());
+        localAssets(sha("IMG_1.HEIC")).forEach(p -> assertTrue(Files.isRegularFile(p), "serve al nuovo tentativo: " + p));
+    }
+
+    /** Asset rimasti su disco da lanci precedenti (caricati prima che si eliminassero subito dopo l'invio). */
+    @Test
+    void prune_leftoverAssetsOfUploadedMedia_areDeletedAndManifestKept() throws Exception {
+        h.photo("Valmalenco/IMG_1.HEIC", "one");
+        h.prepare(false);
+        String sha = sha("Valmalenco/IMG_1.HEIC");
+        var copies = new java.util.HashMap<Path, byte[]>();
+        for (Path p : localAssets(sha)) {
+            copies.put(p, Files.readAllBytes(p));
+        }
+        h.ingestion().run(h.ingestion().pendingSha256(), null);
+        for (var e : copies.entrySet()) {
+            Files.write(e.getKey(), e.getValue());
+        }
 
         int deleted = h.ingestion().pruneUploadedAssets();
 
