@@ -79,6 +79,9 @@ Docker Desktop deve essere avviato: l'attività gira nella sessione dell'utente,
 I file solo online di OneDrive vanno letti per calcolare lo sha256: prima del primo caricamento conviene provare un
 lotto con `-Limit 5` su una cartella solo online.
 
+Il container scrive in UTF-8: `run-scheduled.ps1` e `run-prod.ps1` impostano la console in UTF-8, altrimenti Windows
+PowerShell 5.1 usa la codepage OEM e le lettere accentate escono storpiate ("già" → "gi├á") a schermo e nel log.
+
 Test dello script (con `pwsh` su Linux o in WSL; gira anche in CI): `pwsh -NoProfile -File test-run-scheduled.ps1`.
 
 ### Direttamente su Windows

@@ -20,7 +20,7 @@ function New-Sandbox([int[]]$exitCodes = @(0, 0)) {
     # finto docker: una riga per invocazione in calls.txt, exit code dalla lista (uno per invocazione)
     $calls = Join-Path $dir 'calls.txt'
     $codes = ($exitCodes -join ' ')
-    $sh = "#!/bin/sh`nn=`$(cat '$calls' 2>/dev/null | wc -l)`necho `"`$*`" >> '$calls'`necho `"finto output `$1`"`necho `"finto errore`" >&2`nset -- $codes`nshift `$n`nexit `${1:-0}`n"
+    $sh = "#!/bin/sh`nn=`$(cat '$calls' 2>/dev/null | wc -l)`necho `"`$*`" >> '$calls'`necho `"finto output `$1`"`nprintf 'gi\303\240 aggiornati\n'`necho `"finto errore`" >&2`nset -- $codes`nshift `$n`nexit `${1:-0}`n"
     Set-Content -Path (Join-Path $bin 'docker') -Value $sh -NoNewline
     chmod +x (Join-Path $bin 'docker')
     $config = @{
@@ -97,6 +97,16 @@ $s = New-Sandbox
 $s.Config.roots[0].path = (Join-Path $s.Dir 'missing')
 Assert ((Invoke-Script $s) -eq 2) 'then the configuration is refused'
 Assert (@(Read-Calls $s).Count -eq 0) 'then docker is not run'
+
+Write-Host 'given a console that is not UTF-8 (as Windows PowerShell 5.1), when docker prints accented text'
+$s = New-Sandbox
+$oldLang = $env:LANG; $oldLcAll = $env:LC_ALL
+try {
+    $env:LANG = 'en_US.ISO-8859-1'; $env:LC_ALL = 'en_US.ISO-8859-1'
+    Invoke-Script $s | Out-Null
+} finally { $env:LANG = $oldLang; $env:LC_ALL = $oldLcAll }
+$log = @(Get-ChildItem -Path $s.Config.logDir -Filter '*.log')
+Assert ($log.Count -eq 1 -and (Get-Content -Raw -Encoding utf8 $log[0].FullName) -match "gi$([char]0xE0) aggiornati") 'then the accents are read as UTF-8'
 
 Write-Host 'given log files older than 60 days'
 $s = New-Sandbox
