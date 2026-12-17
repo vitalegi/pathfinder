@@ -17,10 +17,14 @@ public class FakeRemoteStore implements RemoteStore {
     public int uploads;
     /** Fallisce l'upload n-esimo (1-based); 0 = mai. */
     public int failOnUpload;
+    /** Eseguito a ogni upload, ad esempio per far avanzare il tempo. */
+    public Runnable onUpload = () -> {
+    };
 
     @Override
     public void upload(Path local, String remotePath) throws IOException {
         uploads++;
+        onUpload.run();
         if (uploads == failOnUpload) {
             throw new IOException("upload SFTP fallito per " + remotePath + ": connection reset");
         }

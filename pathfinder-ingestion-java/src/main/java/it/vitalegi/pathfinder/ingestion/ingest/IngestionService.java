@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import it.vitalegi.pathfinder.ingestion.Pipeline;
 import it.vitalegi.pathfinder.ingestion.log.EventLog;
+import it.vitalegi.pathfinder.ingestion.log.Ticker;
 import it.vitalegi.pathfinder.ingestion.manifest.ManifestIo;
 import it.vitalegi.pathfinder.ingestion.state.CleanupEntry;
 import it.vitalegi.pathfinder.ingestion.state.CleanupStore;
@@ -27,7 +28,8 @@ import java.util.Set;
  */
 public class IngestionService implements Uploader {
 
-    public record Summary(int uploaded, int failed, int notReady) {
+    /** @param uploadNanos tempo speso negli invii */
+    public record Summary(int uploaded, int failed, int notReady, long uploadNanos) {
     }
 
     private final Path sourceDir;
@@ -39,9 +41,10 @@ public class IngestionService implements Uploader {
     private final String remoteBaseDir;
     private final EventLog log;
     private final Clock clock;
+    private final Ticker ticker;
 
     public IngestionService(Path sourceDir, Path outputDir, StateStore state, CleanupStore cleanup, RemoteStore remote,
-                            IngestApi api, String remoteBaseDir, EventLog log, Clock clock) {
+                            IngestApi api, String remoteBaseDir, EventLog log, Clock clock, Ticker ticker) {
         this.sourceDir = sourceDir;
         this.outputDir = outputDir;
         this.state = state;
@@ -51,6 +54,7 @@ public class IngestionService implements Uploader {
         this.remoteBaseDir = remoteBaseDir.endsWith("/") ? remoteBaseDir.substring(0, remoteBaseDir.length() - 1) : remoteBaseDir;
         this.log = log;
         this.clock = clock;
+        this.ticker = ticker;
     }
 
     /** Media da caricare (preparati, falliti, incompleti eventualmente corretti a mano), uno per sha256. */
@@ -68,12 +72,15 @@ public class IngestionService implements Uploader {
         int failed = 0;
         int notReady = 0;
         int attempts = 0;
+        long nanos = 0;
         for (String sha : sha256s) {
             if (limit != null && attempts >= limit) {
                 log.info("\nLimite di " + limit + " media raggiunto, mi fermo qui (rilancia per continuare).");
                 break;
             }
+            long start = ticker.nanoTime();
             Outcome outcome = ingest(sha);
+            nanos += ticker.nanoTime() - start;
             switch (outcome) {
                 case UPLOADED -> uploaded++;
                 case FAILED -> failed++;
@@ -84,7 +91,7 @@ public class IngestionService implements Uploader {
             }
             attempts++;
         }
-        return new Summary(uploaded, failed, notReady);
+        return new Summary(uploaded, failed, notReady, nanos);
     }
 
     @Override
