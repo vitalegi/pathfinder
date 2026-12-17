@@ -37,6 +37,41 @@ public class MediaDownloadService {
     @Inject
     MediaRepository mediaRepository;
 
+    /** File da scaricare così com'è: path su disco, nome per il browser, content type. */
+    public record DownloadFile(Path path, String filename, String contentType) {
+    }
+
+    /**
+     * L'originale convertito di un solo media, senza zip. Il nome è quello del file sorgente con l'estensione del
+     * file convertito (IMG_1.HEIC → IMG_1.jpg).
+     */
+    public DownloadFile singleFile(UUID mediaId) {
+        var asset = mediaAssetRepository.findByMediaIdsAndType(List.of(mediaId), MediaAssetType.ORIGINAL).stream() //
+                .findFirst().orElseThrow(() -> new NotFoundException("Missing asset for " + mediaId));
+        var media = mediaRepository.findByMediaIds(List.of(mediaId)).stream() //
+                .findFirst().orElseThrow(() -> new NotFoundException("Missing media for " + mediaId));
+        var filePath = mediaLocalDir.resolve(asset.storagePath()).normalize();
+        if (!filePath.startsWith(mediaLocalDir.normalize())) {
+            log.warnf("Asset %s: path outside media directory (%s)", asset.mediaAssetId(), filePath);
+            throw new NotFoundException("Missing file for " + mediaId);
+        }
+        if (!Files.isRegularFile(filePath)) {
+            log.warnf("Asset %s: file not found (%s)", asset.mediaAssetId(), filePath);
+            throw new NotFoundException("Missing file for " + mediaId);
+        }
+        return new DownloadFile(filePath, downloadName(media.filename(), asset.storagePath()), asset.contentType());
+    }
+
+    private static String downloadName(String sourceName, String storagePath) {
+        String base = sourceName == null || sourceName.isBlank() ? "media" : sourceName;
+        int dot = base.lastIndexOf('.');
+        if (dot > 0) {
+            base = base.substring(0, dot);
+        }
+        int extDot = storagePath.lastIndexOf('.');
+        return extDot >= 0 && extDot > storagePath.lastIndexOf('/') ? base + storagePath.substring(extDot) : base;
+    }
+
     public void writeZip(List<UUID> mediaIds, OutputStream out) {
         var originals = mediaAssetRepository.findByMediaIdsAndType(mediaIds, MediaAssetType.ORIGINAL);
         var allMedia = mediaRepository.findByMediaIds(mediaIds);

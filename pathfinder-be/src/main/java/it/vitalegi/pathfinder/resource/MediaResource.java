@@ -26,6 +26,8 @@ import jakarta.ws.rs.core.StreamingOutput;
 import org.eclipse.microprofile.jwt.JsonWebToken;
 import org.jboss.logging.Logger;
 
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -103,15 +105,30 @@ public class MediaResource {
         return Response.ok(Map.of("url", url)).build();
     }
 
+    /** Un solo media: il file così com'è; più media: uno zip. */
     @GET
     @Path("/download")
-    @Produces("application/zip")
     public Response download(@QueryParam("ids") String ids, @QueryParam("expires") long expires, @QueryParam("sig") String signature) {
         List<UUID> mediaIds = downloadLinkService.validate(ids, expires, signature);
+        if (mediaIds.size() == 1) {
+            var file = mediaDownloadService.singleFile(mediaIds.get(0));
+            return Response.ok(file.path().toFile(), file.contentType()) //
+                    .header("Content-Disposition", contentDisposition(file.filename())).build();
+        }
 
         StreamingOutput stream = out -> mediaDownloadService.writeZip(mediaIds, out);
 
         var filename = LocalDateTime.now().format(DateTimeFormatter.ISO_DATE_TIME) + "_download.zip";
-        return Response.ok(stream).header("Content-Disposition", "attachment; filename=\"" + filename + "\"").build();
+        return Response.ok(stream, "application/zip").header("Content-Disposition", "attachment; filename=\"" + filename + "\"").build();
+    }
+
+    /** filename ASCII per tutti i browser, filename* (RFC 6266) con il nome originale se ha altri caratteri. */
+    static String contentDisposition(String filename) {
+        String ascii = filename.replaceAll("[^\\x20-\\x7E]", "_").replace("\"", "_").replace("\\", "_");
+        if (ascii.equals(filename)) {
+            return "attachment; filename=\"" + ascii + "\"";
+        }
+        String encoded = URLEncoder.encode(filename, StandardCharsets.UTF_8).replace("+", "%20");
+        return "attachment; filename=\"" + ascii + "\"; filename*=UTF-8''" + encoded;
     }
 }

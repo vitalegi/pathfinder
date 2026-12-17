@@ -38,14 +38,24 @@
           </svg>
         </UButton>
         <UButton
+          v-if="selectionMode"
           class="round check"
           color="neutral"
-          variant="outline"
+          variant="soft"
           :aria-label="selectionIndex ? `Selezionato (${selectionIndex})` : 'Seleziona'"
           @click="emit('toggleSelection')"
         >
           {{ selectionIndex ?? '' }}
         </UButton>
+        <UButton
+          v-else
+          class="round download"
+          color="neutral"
+          variant="soft"
+          icon="i-lucide-download"
+          aria-label="Scarica"
+          @click="emit('download')"
+        />
         <UButton
           class="round close"
           color="neutral"
@@ -133,6 +143,8 @@ type InfoMode = 'none' | 'summary' | 'all'
 const props = defineProps<{
   media: MediaSummaryDto
   selected: string[]
+  /** In selezione il pulsante in alto seleziona il media, altrimenti lo scarica */
+  selectionMode: boolean
   hasPrev: boolean
   hasNext: boolean
 }>()
@@ -142,6 +154,7 @@ const emit = defineEmits<{
   prev: []
   next: []
   toggleSelection: []
+  download: []
 }>()
 
 const { isTouch } = useIsTouchDevice()
@@ -259,11 +272,14 @@ let touchStartX: number | null = null
   justify-content: center;
 }
 
-.close {
+.close,
+.download,
+.check {
   border: none;
 }
 
-.close :deep(svg) {
+.close :deep(svg),
+.download :deep(svg) {
   width: 22px;
   height: 22px;
 }
@@ -274,8 +290,8 @@ let touchStartX: number | null = null
 }
 
 .info-icon {
-  width: 26px;
-  height: 26px;
+  width: 18px;
+  height: 18px;
 }
 
 .actions .info.active {
@@ -286,12 +302,11 @@ let touchStartX: number | null = null
 }
 
 .check {
-  font-size: 16px;
+  font-size: 19px;
+  font-weight: 600;
 }
 
-/* Pallino di selezione e frecce: trasparenti con il bordo del tema
-   (la variante outline di Nuxt UI ha lo sfondo pieno). */
-.check,
+/* Frecce: trasparenti con il bordo del tema (la variante outline di Nuxt UI ha lo sfondo pieno). */
 .nav {
   background: transparent;
   color: var(--ui-text-highlighted);

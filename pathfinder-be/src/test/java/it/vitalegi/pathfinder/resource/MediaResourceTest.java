@@ -20,13 +20,17 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import java.io.OutputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
 import static io.restassured.RestAssured.given;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
@@ -160,6 +164,25 @@ class MediaResourceTest {
                 .get("/media/download") //
                 .then().statusCode(200);
         verify(mediaDownloadService, times(1)).writeZip(eq(ids), any(OutputStream.class));
+    }
+
+    @Test
+    void download_singleMedia_sendsTheFileWithoutZip(@TempDir Path dir) throws Exception {
+        var id = UUID.randomUUID();
+        var file = Files.writeString(dir.resolve("abc.jpg"), "contenuto");
+        when(downloadLinkService.validate("1", 1L, "sign")).thenReturn(List.of(id));
+        when(mediaDownloadService.singleFile(id)).thenReturn(new MediaDownloadService.DownloadFile(file, "IMG_1.jpg", "image/jpeg"));
+
+        var body = given() //
+                .when() //
+                .queryParams(Map.of("ids", "1", "expires", "1", "sig", "sign")) //
+                .get("/media/download") //
+                .then().statusCode(200) //
+                .contentType("image/jpeg") //
+                .header("Content-Disposition", "attachment; filename=\"IMG_1.jpg\"") //
+                .extract().asString();
+        assertEquals("contenuto", body);
+        verify(mediaDownloadService, never()).writeZip(any(), any(OutputStream.class));
     }
 
     @Nested
