@@ -33,17 +33,17 @@ public final class CleanupStore implements Closeable {
         return store;
     }
 
-    public List<CleanupEntry> entries() {
+    public synchronized List<CleanupEntry> entries() {
         return new ArrayList<>(byStoragePath.values());
     }
 
-    public void addAll(List<CleanupEntry> entries) throws IOException {
+    public synchronized void addAll(List<CleanupEntry> entries) throws IOException {
         List<CleanupEntry> fresh = entries.stream().filter(e -> !byStoragePath.containsKey(e.storagePath())).toList();
         journal.appendAll(fresh);
         fresh.forEach(e -> byStoragePath.put(e.storagePath(), e));
     }
 
-    public void removeAll(Set<String> storagePaths) throws IOException {
+    public synchronized void removeAll(Set<String> storagePaths) throws IOException {
         if (storagePaths.isEmpty()) {
             return;
         }
@@ -52,7 +52,7 @@ public final class CleanupStore implements Closeable {
     }
 
     @Override
-    public void close() throws IOException {
+    public synchronized void close() throws IOException {
         journal.close();
     }
 }

@@ -8,6 +8,7 @@ import it.vitalegi.pathfinder.ingestion.log.Ticker;
 import it.vitalegi.pathfinder.ingestion.manifest.ManifestIo;
 import it.vitalegi.pathfinder.ingestion.state.CleanupEntry;
 import it.vitalegi.pathfinder.ingestion.state.CleanupStore;
+import it.vitalegi.pathfinder.ingestion.state.ShaLocks;
 import it.vitalegi.pathfinder.ingestion.state.StateRecord;
 import it.vitalegi.pathfinder.ingestion.state.StateStore;
 import it.vitalegi.pathfinder.ingestion.state.Status;
@@ -42,9 +43,10 @@ public class IngestionService implements Uploader {
     private final EventLog log;
     private final Clock clock;
     private final Ticker ticker;
+    private final ShaLocks locks;
 
     public IngestionService(Path sourceDir, Path outputDir, StateStore state, CleanupStore cleanup, RemoteStore remote,
-                            IngestApi api, String remoteBaseDir, EventLog log, Clock clock, Ticker ticker) {
+                            IngestApi api, String remoteBaseDir, EventLog log, Clock clock, Ticker ticker, ShaLocks locks) {
         this.sourceDir = sourceDir;
         this.outputDir = outputDir;
         this.state = state;
@@ -55,6 +57,7 @@ public class IngestionService implements Uploader {
         this.log = log;
         this.clock = clock;
         this.ticker = ticker;
+        this.locks = locks;
     }
 
     /** Media da caricare (preparati, falliti, incompleti eventualmente corretti a mano), uno per sha256. */
@@ -95,13 +98,24 @@ public class IngestionService implements Uploader {
     }
 
     @Override
-    public boolean upload(String sha256) {
-        return ingest(sha256) == Outcome.UPLOADED;
+    public Outcome upload(String sha256) {
+        return ingest(sha256);
     }
 
-    enum Outcome {UPLOADED, FAILED, NOT_READY, NOTHING_TO_DO}
+    public enum Outcome {UPLOADED, FAILED, NOT_READY, NOTHING_TO_DO}
 
     Outcome ingest(String sha256) {
+        // stato e manifest del media non devono cambiare mentre si caricano (duplicati preparati nel frattempo)
+        var lock = locks.of(sha256);
+        lock.lock();
+        try {
+            return ingestLocked(sha256);
+        } finally {
+            lock.unlock();
+        }
+    }
+
+    private Outcome ingestLocked(String sha256) {
         List<StateRecord> current = state.bySha(sha256).stream().filter(r -> r.version() == Pipeline.VERSION).toList();
         List<StateRecord> pending = current.stream().filter(r -> r.status().isPendingUpload()).toList();
         if (pending.isEmpty()) {

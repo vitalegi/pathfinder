@@ -1,7 +1,7 @@
 package it.vitalegi.pathfinder.ingestion.prep;
 
 import it.vitalegi.pathfinder.ingestion.Pipeline;
-import it.vitalegi.pathfinder.ingestion.ingest.Uploader;
+import it.vitalegi.pathfinder.ingestion.ingest.Uploads;
 import it.vitalegi.pathfinder.ingestion.log.EventLog;
 import it.vitalegi.pathfinder.ingestion.log.Ticker;
 import it.vitalegi.pathfinder.ingestion.manifest.Manifest;
@@ -10,6 +10,7 @@ import it.vitalegi.pathfinder.ingestion.manifest.ManifestIo;
 import it.vitalegi.pathfinder.ingestion.metadata.TagBuilder;
 import it.vitalegi.pathfinder.ingestion.state.CleanupEntry;
 import it.vitalegi.pathfinder.ingestion.state.CleanupStore;
+import it.vitalegi.pathfinder.ingestion.state.ShaLocks;
 import it.vitalegi.pathfinder.ingestion.state.StateRecord;
 import it.vitalegi.pathfinder.ingestion.state.StateStore;
 import it.vitalegi.pathfinder.ingestion.state.Status;
@@ -26,7 +27,9 @@ import java.util.Set;
 
 /**
  * Decide cosa fare di ogni file sorgente e lo prepara; se la preparation va a buon fine e l'upload è
- * configurato, lo carica subito.
+ * configurato, ne chiede subito l'invio a {@link Uploads} (in produzione un thread separato, così la
+ * preparazione passa al file successivo mentre il media viene caricato). Stato e manifest di un media si
+ * toccano solo con il suo lock ({@link ShaLocks}), condiviso con il thread di invio.
  *
  * <p>Controllo "già elaborato": path, dimensione e data di modifica uguali a quelli registrati alla
  * versione corrente → il file si salta senza aprirlo (con OneDrive Files On-Demand non viene scaricato).
@@ -44,7 +47,7 @@ public class PreparationService {
         public int worked;
         /** Tempo speso a preparare (sha256, metadati, miniature), invii esclusi. */
         public long prepareNanos;
-        /** Tempo speso negli invii (asset via SFTP e manifest all'API). */
+        /** Tempo speso negli invii (asset via SFTP e manifest all'API); con il thread di invio si sovrappone alla preparazione. */
         public long uploadNanos;
         public int skipped;
         public int prepared;
@@ -64,11 +67,14 @@ public class PreparationService {
     private final EventLog log;
     private final Clock clock;
     private final Ticker ticker;
-    private final Uploader uploader;
+    private final ShaLocks locks;
+    private final Uploads uploads;
+    /** Media da inviare dopo il file in elaborazione: si chiede l'invio fuori dal lock, perché la coda può essere piena. */
+    private String pendingUpload;
 
-    /** @param uploader null per preparare senza caricare */
+    /** @param uploads null per preparare senza caricare */
     public PreparationService(Path sourceDir, Path outputDir, StateStore state, CleanupStore cleanup, Preparer preparer,
-                              Hasher hasher, EventLog log, Clock clock, Ticker ticker, Uploader uploader) {
+                              Hasher hasher, EventLog log, Clock clock, Ticker ticker, ShaLocks locks, Uploads uploads) {
         this.sourceDir = sourceDir;
         this.outputDir = outputDir;
         this.state = state;
@@ -78,11 +84,31 @@ public class PreparationService {
         this.log = log;
         this.clock = clock;
         this.ticker = ticker;
-        this.uploader = uploader;
+        this.locks = locks;
+        this.uploads = uploads;
     }
 
+    /**
+     * Prepara i file e aspetta la fine degli invii chiesti.
+     *
+     * @throws Uploads.UploadsFailedException se il thread di invio si ferma per un errore grave
+     */
     public Summary run(List<SourceFile> files, Integer limit, boolean retryFailed) {
         Summary summary = new Summary();
+        try {
+            prepareAll(files, limit, retryFailed, summary);
+        } finally {
+            if (uploads != null) {
+                Uploads.Stats stats = uploads.finish();
+                summary.uploaded = stats.uploaded();
+                summary.uploadFailed = stats.failed();
+                summary.uploadNanos = stats.nanos();
+            }
+        }
+        return summary;
+    }
+
+    private void prepareAll(List<SourceFile> files, Integer limit, boolean retryFailed, Summary summary) {
         summary.found = files.size();
         int worked = 0;
         int index = 0;
@@ -101,14 +127,18 @@ public class PreparationService {
             log.info("[" + index + "/" + files.size() + "] " + file.relativePath());
             Outcome outcome;
             long start = ticker.nanoTime();
-            long uploadBefore = summary.uploadNanos;
+            pendingUpload = null;
             try {
-                outcome = process(file, summary);
+                outcome = process(file);
             } catch (IOException | RuntimeException e) {
                 log.event("unexpected", file.relativePath(), null, e.toString());
                 outcome = Outcome.FAILED;
             }
-            summary.prepareNanos += ticker.nanoTime() - start - (summary.uploadNanos - uploadBefore);
+            summary.prepareNanos += ticker.nanoTime() - start;
+            if (pendingUpload != null && uploads != null) {
+                // fuori dal try: se il thread di invio è fermo la preparazione si interrompe
+                uploads.submit(pendingUpload);
+            }
             switch (outcome) {
                 case PREPARED -> summary.prepared++;
                 case INCOMPLETE -> summary.incomplete++;
@@ -118,7 +148,6 @@ public class PreparationService {
                 }
             }
         }
-        return summary;
     }
 
     /** Vero se il file non va rielaborato; decide solo dagli attributi, senza leggere il contenuto. */
@@ -134,9 +163,19 @@ public class PreparationService {
         return r.status() != Status.PREP_FAILED || !retryFailed;
     }
 
-    Outcome process(SourceFile file, Summary summary) throws IOException {
-        Optional<StateRecord> previous = state.get(file.relativePath());
+    Outcome process(SourceFile file) throws IOException {
         String sha256 = hasher.sha256(file.absolutePath());
+        var lock = locks.of(sha256);
+        lock.lock();
+        try {
+            return processLocked(file, sha256);
+        } finally {
+            lock.unlock();
+        }
+    }
+
+    private Outcome processLocked(SourceFile file, String sha256) throws IOException {
+        Optional<StateRecord> previous = state.get(file.relativePath());
 
         if (previous.isPresent() && previous.get().version() < Pipeline.VERSION) {
             scheduleCleanup(previous.get(), file);
@@ -159,7 +198,7 @@ public class PreparationService {
 
         Optional<StateRecord> sameContent = reusableRecord(sha256);
         if (sameContent.isPresent()) {
-            return reuse(file, sha256, albums, sameContent.get(), summary);
+            return reuse(file, sha256, albums, sameContent.get());
         }
 
         Preparer.Result result = preparer.prepare(file, sha256, albums);
@@ -171,7 +210,7 @@ public class PreparationService {
 
         return switch (result.status()) {
             case PREPARED -> {
-                uploadNow(sha256, summary);
+                pendingUpload = sha256;
                 yield Outcome.PREPARED;
             }
             case INCOMPLETE -> Outcome.INCOMPLETE;
@@ -183,7 +222,7 @@ public class PreparationService {
      * Stesso contenuto già elaborato con un altro path: niente rigenerazione degli asset. Si aggiorna il
      * manifest (path corrente, album di tutti i path) e lo si rimanda solo se gli album sono cambiati.
      */
-    private Outcome reuse(SourceFile file, String sha256, List<String> albums, StateRecord existing, Summary summary) throws IOException {
+    private Outcome reuse(SourceFile file, String sha256, List<String> albums, StateRecord existing) throws IOException {
         Manifest old = ManifestIo.read(outputDir, sha256);
         List<Tag> tags = new ArrayList<>(TagBuilder.folderTags(albums));
         old.tags().stream().filter(t -> !TagBuilder.isFolderTag(t)).forEach(tags::add);
@@ -195,31 +234,17 @@ public class PreparationService {
         if (existing.status() == Status.UPLOADED) {
             if (tagsChanged) {
                 state.put(record(file, sha256, Status.PREPARED, true, null));
-                uploadNow(sha256, summary);
+                pendingUpload = sha256;
             } else {
                 state.put(record(file, sha256, Status.UPLOADED, true, null));
             }
         } else {
             state.put(record(file, sha256, existing.status(), existing.assetsUploaded(), existing.message()));
             if (existing.status() == Status.PREPARED) {
-                uploadNow(sha256, summary);
+                pendingUpload = sha256;
             }
         }
         return Outcome.REUSED;
-    }
-
-    private void uploadNow(String sha256, Summary summary) {
-        if (uploader == null) {
-            return;
-        }
-        long start = ticker.nanoTime();
-        boolean ok = uploader.upload(sha256);
-        summary.uploadNanos += ticker.nanoTime() - start;
-        if (ok) {
-            summary.uploaded++;
-        } else {
-            summary.uploadFailed++;
-        }
     }
 
     /**

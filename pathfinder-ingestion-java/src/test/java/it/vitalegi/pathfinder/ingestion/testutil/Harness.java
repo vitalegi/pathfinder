@@ -1,7 +1,11 @@
 package it.vitalegi.pathfinder.ingestion.testutil;
 
 import it.vitalegi.pathfinder.ingestion.Pipeline;
+import it.vitalegi.pathfinder.ingestion.ingest.BackgroundUploads;
 import it.vitalegi.pathfinder.ingestion.ingest.IngestionService;
+import it.vitalegi.pathfinder.ingestion.ingest.SyncUploads;
+import it.vitalegi.pathfinder.ingestion.ingest.Uploads;
+import it.vitalegi.pathfinder.ingestion.state.ShaLocks;
 import it.vitalegi.pathfinder.ingestion.log.EventLog;
 import it.vitalegi.pathfinder.ingestion.prep.PreparationService;
 import it.vitalegi.pathfinder.ingestion.prep.Preparer;
@@ -28,6 +32,9 @@ public class Harness implements AutoCloseable {
     public final FakeRemoteStore remote = new FakeRemoteStore();
     public final FakeIngestApi api = new FakeIngestApi();
     public final FakeTicker ticker = new FakeTicker();
+    public final ShaLocks locks = new ShaLocks();
+    /** Invii nello stesso thread della preparazione (tempi deterministici); di default in un thread separato. */
+    public boolean syncUploads;
     public final ByteArrayOutputStream console = new ByteArrayOutputStream();
     public StateStore state;
     public CleanupStore cleanup;
@@ -48,12 +55,18 @@ public class Harness implements AutoCloseable {
     }
 
     public IngestionService ingestion() {
-        return new IngestionService(src, out, state, cleanup, remote, api, "/media/", log, TestClock.FIXED, ticker);
+        return new IngestionService(src, out, state, cleanup, remote, api, "/media/", log, TestClock.FIXED, ticker, locks);
     }
 
     public PreparationService preparation(boolean withUpload) {
         return new PreparationService(src, out, state, cleanup, new Preparer(tools, out), hasher, log, TestClock.FIXED, ticker, //
-                withUpload ? ingestion() : null);
+                locks, withUpload ? uploads() : null);
+    }
+
+    public Uploads uploads() {
+        var ingestion = ingestion();
+        return syncUploads ? new SyncUploads(ingestion, ticker) //
+                : new BackgroundUploads(ingestion, ingestion.pendingSha256(), 3, ticker, log);
     }
 
     public PreparationService.Summary prepare(boolean withUpload) throws IOException {

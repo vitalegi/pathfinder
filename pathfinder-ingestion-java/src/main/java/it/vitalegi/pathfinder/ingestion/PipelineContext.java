@@ -8,6 +8,7 @@ import it.vitalegi.pathfinder.ingestion.ingest.RetryingRemoteStore;
 import it.vitalegi.pathfinder.ingestion.ingest.SftpRemoteStore;
 import it.vitalegi.pathfinder.ingestion.log.EventLog;
 import it.vitalegi.pathfinder.ingestion.log.Ticker;
+import it.vitalegi.pathfinder.ingestion.state.ShaLocks;
 import it.vitalegi.pathfinder.ingestion.state.CleanupStore;
 import it.vitalegi.pathfinder.ingestion.state.DirectoryLock;
 import it.vitalegi.pathfinder.ingestion.state.StateStore;
@@ -46,10 +47,13 @@ final class PipelineContext implements Closeable {
         }
     }
 
+    /** Lock per sha256 condivisi da preparazione e invio. */
+    final ShaLocks locks = new ShaLocks();
+
     IngestionService ingestion(UploadConfig config) {
         remote = RetryingRemoteStore.withDefaults(new SftpRemoteStore(config), log::info);
         return new IngestionService(sourceDir, outputDir, state, cleanup, remote, new HttpIngestApi(config.apiUrl(), config.apiKey()), //
-                config.remoteBaseDir(), log, clock, ticker);
+                config.remoteBaseDir(), log, clock, ticker, locks);
     }
 
     @Override

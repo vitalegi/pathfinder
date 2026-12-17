@@ -17,6 +17,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PreparationServiceTest {
@@ -60,6 +61,7 @@ class PreparationServiceTest {
         h.photo("b/IMG_2.HEIC", "two");
         h.tools.onGenerate = () -> h.ticker.advance(java.time.Duration.ofSeconds(2)); // 3 miniature per foto
         h.remote.onUpload = () -> h.ticker.advance(java.time.Duration.ofSeconds(1)); // 4 asset per foto
+        h.syncUploads = true;
 
         var summary = h.prepare(true);
 
@@ -67,6 +69,41 @@ class PreparationServiceTest {
         assertEquals(2, summary.worked);
         assertEquals(java.time.Duration.ofSeconds(12).toNanos(), summary.prepareNanos, "il tempo degli invii non conta nella preparazione");
         assertEquals(java.time.Duration.ofSeconds(8).toNanos(), summary.uploadNanos);
+    }
+
+    @Test
+    void sameContentInTwoAlbums_whileTheFirstUploadIsStillRunning_sendsBothAlbums() throws Exception {
+        h.photo("Valmalenco/IMG_1.HEIC", "same");
+        h.photo("Engadina/IMG_1-copia.HEIC", "same");
+        h.remote.onUpload = () -> {
+            try {
+                Thread.sleep(30); // invio lento: la preparazione del duplicato arriva mentre è in corso
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        };
+
+        var summary = h.prepare(true);
+
+        assertEquals(Status.UPLOADED, state("Valmalenco/IMG_1.HEIC").status());
+        assertEquals(Status.UPLOADED, state("Engadina/IMG_1-copia.HEIC").status());
+        assertEquals(4, h.remote.uploads, "gli asset si caricano una volta sola");
+        var last = h.api.payloads.getLast().toString();
+        assertTrue(last.contains("Valmalenco") && last.contains("Engadina"), last);
+        assertEquals(0, summary.uploadFailed);
+    }
+
+    @Test
+    void uploadThreadDies_stopsThePreparation() throws Exception {
+        h.photo("a/IMG_1.HEIC", "one");
+        h.photo("b/IMG_2.HEIC", "two");
+        h.photo("c/IMG_3.HEIC", "three");
+        h.remote.onUpload = () -> {
+            throw new OutOfMemoryError("finto");
+        };
+
+        var error = assertThrows(it.vitalegi.pathfinder.ingestion.ingest.Uploads.UploadsFailedException.class, () -> h.prepare(true));
+        assertTrue(error.getMessage().contains("finto"), error.getMessage());
     }
 
     @Test
@@ -83,6 +120,19 @@ class PreparationServiceTest {
         assertEquals(2, summary.skipped);
         assertTrue(h.hasher.hashed.isEmpty(), "nessun file aperto: con OneDrive non verrebbe scaricato");
         assertEquals(calls, h.tools.calls.size());
+    }
+
+    @Test
+    void pendingFromAPreviousRun_isUploadedAtStartEvenWithoutNewFiles() throws Exception {
+        h.photo("IMG_1.HEIC", "one");
+        h.prepare(false);
+
+        var summary = h.prepare(true);
+
+        assertEquals(0, summary.worked);
+        assertEquals(1, summary.uploaded);
+        assertEquals(Status.UPLOADED, state("IMG_1.HEIC").status());
+        assertEquals(1, h.api.payloads.size());
     }
 
     @Test

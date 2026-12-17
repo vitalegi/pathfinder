@@ -42,11 +42,11 @@ public final class StateStore implements Closeable {
         return invalidLines;
     }
 
-    public Optional<StateRecord> get(String path) {
+    public synchronized Optional<StateRecord> get(String path) {
         return Optional.ofNullable(byPath.get(path));
     }
 
-    public List<StateRecord> bySha(String sha256) {
+    public synchronized List<StateRecord> bySha(String sha256) {
         List<StateRecord> result = new ArrayList<>();
         for (String path : pathsBySha.getOrDefault(sha256, List.of())) {
             StateRecord r = byPath.get(path);
@@ -57,15 +57,15 @@ public final class StateStore implements Closeable {
         return result;
     }
 
-    public Collection<StateRecord> all() {
+    public synchronized Collection<StateRecord> all() {
         return List.copyOf(byPath.values());
     }
 
-    public void put(StateRecord record) throws IOException {
+    public synchronized void put(StateRecord record) throws IOException {
         putAll(List.of(record));
     }
 
-    public void putAll(List<StateRecord> records) throws IOException {
+    public synchronized void putAll(List<StateRecord> records) throws IOException {
         journal.appendAll(records);
         records.forEach(this::index);
     }
@@ -80,7 +80,7 @@ public final class StateStore implements Closeable {
     }
 
     @Override
-    public void close() throws IOException {
+    public synchronized void close() throws IOException {
         journal.close();
     }
 }
