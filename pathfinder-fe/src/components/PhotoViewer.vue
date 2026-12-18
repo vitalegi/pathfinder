@@ -10,24 +10,29 @@
             class="swiper-slide"
             :data-media-id="slide.mediaId"
           >
-            <video
-              v-if="slide.kind === 'VIDEO' && slide.mediaId === media.mediaId"
-              :src="videoUrl(slide)"
-              class="media"
-              controls
-              autoplay
-              playsinline
-              @play="videoPlaying = true"
-              @pause="videoPlaying = false"
-              @ended="videoPlaying = false"
-            ></video>
-            <!-- video accanto: solo l'anteprima, così non parte in sottofondo -->
-            <img
-              v-else-if="slide.kind === 'VIDEO'"
-              :src="posterUrl(slide)"
-              class="media"
-              :alt="slide.filename"
-            />
+            <!--
+              Video: un <video> per slide, già a tutto schermo con l'anteprima come poster, anche accanto al
+              media corrente. Quando lo diventa riparte lo stesso elemento: nessun cambio di elemento, niente
+              sfarfallio. Controlli di Media Chrome al posto di quelli nativi (che su iOS prendono gli swipe).
+            -->
+            <media-controller v-if="slide.kind === 'VIDEO'" class="player">
+              <video
+                slot="media"
+                :src="videoUrl(slide)"
+                :poster="posterUrl(slide)"
+                preload="none"
+                playsinline
+                @play="onVideoEvent(slide, true)"
+                @pause="onVideoEvent(slide, false)"
+                @ended="onVideoEvent(slide, false)"
+              ></video>
+              <!-- Mentre il dito è sulla barra (es. trascinando l'avanzamento) lo swipe è bloccato -->
+              <media-control-bar @pointerdown="lockSwipe">
+                <media-play-button></media-play-button>
+                <media-time-range></media-time-range>
+                <media-time-display showduration></media-time-display>
+              </media-control-bar>
+            </media-controller>
             <div v-else class="swiper-zoom-container">
               <img :src="photoUrl(slide)" class="media" :alt="slide.filename" />
             </div>
@@ -242,6 +247,44 @@ watch(
   },
 )
 
+// La classe swiper-no-swiping non basta: Swiper non la trova attraverso gli shadow DOM annidati di Media
+// Chrome. Si blocca lo swipe al tocco sulla barra e lo si sblocca al rilascio, ovunque avvenga.
+// Non su pointercancel: su touch il browser lo manda appena il dito si muove, ma il tocco continua
+// (e Swiper lo segue con gli eventi touch) fino a touchend.
+const RELEASE_EVENTS = ['pointerup', 'touchend', 'touchcancel'] as const
+
+function lockSwipe() {
+  mediaSwiper?.lockSwipe(true)
+  RELEASE_EVENTS.forEach((type) => window.addEventListener(type, unlockSwipe))
+}
+
+function unlockSwipe() {
+  mediaSwiper?.lockSwipe(false)
+  RELEASE_EVENTS.forEach((type) => window.removeEventListener(type, unlockSwipe))
+}
+
+function onVideoEvent(slide: MediaSummaryDto, playing: boolean) {
+  if (slide.mediaId === props.media.mediaId) videoPlaying.value = playing
+}
+
+// Parte solo il video del media corrente; quelli accanto restano fermi sul poster
+function syncVideos() {
+  swiperEl.value?.querySelectorAll<HTMLElement>('[data-media-id]').forEach((slide) => {
+    const video = slide.querySelector('video')
+    if (!video) return
+    if (slide.dataset.mediaId === props.media.mediaId) video.play()?.catch(() => {})
+    else video.pause()
+  })
+}
+
+watch(
+  () => props.media.mediaId,
+  async () => {
+    await nextTick()
+    syncVideos()
+  },
+)
+
 function onKeydown(event: KeyboardEvent) {
   const target = event.target as HTMLElement | null
   if (
@@ -259,11 +302,15 @@ function onKeydown(event: KeyboardEvent) {
 
 onMounted(() => {
   if (swiperEl.value) mediaSwiper = createMediaSwiper(swiperEl.value, currentSlide.value, onSettled)
+  // web component dei controlli video, caricati solo quando serve il viewer
+  void import('media-chrome')
+  syncVideos()
   void tagsStore.fetchTags()
   window.addEventListener('keydown', onKeydown)
 })
 
 onUnmounted(() => {
+  unlockSwipe()
   mediaSwiper?.destroy()
   mediaSwiper = null
   window.removeEventListener('keydown', onKeydown)
@@ -307,6 +354,34 @@ onUnmounted(() => {
   max-width: 100%;
   max-height: 100%;
   display: block;
+}
+
+/* Player a tutto schermo fin dall'inizio: poster e video occupano lo stesso spazio (niente salto di misura) */
+.player {
+  display: block;
+  width: 100%;
+  height: 100%;
+  --media-background-color: transparent;
+  --media-primary-color: var(--ui-text-highlighted);
+  --media-secondary-color: transparent;
+  --media-control-background: transparent;
+  --media-control-hover-background: color-mix(in oklab, var(--ui-bg) 40%, transparent);
+  --media-range-track-background: color-mix(in oklab, var(--ui-text-highlighted) 30%, transparent);
+  --media-range-bar-color: var(--ui-primary);
+  --media-text-color: var(--ui-text-highlighted);
+  --media-font-family: inherit;
+}
+
+.player video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.player media-control-bar {
+  width: 100%;
+  padding-bottom: env(safe-area-inset-bottom);
+  background: color-mix(in oklab, var(--ui-bg) 60%, transparent);
 }
 
 .actions {
@@ -412,9 +487,9 @@ onUnmounted(() => {
   z-index: 5;
 }
 
-/* I controlli nativi del video occupano il fondo: la riga sale sopra di loro. */
+/* La barra dei controlli del video occupa il fondo: la riga sale sopra di lei. */
 .summary-line.video {
-  bottom: calc(env(safe-area-inset-bottom) + 72px);
+  bottom: calc(env(safe-area-inset-bottom) + 60px);
 }
 
 .overlay-all {

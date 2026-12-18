@@ -20,6 +20,7 @@
     "@tanstack/vue-virtual": "^3.14.0",
     "@vitalegi/api-client": "^0.1.1",
     "@vitalegi/auth-cognito": "^1.0.0",
+    "media-chrome": "^4.19.5",
     "pinia": "^4.1.0",
     "swiper": "^14.5.0",
     "tailwindcss": "^4.3.5",
