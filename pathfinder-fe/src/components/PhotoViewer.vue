@@ -11,21 +11,24 @@
             :data-media-id="slide.mediaId"
           >
             <!--
-              Video: un <video> per slide, già a tutto schermo con l'anteprima come poster, anche accanto al
-              media corrente. Quando lo diventa riparte lo stesso elemento: nessun cambio di elemento, niente
-              sfarfallio. Controlli di Media Chrome al posto di quelli nativi (che su iOS prendono gli swipe).
+              Video: un <video> per slide, già a tutto schermo anche accanto al media corrente. Quando lo diventa
+              riparte lo stesso elemento: nessun cambio di elemento, niente sfarfallio. Controlli di Media Chrome
+              al posto di quelli nativi (che su iOS prendono gli swipe).
+              L'anteprima è il poster di Media Chrome, che resta sopra il video finché non arriva l'evento
+              playing (primo fotogramma pronto). Il poster del <video> no: iOS lo toglie appena il video inizia
+              a caricare e lascia un fotogramma vuoto.
             -->
             <media-controller v-if="slide.kind === 'VIDEO'" class="player">
               <video
                 slot="media"
                 :src="videoUrl(slide)"
-                :poster="posterUrl(slide)"
                 preload="none"
                 playsinline
                 @play="onVideoEvent(slide, true)"
                 @pause="onVideoEvent(slide, false)"
                 @ended="onVideoEvent(slide, false)"
               ></video>
+              <media-poster-image slot="poster" :src="posterUrl(slide)"></media-poster-image>
               <!-- Mentre il dito è sulla barra (es. trascinando l'avanzamento) lo swipe è bloccato -->
               <media-control-bar @pointerdown="lockSwipe">
                 <media-play-button></media-play-button>
@@ -380,7 +383,10 @@ onUnmounted(() => {
 
 .player media-control-bar {
   width: 100%;
-  padding-bottom: env(safe-area-inset-bottom);
+  box-sizing: border-box;
+  /* margine dai bordi per play e minutaggio (anche con il telefono in orizzontale) */
+  padding: 0 max(12px, env(safe-area-inset-right)) env(safe-area-inset-bottom)
+    max(12px, env(safe-area-inset-left));
   background: color-mix(in oklab, var(--ui-bg) 60%, transparent);
 }
 
