@@ -28,8 +28,8 @@
     :media="currentMedia"
     :selected="selectedIds"
     :selection-mode="selectionMode"
-    :has-prev="hasPrev"
-    :has-next="hasNext"
+    :prev-media="neighbour(-1)"
+    :next-media="neighbour(1)"
     @close="closePhoto"
     @prev="goToOffset(-1)"
     @next="goToOffset(1)"
@@ -67,7 +67,7 @@ import { useMediaStore } from '@/stores/media'
 import { useOnThisDayStore } from '@/stores/onThisDay'
 import { usePicsOfTheDayStore } from '@/stores/picsOfTheDay'
 import { dateKeyInRome, dayInRome, formatDayLabel } from '@/utils/onThisDay'
-import type { Kind, TagFilterDto } from '@/types/media'
+import type { Kind, MediaSummaryDto, TagFilterDto } from '@/types/media'
 import { downloadMedia } from '@/services/mediaDownload'
 import { gridRoute, viewerRoute, type GalleryMode } from '@/utils/galleryRoutes'
 
@@ -174,10 +174,11 @@ const currentMedia = computed(() => (props.mediaId ? list.value.byId(props.media
 const currentIndex = computed(() =>
   props.mediaId ? list.value.items.findIndex((m) => m.mediaId === props.mediaId) : -1,
 )
-const hasPrev = computed(() => currentIndex.value > 0)
-const hasNext = computed(
-  () => currentIndex.value >= 0 && currentIndex.value < list.value.items.length - 1,
-)
+/** Media prima (-1) o dopo (+1) quello aperto nel viewer, null ai bordi di quanto caricato */
+function neighbour(offset: number): MediaSummaryDto | null {
+  if (currentIndex.value < 0) return null
+  return list.value.items[currentIndex.value + offset] ?? null
+}
 
 function toggleSelection(mediaId: string) {
   const index = selectedIds.value.indexOf(mediaId)

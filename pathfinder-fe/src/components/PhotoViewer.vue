@@ -1,18 +1,39 @@
 <template>
   <div class="viewer">
-    <div class="stage" @touchstart="onTouchStart" @touchend="onTouchEnd">
-      <video
-        v-if="media.kind === 'VIDEO'"
-        :src="assetUrl('video')"
-        class="media"
-        controls
-        autoplay
-        playsinline
-        @play="videoPlaying = true"
-        @pause="videoPlaying = false"
-        @ended="videoPlaying = false"
-      ></video>
-      <img v-else :src="assetUrl('photo')" class="media" :alt="media.filename" />
+    <div class="stage">
+      <!-- Swiper: precedente, corrente e successivo; gesture e zoom sono suoi (utils/mediaSwiper) -->
+      <div ref="swiperEl" class="swiper">
+        <div class="swiper-wrapper">
+          <div
+            v-for="slide in slides"
+            :key="slide.mediaId"
+            class="swiper-slide"
+            :data-media-id="slide.mediaId"
+          >
+            <video
+              v-if="slide.kind === 'VIDEO' && slide.mediaId === media.mediaId"
+              :src="videoUrl(slide)"
+              class="media"
+              controls
+              autoplay
+              playsinline
+              @play="videoPlaying = true"
+              @pause="videoPlaying = false"
+              @ended="videoPlaying = false"
+            ></video>
+            <!-- video accanto: solo l'anteprima, così non parte in sottofondo -->
+            <img
+              v-else-if="slide.kind === 'VIDEO'"
+              :src="posterUrl(slide)"
+              class="media"
+              :alt="slide.filename"
+            />
+            <div v-else class="swiper-zoom-container">
+              <img :src="photoUrl(slide)" class="media" :alt="slide.filename" />
+            </div>
+          </div>
+        </div>
+      </div>
 
       <div class="actions">
         <UButton
@@ -73,7 +94,7 @@
         variant="outline"
         icon="i-lucide-chevron-left"
         aria-label="Precedente"
-        @click="emit('prev')"
+        @click="mediaSwiper?.slidePrev()"
       />
       <UButton
         v-if="!isTouch && hasNext"
@@ -82,7 +103,7 @@
         variant="outline"
         icon="i-lucide-chevron-right"
         aria-label="Successivo"
-        @click="emit('next')"
+        @click="mediaSwiper?.slideNext()"
       />
 
       <p
@@ -130,7 +151,8 @@ import { useTagsStore } from '@/stores/tags'
 import { resolveTags, summaryLine } from '@/utils/mediaInfo'
 import MediaInfoGlass from '@/components/MediaInfoGlass.vue'
 import MediaInfoDetails from '@/components/MediaInfoDetails.vue'
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { createMediaSwiper, type MediaSwiper } from '@/utils/mediaSwiper'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 
 /**
  * none:    solo la riga minima (data · album)
@@ -145,8 +167,9 @@ const props = defineProps<{
   selected: string[]
   /** In selezione il pulsante in alto seleziona il media, altrimenti lo scarica */
   selectionMode: boolean
-  hasPrev: boolean
-  hasNext: boolean
+  /** Media prima e dopo quello corrente, null ai bordi della lista */
+  prevMedia: MediaSummaryDto | null
+  nextMedia: MediaSummaryDto | null
 }>()
 
 const emit = defineEmits<{
@@ -182,11 +205,42 @@ function toggleInfo() {
   else infoMode.value = isWide.value ? 'all' : 'summary'
 }
 
-function assetUrl(kind: 'photo' | 'video'): string {
-  return kind === 'photo'
-    ? (pickAsset(props.media, ['PREVIEW', 'ORIGINAL', 'THUMB_LARGE'])?.url ?? '')
-    : (pickAsset(props.media, ['PREVIEW', 'ORIGINAL'])?.url ?? '')
+const hasPrev = computed(() => props.prevMedia !== null)
+const hasNext = computed(() => props.nextMedia !== null)
+
+const slides = computed(() =>
+  [props.prevMedia, props.media, props.nextMedia].filter((m): m is MediaSummaryDto => m !== null),
+)
+const currentSlide = computed(() => (hasPrev.value ? 1 : 0))
+
+function photoUrl(media: MediaSummaryDto): string {
+  return pickAsset(media, ['PREVIEW', 'ORIGINAL', 'THUMB_LARGE'])?.url ?? ''
 }
+
+function videoUrl(media: MediaSummaryDto): string {
+  return pickAsset(media, ['PREVIEW', 'ORIGINAL'])?.url ?? ''
+}
+
+function posterUrl(media: MediaSummaryDto): string {
+  return pickAsset(media, ['THUMB_LARGE', 'THUMB_SMALL'])?.url ?? ''
+}
+
+const swiperEl = ref<HTMLElement | null>(null)
+let mediaSwiper: MediaSwiper | null = null
+
+// Fine di uno swipe (o di una freccia): il genitore cambia media, poi il watch qui sotto riallinea Swiper
+function onSettled(index: number) {
+  if (index > currentSlide.value) emit('next')
+  else if (index < currentSlide.value) emit('prev')
+}
+
+watch(
+  () => slides.value.map((m) => m.mediaId).join(),
+  async () => {
+    await nextTick()
+    mediaSwiper?.show(currentSlide.value)
+  },
+)
 
 function onKeydown(event: KeyboardEvent) {
   const target = event.target as HTMLElement | null
@@ -204,30 +258,16 @@ function onKeydown(event: KeyboardEvent) {
 }
 
 onMounted(() => {
+  if (swiperEl.value) mediaSwiper = createMediaSwiper(swiperEl.value, currentSlide.value, onSettled)
   void tagsStore.fetchTags()
   window.addEventListener('keydown', onKeydown)
 })
 
 onUnmounted(() => {
+  mediaSwiper?.destroy()
+  mediaSwiper = null
   window.removeEventListener('keydown', onKeydown)
 })
-
-function onTouchStart(event: TouchEvent) {
-  touchStartX = event.touches[0]?.clientX ?? null
-}
-
-function onTouchEnd(event: TouchEvent) {
-  if (touchStartX === null) return
-  const endX = event.changedTouches[0]?.clientX ?? touchStartX
-  const delta = endX - touchStartX
-  touchStartX = null
-
-  const SWIPE_THRESHOLD = 50
-  if (delta > SWIPE_THRESHOLD && props.hasPrev) emit('prev')
-  else if (delta < -SWIPE_THRESHOLD && props.hasNext) emit('next')
-}
-
-let touchStartX: number | null = null
 </script>
 
 <style scoped>
@@ -243,6 +283,20 @@ let touchStartX: number | null = null
   position: relative;
   flex: 1 1 auto;
   min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.swiper {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.swiper-slide {
   display: flex;
   align-items: center;
   justify-content: center;
