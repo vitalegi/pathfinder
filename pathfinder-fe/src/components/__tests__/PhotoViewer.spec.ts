@@ -237,7 +237,7 @@ describe('PhotoViewer', () => {
 
   describe('given a video next to the current media', () => {
     describe('when the viewer opens', () => {
-      it('then the neighbour is already a full-size video with its poster, not yet loaded', () => {
+      it('then the neighbour is already a video, not yet loaded, covered by its poster until it plays', () => {
         // given
         const neighbour = media('v2', 'VIDEO')
         // when
@@ -245,7 +245,12 @@ describe('PhotoViewer', () => {
         // then
         const video = wrapper.find('[data-media-id="v2"] video')
         expect(video.exists()).toBe(true)
-        expect(video.attributes('poster')).toBe('/media/thumb/v2')
+        // poster di Media Chrome (nascosto solo all'evento playing), non quello del <video>, che iOS
+        // toglie appena il video inizia a caricare lasciando un fotogramma vuoto
+        expect(video.attributes('poster')).toBeUndefined()
+        const poster = wrapper.find('[data-media-id="v2"] media-controller media-poster-image')
+        expect(poster.attributes('slot')).toBe('poster')
+        expect(poster.attributes('src')).toBe('/media/thumb/v2')
         expect(video.attributes('preload')).toBe('none')
         expect(wrapper.find('[data-media-id="v2"] img').exists()).toBe(false)
       })

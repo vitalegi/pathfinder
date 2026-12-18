@@ -24,9 +24,10 @@ export default defineConfigWithVueTs(
   {
     name: 'app/native-slots',
     rules: {
-      // <video slot="media"> dentro <media-controller> (Media Chrome) è lo slot nativo di un web component,
-      // non la vecchia sintassi degli slot di Vue: senza eccezione --fix lo trasformerebbe in <template v-slot>.
-      'vue/no-deprecated-slot-attribute': ['error', { ignore: ['video'] }],
+      // <video slot="media"> e <media-poster-image slot="poster"> dentro <media-controller> (Media Chrome) sono
+      // slot nativi di un web component, non la vecchia sintassi degli slot di Vue: senza eccezione --fix li
+      // trasformerebbe in <template v-slot>.
+      'vue/no-deprecated-slot-attribute': ['error', { ignore: ['video', 'media-poster-image'] }],
     },
   },
 
