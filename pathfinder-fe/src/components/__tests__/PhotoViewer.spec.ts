@@ -2,7 +2,7 @@ import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
-import type { Kind, MediaSummaryDto } from '@/types/media'
+import type { Kind, MediaAssetDto, MediaSummaryDto } from '@/types/media'
 
 vi.mock('@/api', () => ({ api: { json: vi.fn<() => Promise<unknown>>().mockResolvedValue([]) } }))
 
@@ -13,6 +13,7 @@ const swiper = vi.hoisted(() => ({
   slideNext: vi.fn<() => void>(),
   slidePrev: vi.fn<() => void>(),
   destroy: vi.fn<() => void>(),
+  lockSwipe: vi.fn<(locked: boolean) => void>(),
   onSettled: (_index: number) => {},
 }))
 vi.mock('@/utils/mediaSwiper', () => ({
@@ -24,9 +25,13 @@ vi.mock('@/utils/mediaSwiper', () => ({
       slideNext: swiper.slideNext,
       slidePrev: swiper.slidePrev,
       destroy: swiper.destroy,
+      lockSwipe: swiper.lockSwipe,
     }
   },
 }))
+
+// I web component di Media Chrome non servono qui: il viewer li carica, i test guardano il DOM
+vi.mock('media-chrome', () => ({}))
 
 const { default: PhotoViewer } = await import('../PhotoViewer.vue')
 
@@ -44,7 +49,10 @@ function media(mediaId: string, kind: Kind): MediaSummaryDto {
     sizeBytes: 1,
     durationMilliseconds: null,
     contentType: 'video/mp4',
-    assets: [],
+    assets: [
+      { mediaAssetType: 'PREVIEW', url: `/media/preview/${mediaId}` } as MediaAssetDto,
+      { mediaAssetType: 'THUMB_LARGE', url: `/media/thumb/${mediaId}` } as MediaAssetDto,
+    ],
     tags: [],
   } as MediaSummaryDto
 }
@@ -227,7 +235,112 @@ describe('PhotoViewer', () => {
     })
   })
 
+  describe('given a video next to the current media', () => {
+    describe('when the viewer opens', () => {
+      it('then the neighbour is already a full-size video with its poster, not yet loaded', () => {
+        // given
+        const neighbour = media('v2', 'VIDEO')
+        // when
+        const wrapper = mountViewer(media('p1', 'IMAGE'), false, [], { nextMedia: neighbour })
+        // then
+        const video = wrapper.find('[data-media-id="v2"] video')
+        expect(video.exists()).toBe(true)
+        expect(video.attributes('poster')).toBe('/media/thumb/v2')
+        expect(video.attributes('preload')).toBe('none')
+        expect(wrapper.find('[data-media-id="v2"] img').exists()).toBe(false)
+      })
+    })
+
+    describe('when the viewer moves to it', () => {
+      it('then the same video element starts playing and the previous one is paused', async () => {
+        // given
+        const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(function (
+          this: HTMLMediaElement,
+        ) {
+          played.push(this.closest('[data-media-id]')?.getAttribute('data-media-id') ?? '')
+          return Promise.resolve()
+        })
+        const played: string[] = []
+        const paused: string[] = []
+        vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(function (
+          this: HTMLMediaElement,
+        ) {
+          paused.push(this.closest('[data-media-id]')?.getAttribute('data-media-id') ?? '')
+        })
+        const v1 = media('v1', 'VIDEO')
+        const v2 = media('v2', 'VIDEO')
+        const wrapper = mountViewer(v1, false, [], { nextMedia: v2 })
+        await nextTick()
+        const element = wrapper.find('[data-media-id="v2"] video').element
+        played.length = 0
+        // when
+        await wrapper.setProps({ media: v2, prevMedia: v1, nextMedia: null })
+        await nextTick()
+        // then
+        expect(play).toHaveBeenCalled()
+        expect(played).toEqual(['v2'])
+        expect(paused).toContain('v1')
+        expect(wrapper.find('[data-media-id="v2"] video').element).toBe(element)
+      })
+    })
+  })
+
   describe('given a video', () => {
+    describe('when a touch starts on its controls', () => {
+      it('then swipes are locked until the touch ends, so dragging the progress bar does not change media', async () => {
+        // given
+        const wrapper = mountViewer(media('v1', 'VIDEO'))
+        // when
+        await wrapper.find('media-controller media-control-bar').trigger('pointerdown')
+        // then
+        expect(swiper.lockSwipe).toHaveBeenLastCalledWith(true)
+        // when
+        window.dispatchEvent(new Event('pointerup'))
+        // then
+        expect(swiper.lockSwipe).toHaveBeenLastCalledWith(false)
+        expect(wrapper.find('media-controller video[slot="media"]').exists()).toBe(true)
+      })
+    })
+
+    describe('when the browser cancels the pointer while the finger is still on its controls', () => {
+      it('then swipes stay locked until the touch ends', async () => {
+        // given
+        const wrapper = mountViewer(media('v1', 'VIDEO'))
+        await wrapper.find('media-controller media-control-bar').trigger('pointerdown')
+        // when
+        window.dispatchEvent(new Event('pointercancel'))
+        // then
+        expect(swiper.lockSwipe).toHaveBeenLastCalledWith(true)
+        // when
+        window.dispatchEvent(new Event('touchend'))
+        // then
+        expect(swiper.lockSwipe).toHaveBeenLastCalledWith(false)
+      })
+    })
+
+    describe('when a touch on its controls is cancelled', () => {
+      it('then swipes are unlocked', async () => {
+        // given
+        const wrapper = mountViewer(media('v1', 'VIDEO'))
+        await wrapper.find('media-controller media-control-bar').trigger('pointerdown')
+        // when
+        window.dispatchEvent(new Event('touchcancel'))
+        // then
+        expect(swiper.lockSwipe).toHaveBeenLastCalledWith(false)
+      })
+    })
+
+    describe('when a touch starts on the video', () => {
+      it('then swipes stay allowed', async () => {
+        // given
+        const wrapper = mountViewer(media('v1', 'VIDEO'))
+        // when
+        await wrapper.find('video').trigger('pointerdown')
+        // then
+        expect(swiper.lockSwipe).not.toHaveBeenCalledWith(true)
+      })
+    })
+
     describe('when it starts playing', () => {
       it('then the date line is hidden', async () => {
         // given

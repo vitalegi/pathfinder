@@ -13,6 +13,8 @@ export interface MediaSwiper {
   show(index: number): void
   slideNext(): void
   slidePrev(): void
+  /** Blocca (o sblocca) lo swipe con il dito, ad esempio mentre si trascina la barra di un video. */
+  lockSwipe(locked: boolean): void
   destroy(): void
 }
 
@@ -43,6 +45,7 @@ export function createMediaSwiper(
     },
     slideNext: () => swiper.slideNext(),
     slidePrev: () => swiper.slidePrev(),
+    lockSwipe: (locked) => (swiper.allowTouchMove = !locked),
     destroy: () => swiper.destroy(true, false),
   }
 }

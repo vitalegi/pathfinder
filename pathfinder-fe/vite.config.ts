@@ -8,7 +8,10 @@ import vueDevTools from 'vite-plugin-vue-devtools'
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [
-    vue(),
+    vue({
+      // Web component di Media Chrome (controlli video del viewer): non sono componenti Vue
+      template: { compilerOptions: { isCustomElement: (tag) => tag.startsWith('media-') } },
+    }),
     ui({
       ui: {
         // stessi toni del tema Aura di PrimeVue usato in precedenza
