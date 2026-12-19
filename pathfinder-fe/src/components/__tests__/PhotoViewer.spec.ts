@@ -62,6 +62,7 @@ function mountViewer(
   selectionMode = false,
   selected: string[] = [],
   neighbours: { prevMedia?: MediaSummaryDto; nextMedia?: MediaSummaryDto } = {},
+  canDownload = true,
 ) {
   return mount(PhotoViewer, {
     props: {
@@ -70,6 +71,7 @@ function mountViewer(
       selectionMode,
       prevMedia: neighbours.prevMedia ?? null,
       nextMedia: neighbours.nextMedia ?? null,
+      canDownload,
     },
     global: { stubs: { UButton: true, MediaInfoGlass: true, MediaInfoDetails: true } },
   })
@@ -219,6 +221,18 @@ describe('PhotoViewer', () => {
         await wrapper.find('.download').trigger('click')
         // then
         expect(wrapper.emitted('download')).toHaveLength(1)
+      })
+    })
+  })
+
+  describe('given the user cannot download', () => {
+    describe('when the viewer opens outside the selection', () => {
+      it('then the download button is hidden', () => {
+        // when
+        const wrapper = mountViewer(media('p1', 'IMAGE'), false, [], {}, false)
+        // then
+        expect(wrapper.find('.download').exists()).toBe(false)
+        expect(wrapper.find('.close').exists()).toBe(true)
       })
     })
   })

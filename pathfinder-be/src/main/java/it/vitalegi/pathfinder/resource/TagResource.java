@@ -1,6 +1,8 @@
 package it.vitalegi.pathfinder.resource;
 
 import io.quarkus.security.Authenticated;
+import it.vitalegi.pathfinder.auth.rbac.Authorization;
+import it.vitalegi.pathfinder.auth.rbac.Permission;
 import it.vitalegi.pathfinder.dto.TagNamespaceDto;
 import it.vitalegi.pathfinder.service.TagService;
 import jakarta.inject.Inject;
@@ -16,11 +18,14 @@ import java.util.List;
 public class TagResource {
     @Inject
     TagService tagService;
+    @Inject
+    Authorization authorization;
 
     @GET
     @Produces(MediaType.APPLICATION_JSON)
     @Path("")
     public List<TagNamespaceDto> tags() {
+        authorization.require(Permission.VIEW_MEDIA);
         return tagService.getTagFilters();
     }
 }

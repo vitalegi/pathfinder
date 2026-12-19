@@ -3,6 +3,7 @@ package it.vitalegi.pathfinder.resource;
 import io.quarkus.test.InjectMock;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.security.TestSecurity;
+import it.vitalegi.pathfinder.auth.rbac.Authorization;
 import io.quarkus.test.security.oidc.Claim;
 import io.quarkus.test.security.oidc.OidcSecurity;
 import io.restassured.http.ContentType;
@@ -67,7 +68,7 @@ class MediaResourceTest {
     }
 
     @Test
-    @TestSecurity(user = "test-user", roles = {})
+    @TestSecurity(user = "test-user", roles = {Authorization.ADMIN_GROUP})
     @OidcSecurity(claims = {@Claim(key = "sub", value = "test-user"), @Claim(key = "email", value = "test@example.com")})
     void search_validToken_200() {
         when(mediaService.search(any())).thenReturn(new PageResponse<>(List.of(), "xxx"));
@@ -93,7 +94,7 @@ class MediaResourceTest {
     }
 
     @Test
-    @TestSecurity(user = "test-user", roles = {})
+    @TestSecurity(user = "test-user", roles = {Authorization.ADMIN_GROUP})
     @OidcSecurity(claims = {@Claim(key = "sub", value = "test-user"), @Claim(key = "email", value = "test@example.com")})
     void picsOfTheDay_validToken_returnsTodaysMediaInRomeTime() {
         var mediaId = UUID.randomUUID();
@@ -110,7 +111,7 @@ class MediaResourceTest {
     }
 
     @Test
-    @TestSecurity(user = "test-user", roles = {})
+    @TestSecurity(user = "test-user", roles = {Authorization.ADMIN_GROUP})
     @OidcSecurity(claims = {@Claim(key = "sub", value = "test-user"), @Claim(key = "email", value = "test@example.com")})
     void picsOfTheDay_noMedia_emptyList() {
         when(picsOfTheDayService.getPicsOfTheDay(any())).thenReturn(List.of());
@@ -137,7 +138,7 @@ class MediaResourceTest {
     }
 
     @Test
-    @TestSecurity(user = "test-user", roles = {})
+    @TestSecurity(user = "test-user", roles = {Authorization.ADMIN_GROUP})
     @OidcSecurity(claims = {@Claim(key = "sub", value = "test-user"), @Claim(key = "email", value = "test@example.com")})
     void createDownloadLink_validToken_200() {
         when(downloadLinkService.sign(any())).thenReturn(new SignedDownloadLinkDto("ids", 1L, "signature"));
@@ -202,7 +203,7 @@ class MediaResourceTest {
         }
 
         @Test
-        @TestSecurity(user = "test-user", roles = {})
+        @TestSecurity(user = "test-user", roles = {Authorization.ADMIN_GROUP})
         @OidcSecurity(claims = {@Claim(key = "sub", value = "test-user"), @Claim(key = "email", value = "test@example.com")})
         void validToken_200() {
             given() //
@@ -239,7 +240,7 @@ class MediaResourceTest {
         }
 
         @Test
-        @TestSecurity(user = "test-user", roles = {})
+        @TestSecurity(user = "test-user", roles = {Authorization.ADMIN_GROUP})
         @OidcSecurity(claims = {@Claim(key = "sub", value = "test-user"), @Claim(key = "email", value = "test@example.com")})
         void validToken_200() {
             given() //

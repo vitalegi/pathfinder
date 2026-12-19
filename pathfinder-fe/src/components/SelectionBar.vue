@@ -3,6 +3,8 @@ import LockButton from '@/components/LockButton.vue'
 
 const props = defineProps<{
   count: number
+  /** Senza il permesso DOWNLOAD_MEDIA il pulsante non compare */
+  canDownload: boolean
 }>()
 
 const emit = defineEmits<{
@@ -27,6 +29,7 @@ function label(): string {
         @click="emit('share')"
       />-->
       <LockButton
+        v-if="canDownload"
         icon="i-lucide-download"
         ariaLabel="Scarica"
         :disabled="count === 0"

@@ -77,7 +77,7 @@
           {{ selectionIndex ?? '' }}
         </UButton>
         <UButton
-          v-else
+          v-else-if="canDownload"
           class="round download"
           color="neutral"
           variant="soft"
@@ -178,6 +178,8 @@ const props = defineProps<{
   /** Media prima e dopo quello corrente, null ai bordi della lista */
   prevMedia: MediaSummaryDto | null
   nextMedia: MediaSummaryDto | null
+  /** Senza il permesso DOWNLOAD_MEDIA il pulsante "Scarica" non compare */
+  canDownload: boolean
 }>()
 
 const emit = defineEmits<{
