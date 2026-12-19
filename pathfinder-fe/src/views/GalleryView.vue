@@ -30,6 +30,7 @@
     :selection-mode="selectionMode"
     :prev-media="neighbour(-1)"
     :next-media="neighbour(1)"
+    :can-download="session.can('DOWNLOAD_MEDIA')"
     @close="closePhoto"
     @prev="goToOffset(-1)"
     @next="goToOffset(1)"
@@ -49,6 +50,7 @@
   <SelectionBar
     v-if="selectionMode"
     :count="selectedIds.length"
+    :can-download="session.can('DOWNLOAD_MEDIA')"
     @share="shareSelected"
     @download="downloadSelected"
     @delete="deleteSelected"
@@ -66,6 +68,7 @@ import SelectionBar from '@/components/SelectionBar.vue'
 import { useMediaStore } from '@/stores/media'
 import { useOnThisDayStore } from '@/stores/onThisDay'
 import { usePicsOfTheDayStore } from '@/stores/picsOfTheDay'
+import { useSessionStore } from '@/stores/session'
 import { dateKeyInRome, dayInRome, formatDayLabel } from '@/utils/onThisDay'
 import type { Kind, MediaSummaryDto, TagFilterDto } from '@/types/media'
 import { downloadMedia } from '@/services/mediaDownload'
@@ -85,6 +88,7 @@ const props = withDefaults(defineProps<{ mediaId?: string; mode?: Mode }>(), {
 const route = useRoute()
 const router = useRouter()
 const mediaStore = useMediaStore()
+const session = useSessionStore()
 const onThisDayStore = useOnThisDayStore()
 const picsOfTheDayStore = usePicsOfTheDayStore()
 

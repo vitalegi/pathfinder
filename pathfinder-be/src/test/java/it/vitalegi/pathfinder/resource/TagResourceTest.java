@@ -3,6 +3,7 @@ package it.vitalegi.pathfinder.resource;
 import io.quarkus.test.InjectMock;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.security.TestSecurity;
+import it.vitalegi.pathfinder.auth.rbac.Authorization;
 import io.quarkus.test.security.oidc.Claim;
 import io.quarkus.test.security.oidc.OidcSecurity;
 import io.restassured.http.ContentType;
@@ -35,7 +36,7 @@ class TagResourceTest {
     }
 
     @Test
-    @TestSecurity(user = "test-user", roles = {})
+    @TestSecurity(user = "test-user", roles = {Authorization.ADMIN_GROUP})
     @OidcSecurity(claims = {@Claim(key = "sub", value = "test-user"), @Claim(key = "email", value = "test@example.com")})
     void tags_validToken_returns200() {
         when(tagService.getTagFilters()).thenReturn(List.of());

@@ -2,6 +2,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import router from '@/router'
 import { useAuthStore } from '@/stores/auth'
+import { useSessionStore } from '@/stores/session'
 
 describe('router', () => {
   beforeEach(() => {
@@ -38,6 +39,54 @@ describe('router', () => {
       const paths = ['/gallery', '/about', '/session-expired', '/media/m42']
 
       expect(paths.filter((path) => router.resolve(path).matched.length > 0)).toEqual([])
+    })
+  })
+
+  describe('given a session', () => {
+    async function loginWith(permissions: string[]) {
+      const auth = useAuthStore()
+      vi.spyOn(auth, 'refresh').mockResolvedValue(true)
+      auth.accessToken = 'token'
+      auth.user = { sub: 'u1', email: 'u1@example.com' }
+      const session = useSessionStore()
+      vi.spyOn(session, 'load').mockImplementation(async () => {
+        session.permissions = permissions as never
+      })
+      await router.push('/callback')
+    }
+
+    describe('when the user cannot see the media', () => {
+      it('then the gallery and the sections open the no-access page', async () => {
+        await loginWith([])
+
+        const reached: unknown[] = []
+        for (const path of ['/', '/gallery/m42', '/pics-of-the-day', '/on-this-day']) {
+          await router.push(path)
+          reached.push(router.currentRoute.value.name)
+        }
+
+        expect(reached).toEqual(['no-access', 'no-access', 'no-access', 'no-access'])
+      })
+    })
+
+    describe('when the user can see the media', () => {
+      it('then the gallery opens', async () => {
+        await loginWith(['VIEW_MEDIA'])
+
+        await router.push('/pics-of-the-day')
+
+        expect(router.currentRoute.value.name).toBe('pics-of-the-day')
+      })
+    })
+  })
+
+  describe('given no session on the no-access page', () => {
+    it('then the landing opens', async () => {
+      vi.spyOn(useAuthStore(), 'refresh').mockResolvedValue(false)
+
+      await router.push('/no-access')
+
+      expect(router.currentRoute.value.name).toBe('home')
     })
   })
 })

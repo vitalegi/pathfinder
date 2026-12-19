@@ -1,6 +1,8 @@
 package it.vitalegi.pathfinder.resource;
 
 import io.quarkus.security.Authenticated;
+import it.vitalegi.pathfinder.auth.rbac.Authorization;
+import it.vitalegi.pathfinder.auth.rbac.Permission;
 import it.vitalegi.pathfinder.dto.AddMediaTagValueRequest;
 import it.vitalegi.pathfinder.dto.DeleteMediaTagValueRequest;
 import it.vitalegi.pathfinder.dto.MediaSearchRequestDto;
@@ -48,6 +50,8 @@ public class MediaResource {
     @Inject
     PicsOfTheDayService picsOfTheDayService;
     @Inject
+    Authorization authorization;
+    @Inject
     JsonWebToken jwt;
     @Inject
     Logger log;
@@ -58,6 +62,7 @@ public class MediaResource {
     @Path("/search")
     @Authenticated
     public PageResponse<MediaSummaryDto> search(MediaSearchRequestDto request) {
+        authorization.require(Permission.VIEW_MEDIA);
         var userId = jwt.getSubject();
         log.infof("Request from %s", userId);
         return mediaService.search(request);
@@ -69,6 +74,7 @@ public class MediaResource {
     @Path("/pics-of-the-day")
     @Authenticated
     public List<MediaSummaryDto> picsOfTheDay() {
+        authorization.require(Permission.VIEW_MEDIA);
         return picsOfTheDayService.getPicsOfTheDay(LocalDate.now(AppZone.ROME));
     }
 
@@ -78,6 +84,7 @@ public class MediaResource {
     @Path("/tag")
     @Authenticated
     public void addTag(AddMediaTagValueRequest request) {
+        authorization.require(Permission.EDIT_MEDIA);
         mediaTagService.addUserTag(request.mediaId(), request.namespace(), request.name(), request.value());
     }
 
@@ -87,6 +94,7 @@ public class MediaResource {
     @Path("/tag")
     @Authenticated
     public void removeTag(DeleteMediaTagValueRequest request) {
+        authorization.require(Permission.EDIT_MEDIA);
         mediaTagService.removeUserTag(request.mediaId(), request.tagId());
     }
 
@@ -96,6 +104,7 @@ public class MediaResource {
     @Consumes(MediaType.APPLICATION_JSON)
     @Produces(MediaType.APPLICATION_JSON)
     public Response createDownloadLink(List<UUID> mediaIds) {
+        authorization.require(Permission.DOWNLOAD_MEDIA);
         if (mediaIds == null || mediaIds.isEmpty()) {
             return Response.status(Response.Status.BAD_REQUEST).entity("mediaIds must not be empty").build();
         }
@@ -105,7 +114,10 @@ public class MediaResource {
         return Response.ok(Map.of("url", url)).build();
     }
 
-    /** Un solo media: il file così com'è; più media: uno zip. */
+    /**
+     * Un solo media: il file così com'è; più media: uno zip. Senza token: vale la firma del link, che si ottiene solo
+     * con {@link Permission#DOWNLOAD_MEDIA}.
+     */
     @GET
     @Path("/download")
     public Response download(@QueryParam("ids") String ids, @QueryParam("expires") long expires, @QueryParam("sig") String signature) {

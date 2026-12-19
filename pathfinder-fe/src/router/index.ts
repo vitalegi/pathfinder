@@ -3,6 +3,7 @@ import HomeView from '../views/HomeView.vue'
 import GalleryView from '../views/GalleryView.vue'
 import { installAuthGuard } from '@vitalegi/auth-cognito'
 import { useAuthStore } from '@/stores/auth'
+import { useSessionStore } from '@/stores/session'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -37,6 +38,13 @@ const router = createRouter({
       meta: { requiresAuth: true },
       props: (route) => ({ mediaId: route.params.mediaId || undefined, mode: 'picsOfTheDay' }),
     },
+    // Utente autenticato ma senza il permesso di vedere i media (nessun gruppo Cognito di pathfinder)
+    {
+      path: '/no-access',
+      name: 'no-access',
+      component: () => import('../views/NoAccessView.vue'),
+      meta: { requiresAuth: true },
+    },
     {
       path: '/callback',
       name: 'callback',
@@ -49,6 +57,17 @@ const router = createRouter({
 // meta.requiresAuth: senza sessione si apre la landing, che dopo il login riapre la pagina richiesta.
 installAuthGuard(router, useAuthStore, {
   redirectTo: (to) => ({ name: 'home', query: { redirect: to.fullPath } }),
+})
+
+// Dopo la guard della sessione: chi è autenticato ma non può vedere i media (VIEW_MEDIA) va su /no-access,
+// sia dalla home sia dalle sezioni della galleria. Il backend risponderebbe comunque 403.
+router.beforeEach(async (to) => {
+  const needsMedia = to.meta.requiresAuth || to.name === 'home'
+  if (to.name === 'no-access' || !needsMedia || !useAuthStore().isAuthenticated) return true
+
+  const session = useSessionStore()
+  await session.load()
+  return session.can('VIEW_MEDIA') ? true : { name: 'no-access' }
 })
 
 declare module 'vue-router' {
