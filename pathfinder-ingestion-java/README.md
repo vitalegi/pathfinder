@@ -199,6 +199,7 @@ I campi che iniziano con `_` non vengono mai inviati al backend.
 ## Note
 
 - **Orientamento**: le miniature hanno i pixel già ruotati secondo l'EXIF Orientation (`-auto-orient`) e vengono salvate senza EXIF. Le dimensioni dell'originale sono quelle visualizzate.
-- **ImageMagick**: il codice invoca `magick`, cioè ImageMagick 7 su Windows. Nell'immagine Docker (Ubuntu, ImageMagick 6) `magick` è un alias di `convert`.
+- **ImageMagick**: il codice invoca `magick`, cioè ImageMagick 7, sia su Windows sia nell'immagine Docker (Ubuntu 26.04).
 - **HEIC**: le foto degli iPhone sono HEIC con codifica HEVC. Su Ubuntu il decoder è il pacchetto `libheif-plugin-libde265`, solo consigliato da `libheif1` e quindi da installare esplicitamente (con `--no-install-recommends` mancava: `Unsupported codec (4.3000)`). La build dell'immagine converte `docker/smoke-test.heic` e fallisce se il decoder manca.
+- **Foto iPhone in ritratto con HDR** (iOS 18+): contengono una mappa di profondità collegata anche alla gain map HDR (elemento `tmap`). libheif 1.17 (Ubuntu 24.04) scarta il `tmap` e fallisce con `Non-existing depth image referenced (2.2000)`; per questo l'immagine usa Ubuntu 26.04 (libheif 1.21). La build converte anche `docker/smoke-test-depth-gainmap.heic`, che ha la stessa struttura (ricavato da `smoke-test.heic`), e fallisce con una libheif che non li apre. I file falliti prima dell'aggiornamento sono `PREP_FAILED`: si ritentano con `-RetryFailed` / `--retry-failed`.
 - **Jar unico**: deve avere `Multi-Release: true` nel manifest (configurato nello shade plugin). Senza, JSch non trova il supporto ed25519 del JDK e l'autenticazione con chiave ed25519 fallisce.
