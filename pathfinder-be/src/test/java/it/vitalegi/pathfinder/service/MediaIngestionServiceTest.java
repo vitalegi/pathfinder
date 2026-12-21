@@ -11,12 +11,17 @@ import it.vitalegi.pathfinder.dto.MediaTagDto;
 import it.vitalegi.pathfinder.dto.MediaTagIngestionDto;
 import it.vitalegi.pathfinder.repository.MediaRepository;
 import it.vitalegi.pathfinder.repository.MediaTagValueRepository;
+import it.vitalegi.pathfinder.repository.PurgedMediaRepository;
 import it.vitalegi.pathfinder.repository.TagRepository;
 import it.vitalegi.pathfinder.util.MediaUtil;
 import jakarta.inject.Inject;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Instant;
 import java.util.List;
 import java.util.Set;
@@ -24,6 +29,9 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @QuarkusTest
 class MediaIngestionServiceTest {
@@ -38,10 +46,17 @@ class MediaIngestionServiceTest {
     TagRepository tagRepository;
     @Inject
     MediaUtil mediaUtil;
+    @Inject
+    MediaTrashService mediaTrashService;
+    @Inject
+    PurgedMediaRepository purgedMediaRepository;
+    @ConfigProperty(name = "media.local.dir")
+    Path mediaDir;
 
     @AfterEach
     void cleanup() {
         mediaUtil.cleanup();
+        purgedMediaRepository.deleteAll();
     }
 
     @Test
@@ -73,6 +88,35 @@ class MediaIngestionServiceTest {
         mediaIngestionService.ingest(manifest(sha256, List.of(album("Valmalenco"))));
 
         assertEquals(Set.of("USER_INPUT Album=Valmalenco"), tagsOf(mediaId));
+    }
+
+    @Test
+    void ingest_mediaInTheTrash_staysInTheTrash() {
+        var sha256 = UUID.randomUUID().toString().replace("-", "");
+        mediaIngestionService.ingest(manifest(sha256, List.of()));
+        var mediaId = mediaRepository.findBySha256(sha256).orElseThrow().mediaId();
+        mediaTrashService.delete(List.of(mediaId));
+
+        mediaIngestionService.ingest(manifest(sha256, List.of(album("Valmalenco"))));
+
+        assertNotNull(mediaRepository.findBySha256(sha256).orElseThrow().deletedAt());
+    }
+
+    @Test
+    void ingest_purgedContent_isIgnoredAndTheFilesJustUploadedAreRemoved() throws IOException {
+        var sha256 = UUID.randomUUID().toString().replace("-", "");
+        mediaIngestionService.ingest(manifest(sha256, List.of()));
+        var mediaId = mediaRepository.findBySha256(sha256).orElseThrow().mediaId();
+        mediaTrashService.delete(List.of(mediaId));
+        mediaTrashService.purge(List.of(mediaId));
+        var uploaded = mediaDir.resolve("v4/preview/" + sha256 + ".jpg");
+        Files.createDirectories(uploaded.getParent());
+        Files.writeString(uploaded, "jpg");
+
+        mediaIngestionService.ingest(manifest(sha256, List.of()));
+
+        assertTrue(mediaRepository.findBySha256(sha256).isEmpty());
+        assertFalse(Files.exists(uploaded));
     }
 
     private Set<String> tagsOf(UUID mediaId) {

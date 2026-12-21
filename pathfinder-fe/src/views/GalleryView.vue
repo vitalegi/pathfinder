@@ -31,11 +31,16 @@
     :prev-media="neighbour(-1)"
     :next-media="neighbour(1)"
     :can-download="session.can('DOWNLOAD_MEDIA')"
+    :can-delete="session.can('DELETE_MEDIA')"
+    :trash="isTrash"
     @close="closePhoto"
     @prev="goToOffset(-1)"
     @next="goToOffset(1)"
     @toggle-selection="toggleSelection(currentMedia.mediaId)"
     @download="void downloadMedia([currentMedia.mediaId])"
+    @delete="askConfirmation('delete', [currentMedia.mediaId], true)"
+    @restore="void restore([currentMedia.mediaId], true)"
+    @purge="askConfirmation('purge', [currentMedia.mediaId], true)"
   />
 
   <FilterSheet
@@ -53,24 +58,42 @@
     v-if="selectionMode"
     :count="selectedIds.length"
     :can-download="session.can('DOWNLOAD_MEDIA')"
+    :can-delete="session.can('DELETE_MEDIA')"
+    :trash="isTrash"
     @share="shareSelected"
     @download="downloadSelected"
-    @delete="deleteSelected"
+    @delete="askConfirmation('delete', selectedIds, false)"
+    @restore="void restore(selectedIds, false)"
+    @purge="askConfirmation('purge', selectedIds, false)"
+  />
+
+  <ConfirmDialog
+    :open="pending !== null"
+    :title="confirmation.title"
+    :description="confirmation.description"
+    :confirm-label="confirmation.confirmLabel"
+    :loading="busy"
+    @update:open="(open: boolean) => !open && !busy && (pending = null)"
+    @confirm="confirmPending"
   />
 </template>
 
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { useToast } from '@nuxt/ui/composables'
 import PhotoGrid from '@/components/PhotoGrid.vue'
 import PhotoViewer from '@/components/PhotoViewer.vue'
 import GalleryToolbar from '@/components/GalleryToolbar.vue'
 import FilterSheet from '@/components/FilterSheet.vue'
 import SelectionBar from '@/components/SelectionBar.vue'
+import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import { useMediaStore } from '@/stores/media'
 import { useOnThisDayStore } from '@/stores/onThisDay'
 import { usePicsOfTheDayStore } from '@/stores/picsOfTheDay'
 import { useSessionStore } from '@/stores/session'
+import { useTrashStore } from '@/stores/trash'
+import { deleteMedia, purgeMedia, restoreMedia } from '@/services/mediaTrash'
 import { dateKeyInRome, dayInRome, formatDayLabel } from '@/utils/onThisDay'
 import type { FilterPayload, Kind, MediaSummaryDto, TagFilterDto } from '@/types/media'
 import { downloadMedia } from '@/services/mediaDownload'
@@ -81,6 +104,7 @@ import { gridRoute, viewerRoute, type GalleryMode } from '@/utils/galleryRoutes'
  * gallery:   tutti i media, con filtri riflessi nella query string
  * onThisDay: "Accadde oggi", i media scattati nel giorno e mese di oggi, divisi per anno e senza filtri
  * picsOfTheDay: "Pics of the day", i media del giorno scelti dal backend, senza filtri
+ * trash:     Cestino, i media eliminati (si ripristinano o si eliminano definitivamente), senza filtri
  */
 type Mode = GalleryMode
 const props = withDefaults(defineProps<{ mediaId?: string; mode?: Mode }>(), {
@@ -94,17 +118,22 @@ const mediaStore = useMediaStore()
 const session = useSessionStore()
 const onThisDayStore = useOnThisDayStore()
 const picsOfTheDayStore = usePicsOfTheDayStore()
+const trashStore = useTrashStore()
+const toast = useToast()
 
 const isGallery = computed(() => props.mode === 'gallery')
 const isOnThisDay = computed(() => props.mode === 'onThisDay')
+const isTrash = computed(() => props.mode === 'trash')
 // Lista mostrata: gli store espongono gli stessi campi per griglia e viewer
 const list = computed(() => {
   if (props.mode === 'onThisDay') return onThisDayStore
   if (props.mode === 'picsOfTheDay') return picsOfTheDayStore
+  if (props.mode === 'trash') return trashStore
   return mediaStore
 })
 const toolbarTitle = computed(() => {
   if (props.mode === 'picsOfTheDay') return 'Pics of the day'
+  if (props.mode === 'trash') return 'Cestino'
   if (props.mode === 'onThisDay' && onThisDayStore.day)
     return `Accadde oggi · ${formatDayLabel(onThisDayStore.day)}`
   return undefined
@@ -113,6 +142,7 @@ const emptyText = computed(() => {
   if (props.mode === 'onThisDay') return 'Nessuna foto o video scattati in questo giorno'
   if (props.mode === 'picsOfTheDay')
     return picsOfTheDayStore.error ?? 'Non ci sono ancora foto o video'
+  if (props.mode === 'trash') return trashStore.error ?? 'Il Cestino è vuoto'
   return undefined
 })
 
@@ -158,6 +188,11 @@ function parseKindFiltersFromQuery(raw: unknown): Kind[] {
 // Se lo store ha già dati (si torna da un overlay o da un'altra route), non
 // tocca nulla: scroll e dati restano quelli di prima, nessun refetch.
 onMounted(async () => {
+  // Il Cestino si rilegge sempre: il backend elimina definitivamente i media scaduti
+  if (isTrash.value) {
+    await trashStore.load()
+    return
+  }
   if (!isGallery.value) {
     loadToday()
     document.addEventListener('visibilitychange', onVisibilityChange)
@@ -267,8 +302,75 @@ async function downloadSelected() {
   void downloadMedia(selectedIds.value)
 }
 
-async function deleteSelected() {
-  // TODO: POST /media/delete con selectedIds (soft-delete)
+// Eliminazione, ripristino ed eliminazione definitiva (Cestino). Eliminare chiede conferma; ripristinare no.
+type PendingAction = { kind: 'delete' | 'purge'; mediaIds: string[]; fromViewer: boolean }
+const pending = ref<PendingAction | null>(null)
+const busy = ref(false)
+
+const confirmation = computed(() => {
+  const count = pending.value?.mediaIds.length ?? 0
+  const subject = count === 1 ? 'il media' : `${count} media`
+  if (pending.value?.kind === 'purge') {
+    return {
+      title: `Eliminare definitivamente ${subject}?`,
+      description:
+        'Non sarà più possibile recuperarlo, nemmeno con una nuova ingestion dello stesso file.',
+      confirmLabel: 'Elimina definitivamente',
+    }
+  }
+  return {
+    title: `Spostare ${subject} nel Cestino?`,
+    description:
+      'Dal Cestino si può ripristinare entro 30 giorni, poi viene eliminato definitivamente.',
+    confirmLabel: 'Elimina',
+  }
+})
+
+function askConfirmation(kind: PendingAction['kind'], mediaIds: string[], fromViewer: boolean) {
+  if (mediaIds.length === 0) return
+  pending.value = { kind, mediaIds: [...mediaIds], fromViewer }
+}
+
+/** Dopo che i media sono spariti dalla lista: il viewer passa al media accanto, la selezione si chiude. */
+function afterRemoval(fromViewer: boolean, next: MediaSummaryDto | null) {
+  if (fromViewer) {
+    if (next) router.replace({ ...viewerRoute(props.mode, next.mediaId), query: route.query })
+    else router.replace({ ...gridRoute(props.mode), query: route.query })
+  } else {
+    selectionMode.value = false
+    selectedIds.value = []
+  }
+}
+
+async function confirmPending() {
+  const action = pending.value
+  if (!action || busy.value) return
+  const next = action.fromViewer ? (neighbour(1) ?? neighbour(-1)) : null
+  busy.value = true
+  try {
+    if (action.kind === 'delete') await deleteMedia(action.mediaIds)
+    else await purgeMedia(action.mediaIds)
+    pending.value = null
+    afterRemoval(action.fromViewer, next)
+  } catch {
+    toast.add({ title: 'Operazione non riuscita, riprova', color: 'error' })
+  } finally {
+    busy.value = false
+  }
+}
+
+async function restore(mediaIds: string[], fromViewer: boolean) {
+  if (mediaIds.length === 0 || busy.value) return
+  const next = fromViewer ? (neighbour(1) ?? neighbour(-1)) : null
+  busy.value = true
+  try {
+    await restoreMedia([...mediaIds])
+    afterRemoval(fromViewer, next)
+  } catch {
+    toast.add({ title: 'Ripristino non riuscito, riprova', color: 'error' })
+  } finally {
+    busy.value = false
+  }
 }
 
 // Se i filtri cambiano (bottom sheet), sync automatico con la query string

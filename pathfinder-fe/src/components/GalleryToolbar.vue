@@ -45,6 +45,7 @@ import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import type { DropdownMenuItem } from '@nuxt/ui'
 import { useAuthStore } from '@/stores/auth'
+import { useSessionStore } from '@/stores/session'
 
 withDefaults(
   defineProps<{
@@ -62,6 +63,7 @@ const emit = defineEmits<{
 }>()
 
 const auth = useAuthStore()
+const session = useSessionStore()
 const route = useRoute()
 
 // La voce della sezione corrente è evidenziata
@@ -80,6 +82,9 @@ const sectionItems = computed<DropdownMenuItem[]>(() =>
       to: { name: 'on-this-day' },
       routeName: 'on-this-day',
     },
+    ...(session.can('DELETE_MEDIA')
+      ? [{ label: 'Cestino', icon: 'i-lucide-trash-2', to: { name: 'trash' }, routeName: 'trash' }]
+      : []),
   ].map(({ routeName, ...item }) => ({
     ...item,
     color: route.name === routeName ? 'primary' : undefined,

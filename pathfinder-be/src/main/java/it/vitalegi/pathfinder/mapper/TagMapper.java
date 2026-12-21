@@ -27,12 +27,13 @@ public interface TagMapper {
     @Delete("DELETE FROM tag")
     void deleteAll();
 
-    /** Valori distinti di ogni tag, esclusi quelli del namespace EXIF, per il pannello dei filtri. */
+    /** Valori distinti di ogni tag, esclusi quelli del namespace EXIF e quelli dei soli media nel Cestino, per il pannello dei filtri. */
     @Select("""
             SELECT DISTINCT t.namespace, t.tag_id, t.name, t.source, v.value
             FROM tag t
             JOIN media_tag_value v ON v.tag_id = t.tag_id
-            WHERE t.namespace <> 'EXIF'
+            JOIN media m ON m.media_id = v.media_id
+            WHERE t.namespace <> 'EXIF' AND m.deleted_at IS NULL
             ORDER BY t.namespace, t.name, v.value
             """)
     List<TagValueRow> findAllTagValues();

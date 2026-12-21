@@ -11,6 +11,7 @@ export {}
 /* prettier-ignore */
 declare module 'vue' {
   export interface GlobalComponents {
+    ConfirmDialog: typeof import('./src/components/ConfirmDialog.vue')['default']
     FilterSheet: typeof import('./src/components/FilterSheet.vue')['default']
     GalleryToolbar: typeof import('./src/components/GalleryToolbar.vue')['default']
     InstallPrompt: typeof import('./src/components/InstallPrompt.vue')['default']
@@ -32,6 +33,7 @@ declare module 'vue' {
     UFormField: typeof import('./node_modules/.pnpm/@nuxt+ui@4.13.2_1eff89decf322492cc2418b3a9331a19/node_modules/@nuxt/ui/dist/runtime/components/FormField.vue')['default']
     UIcon: typeof import('./node_modules/.pnpm/@nuxt+ui@4.13.2_1eff89decf322492cc2418b3a9331a19/node_modules/@nuxt/ui/dist/runtime/vue/components/Icon.vue')['default']
     UInput: typeof import('./node_modules/.pnpm/@nuxt+ui@4.13.2_1eff89decf322492cc2418b3a9331a19/node_modules/@nuxt/ui/dist/runtime/components/Input.vue')['default']
+    UModal: typeof import('./node_modules/.pnpm/@nuxt+ui@4.13.2_1eff89decf322492cc2418b3a9331a19/node_modules/@nuxt/ui/dist/runtime/components/Modal.vue')['default']
     UTabs: typeof import('./node_modules/.pnpm/@nuxt+ui@4.13.2_1eff89decf322492cc2418b3a9331a19/node_modules/@nuxt/ui/dist/runtime/components/Tabs.vue')['default']
   }
 }

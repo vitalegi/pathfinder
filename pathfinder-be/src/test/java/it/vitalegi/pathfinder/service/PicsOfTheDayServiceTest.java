@@ -34,6 +34,8 @@ class PicsOfTheDayServiceTest {
     PicsOfTheDayRepository picsOfTheDayRepository;
     @Inject
     MediaUtil mediaUtil;
+    @Inject
+    MediaTrashService mediaTrashService;
 
     @BeforeEach
     @AfterEach
@@ -133,5 +135,26 @@ class PicsOfTheDayServiceTest {
         var days = picsOfTheDayRepository.findDays();
         assertFalse(days.contains(TODAY.minusDays(31)));
         assertEquals(List.of(TODAY, TODAY.minusDays(30)), days);
+    }
+
+    @Test
+    void getPicsOfTheDay_neverShowsMediaInTheTrash() {
+        var media = insertMedia(3);
+        mediaTrashService.delete(List.of(media.get(0)));
+
+        var pics = ids(picsOfTheDayService.getPicsOfTheDay(TODAY));
+
+        assertEquals(Set.of(media.get(1), media.get(2)), Set.copyOf(pics));
+    }
+
+    @Test
+    void getPicsOfTheDay_mediaDeletedAfterTheChoice_disappears() {
+        var media = insertMedia(3);
+        picsOfTheDayService.getPicsOfTheDay(TODAY);
+        mediaTrashService.delete(List.of(media.get(0)));
+
+        var pics = ids(picsOfTheDayService.getPicsOfTheDay(TODAY));
+
+        assertEquals(Set.of(media.get(1), media.get(2)), Set.copyOf(pics));
     }
 }

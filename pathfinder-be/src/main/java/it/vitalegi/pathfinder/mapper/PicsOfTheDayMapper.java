@@ -27,7 +27,7 @@ public interface PicsOfTheDayMapper {
             SELECT m.*
             FROM pics_of_the_day p
             JOIN media m ON m.media_id = p.media_id
-            WHERE p.day = #{day}
+            WHERE p.day = #{day} AND m.deleted_at IS NULL
             ORDER BY p.position
             """)
     List<Media> findMediaByDay(@Param("day") LocalDate day);
@@ -43,6 +43,7 @@ public interface PicsOfTheDayMapper {
             FROM (
                 SELECT m.media_id
                 FROM media m
+                WHERE m.deleted_at IS NULL
                 ORDER BY m.media_id IN (
                     SELECT p.media_id FROM pics_of_the_day p
                     WHERE p.day >= #{day}::date - #{historyDays}::int AND p.day < #{day}

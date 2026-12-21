@@ -154,7 +154,8 @@ public class MediaService {
                 m.durationMilliseconds(), //
                 m.contentType(), //
                 assets, //
-                tags);
+                tags, //
+                m.deletedAt());
     }
 
     private MediaAssetDto withSecureLink(MediaAssetDto a) {

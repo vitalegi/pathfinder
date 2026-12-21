@@ -69,6 +69,26 @@ describe('router', () => {
       })
     })
 
+    describe('when a reader opens the trash', () => {
+      it('then the gallery opens instead', async () => {
+        await loginWith(['VIEW_MEDIA', 'DOWNLOAD_MEDIA'])
+
+        await router.push('/trash')
+
+        expect(router.currentRoute.value.name).toBe('home')
+      })
+    })
+
+    describe('when an admin opens the trash', () => {
+      it('then the trash opens', async () => {
+        await loginWith(['VIEW_MEDIA', 'DELETE_MEDIA'])
+
+        await router.push('/trash')
+
+        expect(router.currentRoute.value.name).toBe('trash')
+      })
+    })
+
     describe('when the user can see the media', () => {
       it('then the gallery opens', async () => {
         await loginWith(['VIEW_MEDIA'])

@@ -46,4 +46,9 @@ public class MediaAssetRepository {
         }
         return mapper.findByMediaIdsAndType(mediaIds, type);
     }
+
+    /** Il file è ancora usato da almeno un asset. */
+    public boolean isStoragePathUsed(String storagePath) {
+        return mapper.countByStoragePath(storagePath) > 0;
+    }
 }
