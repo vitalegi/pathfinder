@@ -21,6 +21,9 @@ public interface TagMapper {
     @Insert("INSERT INTO tag (tag_id, source, namespace, name) VALUES (#{tagId}, #{source}, #{namespace}, #{name})")
     void insert(AddTagDto tag);
 
+    @Select("SELECT tag_id, source, namespace, name FROM tag WHERE tag_id = #{tagId}")
+    AddTagDto findById(@Param("tagId") UUID tagId);
+
     @Delete("DELETE FROM tag WHERE tag_id = #{tagId}")
     void deleteById(@Param("tagId") UUID tagId);
 

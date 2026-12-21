@@ -8,10 +8,12 @@ import it.vitalegi.pathfinder.dto.DeleteMediaTagValueRequest;
 import it.vitalegi.pathfinder.dto.MediaSearchRequestDto;
 import it.vitalegi.pathfinder.dto.MediaSummaryDto;
 import it.vitalegi.pathfinder.dto.PageResponse;
+import it.vitalegi.pathfinder.dto.UpdateMediaMetadataRequest;
 import it.vitalegi.pathfinder.service.DownloadLinkService;
 import it.vitalegi.pathfinder.service.MediaDownloadService;
 import it.vitalegi.pathfinder.service.MediaService;
 import it.vitalegi.pathfinder.service.MediaTagService;
+import it.vitalegi.pathfinder.service.MediaMetadataService;
 import it.vitalegi.pathfinder.service.MediaTrashService;
 import it.vitalegi.pathfinder.service.PicsOfTheDayService;
 import it.vitalegi.pathfinder.constant.AppZone;
@@ -21,7 +23,9 @@ import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
+import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.Path;
+import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
@@ -54,6 +58,8 @@ public class MediaResource {
     @Inject
     MediaTrashService mediaTrashService;
     @Inject
+    MediaMetadataService mediaMetadataService;
+    @Inject
     Authorization authorization;
     @Inject
     JsonWebToken jwt;
@@ -80,6 +86,17 @@ public class MediaResource {
     public List<MediaSummaryDto> picsOfTheDay() {
         authorization.require(Permission.VIEW_MEDIA);
         return picsOfTheDayService.getPicsOfTheDay(LocalDate.now(AppZone.ROME));
+    }
+
+    /** Data di scatto, posizione e tag (tranne EXIF) modificati dall'app; risponde con il media aggiornato. */
+    @PUT
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    @Path("/{mediaId}/metadata")
+    @Authenticated
+    public MediaSummaryDto updateMetadata(@PathParam("mediaId") UUID mediaId, UpdateMediaMetadataRequest request) {
+        authorization.require(Permission.EDIT_MEDIA);
+        return mediaMetadataService.update(mediaId, request);
     }
 
     @POST

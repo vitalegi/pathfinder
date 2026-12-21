@@ -28,6 +28,9 @@ public interface MediaTagValueMapper {
     @Delete("DELETE FROM media_tag_value WHERE media_id = #{mediaId} AND entry_source = #{entrySource}")
     void deleteByMediaIdAndEntrySource(@Param("mediaId") UUID mediaId, @Param("entrySource") MediaTagValueType entrySource);
 
+    @Delete("DELETE FROM media_tag_value WHERE media_id = #{mediaId} AND tag_id = #{tagId} AND value = #{value}")
+    void deleteValue(@Param("mediaId") UUID mediaId, @Param("tagId") UUID tagId, @Param("value") String value);
+
     @Delete("DELETE FROM media_tag_value WHERE media_id = #{mediaId} AND tag_id = #{tagId}")
     void deleteByMediaIdAndTagId(@Param("mediaId") UUID mediaId, @Param("tagId") UUID tagId);
 

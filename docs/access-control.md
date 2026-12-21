@@ -23,7 +23,7 @@ dà permessi. La logica è in `pathfinder-be/.../auth/rbac/Authorization`.
 |---|---|
 | `VIEW_MEDIA` | `POST /media/search`, `GET /media/pics-of-the-day`, `GET /tags` |
 | `DOWNLOAD_MEDIA` | `POST /media/download/link` |
-| `EDIT_MEDIA` | `POST /media/tag`, `DELETE /media/tag` |
+| `EDIT_MEDIA` | `PUT /media/{mediaId}/metadata`, `POST /media/tag`, `DELETE /media/tag` |
 | `DELETE_MEDIA` | `POST /media/delete`, `POST /media/restore`, `POST /media/purge`, `GET /media/trash` |
 | solo autenticazione | `GET /session` |
 
@@ -52,6 +52,7 @@ Risponde con l'utente e i suoi permessi, nell'ordine dell'enum `Permission`:
 - Senza `DOWNLOAD_MEDIA` spariscono "Scarica" nel viewer e nella barra della selezione.
 - Senza `DELETE_MEDIA` spariscono "Elimina" (viewer e selezione) e la voce "Cestino" del menu; la rotta `/trash`
   (`meta.permission`) rimanda alla galleria.
+- Senza `EDIT_MEDIA` non compare la matita del viewer che apre la modifica di data, posizione e tag.
 
 ## Assegnare un gruppo
 
