@@ -44,6 +44,8 @@
     :tag-filters="mediaStore.filters.tagFilters"
     :sort-dir="mediaStore.filters.sortDir"
     :kind="mediaStore.filters.kind"
+    :taken-from="mediaStore.filters.takenFrom"
+    :taken-to="mediaStore.filters.takenTo"
     @apply="applyFilters"
   />
 
@@ -70,8 +72,9 @@ import { useOnThisDayStore } from '@/stores/onThisDay'
 import { usePicsOfTheDayStore } from '@/stores/picsOfTheDay'
 import { useSessionStore } from '@/stores/session'
 import { dateKeyInRome, dayInRome, formatDayLabel } from '@/utils/onThisDay'
-import type { Kind, MediaSummaryDto, TagFilterDto } from '@/types/media'
+import type { FilterPayload, Kind, MediaSummaryDto, TagFilterDto } from '@/types/media'
 import { downloadMedia } from '@/services/mediaDownload'
+import { isIsoDate } from '@/utils/dateFilter'
 import { gridRoute, viewerRoute, type GalleryMode } from '@/utils/galleryRoutes'
 
 /**
@@ -164,7 +167,9 @@ onMounted(async () => {
     const sortDir = route.query.sort === 'asc' ? 'asc' : 'desc'
     const kind = parseKindFiltersFromQuery(route.query.kind)
     const tagFilters = parseTagFiltersFromQuery(route.query.tags)
-    mediaStore.filters = { tagFilters, kind, sortDir }
+    const takenFrom = isIsoDate(route.query.from) ? route.query.from : null
+    const takenTo = isIsoDate(route.query.to) ? route.query.to : null
+    mediaStore.filters = { tagFilters, kind, sortDir, takenFrom, takenTo }
     await mediaStore.fetchNextPage()
   }
 })
@@ -247,7 +252,7 @@ function loadMore() {
   void list.value.fetchNextPage()
 }
 
-async function applyFilters(payload: { tagFilters: TagFilterDto[]; sortDir: 'asc' | 'desc' }) {
+async function applyFilters(payload: FilterPayload) {
   await mediaStore.setFilters(payload)
 }
 
@@ -278,6 +283,10 @@ watch(
     else delete query.tags
     if (filters.kind) query.kind = JSON.stringify(filters.kind)
     else delete query.kind
+    if (filters.takenFrom) query.from = filters.takenFrom
+    else delete query.from
+    if (filters.takenTo) query.to = filters.takenTo
+    else delete query.to
     router.replace({ query })
   },
   { deep: true },

@@ -294,6 +294,32 @@ class MediaServiceTest {
     }
 
     @Test
+    void search_takenRange_includesBothBoundsAndExcludesOutside() {
+        insertMedia(Kind.IMAGE, "before.jpg", Instant.parse("2024-01-14T22:59:59.999Z"));
+        var first = insertMedia(Kind.IMAGE, "first.jpg", Instant.parse("2024-01-14T23:00:00Z"));
+        var last = insertMedia(Kind.IMAGE, "last.jpg", Instant.parse("2024-01-15T22:59:59.999Z"));
+        insertMedia(Kind.IMAGE, "after.jpg", Instant.parse("2024-01-15T23:00:00Z"));
+
+        var result = mediaService.search(new MediaSearchRequestDto(null, null,
+                Instant.parse("2024-01-14T23:00:00Z"), Instant.parse("2024-01-15T22:59:59.999Z"),
+                null, null, null, null, null, null, null, null, SortDirection.ASC, null, 10, null, null));
+
+        assertEquals(List.of(first, last), result.items().stream().map(MediaSummaryDto::mediaId).toList());
+    }
+
+    @Test
+    void search_onlyTakenAfter_hasNoUpperBound() {
+        insertMedia(Kind.IMAGE, "before.jpg", Instant.parse("2024-01-01T00:00:00Z"));
+        var after = insertMedia(Kind.IMAGE, "after.jpg", Instant.parse("2030-01-01T00:00:00Z"));
+
+        var result = mediaService.search(new MediaSearchRequestDto(null, null,
+                Instant.parse("2025-01-01T00:00:00Z"), null,
+                null, null, null, null, null, null, null, null, SortDirection.ASC, null, 10, null, null));
+
+        assertEquals(List.of(after), result.items().stream().map(MediaSummaryDto::mediaId).toList());
+    }
+
+    @Test
     void search_sameTakenAt_cursorUsesMediaIdAsTieBreaker() {
         var takenAt = Instant.parse("2024-01-01T00:00:00Z");
         var ids = new ArrayList<UUID>();

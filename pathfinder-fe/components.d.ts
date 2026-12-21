@@ -29,7 +29,9 @@ declare module 'vue' {
     UCheckbox: typeof import('./node_modules/.pnpm/@nuxt+ui@4.13.2_1eff89decf322492cc2418b3a9331a19/node_modules/@nuxt/ui/dist/runtime/components/Checkbox.vue')['default']
     UDrawer: typeof import('./node_modules/.pnpm/@nuxt+ui@4.13.2_1eff89decf322492cc2418b3a9331a19/node_modules/@nuxt/ui/dist/runtime/components/Drawer.vue')['default']
     UDropdownMenu: typeof import('./node_modules/.pnpm/@nuxt+ui@4.13.2_1eff89decf322492cc2418b3a9331a19/node_modules/@nuxt/ui/dist/runtime/components/DropdownMenu.vue')['default']
+    UFormField: typeof import('./node_modules/.pnpm/@nuxt+ui@4.13.2_1eff89decf322492cc2418b3a9331a19/node_modules/@nuxt/ui/dist/runtime/components/FormField.vue')['default']
     UIcon: typeof import('./node_modules/.pnpm/@nuxt+ui@4.13.2_1eff89decf322492cc2418b3a9331a19/node_modules/@nuxt/ui/dist/runtime/vue/components/Icon.vue')['default']
+    UInput: typeof import('./node_modules/.pnpm/@nuxt+ui@4.13.2_1eff89decf322492cc2418b3a9331a19/node_modules/@nuxt/ui/dist/runtime/components/Input.vue')['default']
     UTabs: typeof import('./node_modules/.pnpm/@nuxt+ui@4.13.2_1eff89decf322492cc2418b3a9331a19/node_modules/@nuxt/ui/dist/runtime/components/Tabs.vue')['default']
   }
 }

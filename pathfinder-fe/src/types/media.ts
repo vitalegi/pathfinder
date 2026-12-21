@@ -103,3 +103,12 @@ export function pickAsset(
   }
   return media.assets[0]
 }
+
+/** Filtri scelti nel pannello della galleria; le date sono giorni di Roma "AAAA-MM-GG", null = nessun limite. */
+export interface FilterPayload {
+  tagFilters: TagFilterDto[]
+  sortDir: 'asc' | 'desc'
+  kind: Kind[]
+  takenFrom: string | null
+  takenTo: string | null
+}

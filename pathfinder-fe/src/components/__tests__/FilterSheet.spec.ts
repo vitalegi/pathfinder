@@ -1,0 +1,81 @@
+import { DOMWrapper, flushPromises, mount } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import ui from '@nuxt/ui/vue-plugin'
+
+vi.mock('@/api', () => ({ api: { json: vi.fn<() => Promise<unknown[]>>(async () => []) } }))
+
+const { default: FilterSheet } = await import('../FilterSheet.vue')
+
+type Props = {
+  takenFrom?: string | null
+  takenTo?: string | null
+}
+
+async function openSheet(props: Props = {}) {
+  const wrapper = mount(FilterSheet, {
+    props: {
+      visible: false,
+      tagFilters: [],
+      sortDir: 'desc' as const,
+      kind: [],
+      takenFrom: props.takenFrom ?? null,
+      takenTo: props.takenTo ?? null,
+    },
+    attachTo: document.body,
+    global: { plugins: [ui] },
+  })
+  await wrapper.setProps({ visible: true })
+  await flushPromises()
+  // Il drawer è in un teleport nel body
+  const page = new DOMWrapper(document.body)
+  return { wrapper, page }
+}
+
+function applied({ wrapper }: Awaited<ReturnType<typeof openSheet>>) {
+  return wrapper.emitted('apply')?.[0]?.[0] as { takenFrom: string | null; takenTo: string | null }
+}
+
+describe('FilterSheet', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    document.body.innerHTML = ''
+  })
+
+  describe('given no dates', () => {
+    describe('when only the start date is chosen and applied', () => {
+      it('then it applies the start date without an end date', async () => {
+        const sheet = await openSheet()
+
+        await sheet.page.find('input[data-test="taken-from"]').setValue('2026-01-15')
+        await sheet.page.find('[data-test="apply"]').trigger('click')
+
+        expect(applied(sheet)).toMatchObject({ takenFrom: '2026-01-15', takenTo: null })
+      })
+    })
+  })
+
+  describe('given both dates', () => {
+    describe('when the filters are reset and applied', () => {
+      it('then no date is applied', async () => {
+        const sheet = await openSheet({ takenFrom: '2026-01-15', takenTo: '2026-02-01' })
+
+        await sheet.page.find('[data-test="reset"]').trigger('click')
+        await sheet.page.find('[data-test="apply"]').trigger('click')
+
+        expect(applied(sheet)).toMatchObject({ takenFrom: null, takenTo: null })
+      })
+    })
+
+    describe('when the end date is before the start date', () => {
+      it('then it explains the error and cannot be applied', async () => {
+        const sheet = await openSheet({ takenFrom: '2026-02-01' })
+
+        await sheet.page.find('input[data-test="taken-to"]').setValue('2026-01-15')
+
+        expect(sheet.page.text()).toContain('La data di fine è prima della data di inizio')
+        expect(sheet.page.find('[data-test="apply"]').attributes('disabled')).toBeDefined()
+      })
+    })
+  })
+})
