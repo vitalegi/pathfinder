@@ -63,7 +63,7 @@ function mountViewer(
   selected: string[] = [],
   neighbours: { prevMedia?: MediaSummaryDto; nextMedia?: MediaSummaryDto } = {},
   canDownload = true,
-  extra: { canDelete?: boolean; trash?: boolean } = {},
+  extra: { canDelete?: boolean; canEdit?: boolean; trash?: boolean } = {},
 ) {
   return mount(PhotoViewer, {
     props: {
@@ -259,6 +259,40 @@ describe('PhotoViewer', () => {
       const wrapper = mountViewer(media('p1', 'IMAGE'))
       // then
       expect(wrapper.find('.delete').exists()).toBe(false)
+    })
+  })
+
+  describe('given the user can edit', () => {
+    describe('when edit is clicked', () => {
+      it('then it asks to edit the current media', async () => {
+        // given
+        const wrapper = mountViewer(media('p1', 'IMAGE'), false, [], {}, true, { canEdit: true })
+        // when
+        await wrapper.find('.edit').trigger('click')
+        // then
+        expect(wrapper.emitted('edit')).toHaveLength(1)
+      })
+    })
+
+    describe('when the media is in the trash', () => {
+      it('then it cannot be edited', () => {
+        // when
+        const wrapper = mountViewer(media('p1', 'IMAGE'), false, [], {}, true, {
+          canEdit: true,
+          trash: true,
+        })
+        // then
+        expect(wrapper.find('.edit').exists()).toBe(false)
+      })
+    })
+  })
+
+  describe('given the user cannot edit', () => {
+    it('then the edit button is hidden', () => {
+      // when
+      const wrapper = mountViewer(media('p1', 'IMAGE'))
+      // then
+      expect(wrapper.find('.edit').exists()).toBe(false)
     })
   })
 

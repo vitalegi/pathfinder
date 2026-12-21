@@ -40,6 +40,7 @@ public class MediaIngestionService {
 
     @Inject
     PurgedMediaRepository purgedMediaRepository;
+
     @Inject
     MediaFileStore mediaFileStore;
 
@@ -71,7 +72,8 @@ public class MediaIngestionService {
 
         // Coppie (tag, valore) già presenti come USER_INPUT: un duplicato violerebbe
         // il vincolo UNIQUE(media_id, tag_id, value), e il valore manuale ha la precedenza.
-        Set<String> existingValues = new HashSet<>();
+        // Anche i valori automatici tolti a mano dall'app non vanno rimessi.
+        Set<String> existingValues = mediaTagValueRepository.findRemovedKeys(mediaId);
         mediaTagValueRepository.findByMediaIds(List.of(mediaId)) //
                 .forEach(t -> existingValues.add(t.tagId() + "|" + t.value()));
         dto.tags().forEach(tagDto -> {

@@ -21,6 +21,10 @@ public class TagRepository {
         return Optional.ofNullable(mapper.findId(source, namespace, name));
     }
 
+    public Optional<AddTagDto> findById(UUID tagId) {
+        return Optional.ofNullable(mapper.findById(tagId));
+    }
+
     public void insert(AddTagDto dto) {
         mapper.insert(dto);
     }
