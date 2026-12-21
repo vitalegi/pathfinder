@@ -14,6 +14,11 @@ public final class Pipeline {
      * Unica e condivisa tra i due main: va incrementata ogni volta che cambia qualcosa che invalida
      * un file già processato (dimensione di una miniatura, struttura del manifest, estrazione dei tag...).
      * Incrementarla fa rigenerare e ricaricare tutti i file elaborati con una versione precedente.
+     * <p>
+     * ⚠️ Prima di incrementarla: sul server gli asset finiscono in una cartella nuova {@code v<N>/}, creata
+     * dall'upload senza permesso di scrittura per il gruppo, e il backend non riuscirebbe a cancellarne i file
+     * (eliminazione definitiva dal Cestino). Dopo il primo upload va ridata la scrittura al gruppo sulle cartelle
+     * nuove (procedura nella documentazione degli stack dell'host).
      */
     public static final int VERSION = 4;
 
