@@ -5,6 +5,7 @@ import it.vitalegi.pathfinder.dto.AddMediaTagValueDto;
 import it.vitalegi.pathfinder.dto.MediaTagDto;
 import it.vitalegi.pathfinder.dto.MediaTagValueDto;
 import it.vitalegi.pathfinder.mapper.MediaTagValueMapper;
+import it.vitalegi.pathfinder.mapper.MediaTagValueRemovedMapper;
 import it.vitalegi.pathfinder.mapper.MediaTagValueRow;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -12,6 +13,8 @@ import jakarta.inject.Inject;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -20,6 +23,23 @@ public class MediaTagValueRepository {
 
     @Inject
     MediaTagValueMapper mapper;
+    @Inject
+    MediaTagValueRemovedMapper removedMapper;
+
+    /** Ricorda che il valore è stato tolto a mano: l'ingestion non lo rimette. */
+    public void markRemoved(UUID mediaId, UUID tagId, String value) {
+        removedMapper.insert(mediaId, tagId, value);
+    }
+
+    /** Il valore torna a poter arrivare dall'ingestion (l'utente lo ha rimesso). */
+    public void unmarkRemoved(UUID mediaId, UUID tagId, String value) {
+        removedMapper.delete(mediaId, tagId, value);
+    }
+
+    /** Coppie "tagId|valore" tolte a mano dal media. */
+    public Set<String> findRemovedKeys(UUID mediaId) {
+        return new HashSet<>(removedMapper.findKeys(mediaId));
+    }
 
     public void insert(AddMediaTagValueDto dto) {
         mapper.insert(dto);
@@ -32,6 +52,10 @@ public class MediaTagValueRepository {
     /** Rimuove solo i valori con l'origine indicata (es. AUTOMATIC), lasciando gli altri. */
     public void deleteByMediaIdAndEntrySource(UUID mediaId, MediaTagValueType entrySource) {
         mapper.deleteByMediaIdAndEntrySource(mediaId, entrySource);
+    }
+
+    public void deleteValue(UUID mediaId, UUID tagId, String value) {
+        mapper.deleteValue(mediaId, tagId, value);
     }
 
     public void deleteByMediaIdAndTagId(UUID mediaId, UUID tagId) {

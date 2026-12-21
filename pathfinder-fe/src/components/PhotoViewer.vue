@@ -67,6 +67,15 @@
           </svg>
         </UButton>
         <UButton
+          v-if="canEdit && !trash"
+          class="round edit"
+          color="neutral"
+          variant="soft"
+          icon="i-lucide-pencil"
+          aria-label="Modifica informazioni"
+          @click="emit('edit')"
+        />
+        <UButton
           v-if="selectionMode"
           class="round check"
           color="neutral"
@@ -211,6 +220,8 @@ const props = defineProps<{
   canDownload: boolean
   /** Con il permesso DELETE_MEDIA compare "Elimina" */
   canDelete: boolean
+  /** Con il permesso EDIT_MEDIA compare la matita per modificare data, posizione e tag */
+  canEdit?: boolean
   /** Media nel Cestino: "Ripristina" ed "Elimina definitivamente" al posto di "Scarica" ed "Elimina" */
   trash?: boolean
 }>()
@@ -224,6 +235,7 @@ const emit = defineEmits<{
   delete: []
   restore: []
   purge: []
+  edit: []
 }>()
 
 const { isTouch } = useIsTouchDevice()

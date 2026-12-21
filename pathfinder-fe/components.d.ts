@@ -16,6 +16,7 @@ declare module 'vue' {
     GalleryToolbar: typeof import('./src/components/GalleryToolbar.vue')['default']
     InstallPrompt: typeof import('./src/components/InstallPrompt.vue')['default']
     LockButton: typeof import('./src/components/LockButton.vue')['default']
+    MediaEditForm: typeof import('./src/components/MediaEditForm.vue')['default']
     MediaInfoDetails: typeof import('./src/components/MediaInfoDetails.vue')['default']
     MediaInfoGlass: typeof import('./src/components/MediaInfoGlass.vue')['default']
     PhotoCell: typeof import('./src/components/PhotoCell.vue')['default']

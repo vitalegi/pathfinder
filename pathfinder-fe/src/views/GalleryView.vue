@@ -32,8 +32,10 @@
     :next-media="neighbour(1)"
     :can-download="session.can('DOWNLOAD_MEDIA')"
     :can-delete="session.can('DELETE_MEDIA')"
+    :can-edit="session.can('EDIT_MEDIA')"
     :trash="isTrash"
     @close="closePhoto"
+    @edit="editOpen = true"
     @prev="goToOffset(-1)"
     @next="goToOffset(1)"
     @toggle-selection="toggleSelection(currentMedia.mediaId)"
@@ -67,6 +69,16 @@
     @purge="askConfirmation('purge', selectedIds, false)"
   />
 
+  <MediaEditForm
+    v-if="currentMedia && editOpen"
+    :open="editOpen"
+    :media="currentMedia"
+    :tags="currentTags"
+    :saving="saving"
+    @update:open="(open: boolean) => !saving && (editOpen = open)"
+    @save="saveMetadata"
+  />
+
   <ConfirmDialog
     :open="pending !== null"
     :title="confirmation.title"
@@ -88,11 +100,16 @@ import GalleryToolbar from '@/components/GalleryToolbar.vue'
 import FilterSheet from '@/components/FilterSheet.vue'
 import SelectionBar from '@/components/SelectionBar.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
+import MediaEditForm from '@/components/MediaEditForm.vue'
 import { useMediaStore } from '@/stores/media'
 import { useOnThisDayStore } from '@/stores/onThisDay'
 import { usePicsOfTheDayStore } from '@/stores/picsOfTheDay'
 import { useSessionStore } from '@/stores/session'
 import { useTrashStore } from '@/stores/trash'
+import { useTagsStore } from '@/stores/tags'
+import { updateMediaMetadata } from '@/services/mediaMetadata'
+import { resolveTags } from '@/utils/mediaInfo'
+import type { UpdateMediaMetadataRequest } from '@/utils/metadataEdit'
 import { deleteMedia, purgeMedia, restoreMedia } from '@/services/mediaTrash'
 import { dateKeyInRome, dayInRome, formatDayLabel } from '@/utils/onThisDay'
 import type { FilterPayload, Kind, MediaSummaryDto, TagFilterDto } from '@/types/media'
@@ -370,6 +387,36 @@ async function restore(mediaIds: string[], fromViewer: boolean) {
     toast.add({ title: 'Ripristino non riuscito, riprova', color: 'error' })
   } finally {
     busy.value = false
+  }
+}
+
+// Modifica di data, posizione e tag dal viewer (permesso EDIT_MEDIA)
+const tagsStore = useTagsStore()
+const editOpen = ref(false)
+const saving = ref(false)
+const currentTags = computed(() =>
+  currentMedia.value ? resolveTags(currentMedia.value, tagsStore.tagIndex) : [],
+)
+
+watch(
+  () => props.mediaId,
+  () => {
+    if (!saving.value) editOpen.value = false
+  },
+)
+
+async function saveMetadata(request: UpdateMediaMetadataRequest) {
+  const media = currentMedia.value
+  if (!media || saving.value) return
+  saving.value = true
+  try {
+    await updateMediaMetadata(media.mediaId, request)
+    editOpen.value = false
+    toast.add({ title: 'Informazioni salvate', color: 'success' })
+  } catch {
+    toast.add({ title: 'Salvataggio non riuscito, riprova', color: 'error' })
+  } finally {
+    saving.value = false
   }
 }
 

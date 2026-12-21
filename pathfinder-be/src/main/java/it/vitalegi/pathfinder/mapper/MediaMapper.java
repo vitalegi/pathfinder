@@ -58,21 +58,34 @@ public interface MediaMapper {
             UPDATE media SET
                 filename = #{media.filename},
                 kind = #{media.kind},
-                gps_latitude = #{media.gpsLatitude},
-                gps_longitude = #{media.gpsLongitude},
-                gps_altitude = #{media.gpsAltitude},
+                gps_latitude = CASE WHEN gps_edited THEN gps_latitude ELSE #{media.gpsLatitude} END,
+                gps_longitude = CASE WHEN gps_edited THEN gps_longitude ELSE #{media.gpsLongitude} END,
+                gps_altitude = CASE WHEN gps_edited THEN gps_altitude ELSE #{media.gpsAltitude} END,
                 width = #{media.width},
                 height = #{media.height},
                 size_bytes = #{media.sizeBytes},
                 duration_milliseconds = #{media.durationMilliseconds},
                 content_type = #{media.contentType},
-                taken_at = #{media.takenAt},
+                taken_at = CASE WHEN taken_at_edited THEN taken_at ELSE #{media.takenAt} END,
                 sha256 = #{media.sha256},
                 pipeline_version = #{media.pipelineVersion},
                 last_updated = now()
             WHERE media_id = #{mediaId}
             """)
     void update(@Param("mediaId") UUID mediaId, @Param("media") AddMediaDto media);
+
+    /** Data di scatto modificata dall'app: da qui in poi l'ingestion non la riscrive. */
+    @Update("UPDATE media SET taken_at = #{takenAt}, taken_at_edited = TRUE, last_updated = now() WHERE media_id = #{mediaId}")
+    void updateTakenAt(@Param("mediaId") UUID mediaId, @Param("takenAt") Instant takenAt);
+
+    /** Posizione modificata (o tolta) dall'app: da qui in poi l'ingestion non la riscrive. */
+    @Update("""
+            UPDATE media SET gps_latitude = #{latitude}, gps_longitude = #{longitude}, gps_altitude = #{altitude},
+                             gps_edited = TRUE, last_updated = now()
+            WHERE media_id = #{mediaId}
+            """)
+    void updateGps(@Param("mediaId") UUID mediaId, @Param("latitude") Double latitude, @Param("longitude") Double longitude,
+                   @Param("altitude") Double altitude);
 
     @Delete("DELETE FROM media WHERE media_id = #{mediaId}")
     void deleteById(@Param("mediaId") UUID mediaId);

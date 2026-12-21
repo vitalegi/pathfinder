@@ -51,6 +51,14 @@ public class MediaRepository {
         return mapper.findTrash(cursorDeletedAt, cursorMediaId, limit);
     }
 
+    public void updateTakenAt(UUID mediaId, Instant takenAt) {
+        mapper.updateTakenAt(mediaId, takenAt);
+    }
+
+    public void updateGps(UUID mediaId, Double latitude, Double longitude, Double altitude) {
+        mapper.updateGps(mediaId, latitude, longitude, altitude);
+    }
+
     public void insert(AddMediaDto media) {
         mapper.insert(media);
     }
