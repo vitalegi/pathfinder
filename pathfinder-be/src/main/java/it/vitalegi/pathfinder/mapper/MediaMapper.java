@@ -11,6 +11,7 @@ import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
 import org.apache.ibatis.annotations.Update;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -18,8 +19,30 @@ import java.util.UUID;
 @Mapper
 public interface MediaMapper {
 
+    /** Anche se è nel Cestino. */
     @Select("SELECT * FROM media WHERE sha256 = #{sha256}")
     Media findBySha256(@Param("sha256") String sha256);
+
+    /** Anche se è nel Cestino. */
+    @Select("SELECT * FROM media WHERE media_id = #{mediaId}")
+    Media findById(@Param("mediaId") UUID mediaId);
+
+    /** Media nel Cestino eliminati prima dell'istante dato (scaduti). */
+    @Select("SELECT * FROM media WHERE deleted_at < #{before}")
+    List<Media> findDeletedBefore(@Param("before") Instant before);
+
+    /** XML: Cestino dal più recente, a cursore su (deleted_at, media_id). */
+    List<Media> findTrash(@Param("cursorDeletedAt") Instant cursorDeletedAt, @Param("cursorMediaId") UUID cursorMediaId,
+                          @Param("limit") int limit);
+
+    /** XML: sposta nel Cestino i media indicati non ancora eliminati. */
+    void softDelete(@Param("mediaIds") List<UUID> mediaIds, @Param("deletedAt") Instant deletedAt);
+
+    /** XML: toglie dal Cestino i media indicati. */
+    void restore(@Param("mediaIds") List<UUID> mediaIds);
+
+    /** XML: i media indicati che sono nel Cestino. */
+    List<Media> findDeletedByIds(@Param("mediaIds") List<UUID> mediaIds);
 
     @Insert("""
             INSERT INTO media (media_id, filename, kind, gps_latitude, gps_longitude, gps_altitude, width, height,
@@ -57,7 +80,7 @@ public interface MediaMapper {
     @Delete("DELETE FROM media")
     void deleteAll();
 
-    /** XML: lista di id. */
+    /** XML: lista di id, esclusi i media nel Cestino. */
     List<MediaDto> findByMediaIds(@Param("mediaIds") List<UUID> mediaIds);
 
     /** XML: filtri opzionali, cursore e ordinamento. */

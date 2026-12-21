@@ -6,8 +6,36 @@
         SELECT media_id, filename, kind AS type, gps_latitude, gps_longitude, gps_altitude, taken_at, width, height,
                size_bytes, duration_milliseconds, content_type
         FROM media
-        WHERE media_id IN
+        WHERE deleted_at IS NULL AND media_id IN
         <foreach item="id" collection="mediaIds" open="(" separator="," close=")">#{id}</foreach>
+    </select>
+
+    <update id="softDelete">
+        UPDATE media SET deleted_at = #{deletedAt}
+        WHERE deleted_at IS NULL AND media_id IN
+        <foreach item="id" collection="mediaIds" open="(" separator="," close=")">#{id}</foreach>
+    </update>
+
+    <update id="restore">
+        UPDATE media SET deleted_at = NULL
+        WHERE deleted_at IS NOT NULL AND media_id IN
+        <foreach item="id" collection="mediaIds" open="(" separator="," close=")">#{id}</foreach>
+    </update>
+
+    <select id="findDeletedByIds" resultType="it.vitalegi.pathfinder.model.Media">
+        SELECT * FROM media
+        WHERE deleted_at IS NOT NULL AND media_id IN
+        <foreach item="id" collection="mediaIds" open="(" separator="," close=")">#{id}</foreach>
+    </select>
+
+    <select id="findTrash" resultType="it.vitalegi.pathfinder.model.Media">
+        SELECT * FROM media
+        WHERE deleted_at IS NOT NULL
+        <if test="cursorDeletedAt != null and cursorMediaId != null">
+            AND (deleted_at, media_id) &lt; (#{cursorDeletedAt}, #{cursorMediaId})
+        </if>
+        ORDER BY deleted_at DESC, media_id DESC
+        LIMIT #{limit}
     </select>
 
     <!--
@@ -17,6 +45,7 @@
     <select id="search" resultType="it.vitalegi.pathfinder.model.Media">
         SELECT * FROM media
         <where>
+            deleted_at IS NULL
             <if test="tagFilters != null and !tagFilters.isEmpty()">
                 <!-- #{tagFilters.size} non funziona: MyBatis non legge proprieta' dalle liste -->
                 <bind name="tagFilterCount" value="tagFilters.size()"/>

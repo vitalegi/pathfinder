@@ -3,7 +3,7 @@ import HomeView from '../views/HomeView.vue'
 import GalleryView from '../views/GalleryView.vue'
 import { installAuthGuard } from '@vitalegi/auth-cognito'
 import { useAuthStore } from '@/stores/auth'
-import { useSessionStore } from '@/stores/session'
+import { useSessionStore, type Permission } from '@/stores/session'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -38,6 +38,14 @@ const router = createRouter({
       meta: { requiresAuth: true },
       props: (route) => ({ mediaId: route.params.mediaId || undefined, mode: 'picsOfTheDay' }),
     },
+    // Cestino: solo con il permesso DELETE_MEDIA
+    {
+      path: '/trash/:mediaId?',
+      name: 'trash',
+      component: GalleryView,
+      meta: { requiresAuth: true, permission: 'DELETE_MEDIA' },
+      props: (route) => ({ mediaId: route.params.mediaId || undefined, mode: 'trash' }),
+    },
     // Utente autenticato ma senza il permesso di vedere i media (nessun gruppo Cognito di pathfinder)
     {
       path: '/no-access',
@@ -67,12 +75,17 @@ router.beforeEach(async (to) => {
 
   const session = useSessionStore()
   await session.load()
-  return session.can('VIEW_MEDIA') ? true : { name: 'no-access' }
+  if (!session.can('VIEW_MEDIA')) return { name: 'no-access' }
+  // Sezioni riservate (es. il Cestino): senza il permesso si torna alla galleria
+  if (to.meta.permission && !session.can(to.meta.permission)) return { name: 'home' }
+  return true
 })
 
 declare module 'vue-router' {
   interface RouteMeta {
     requiresAuth?: boolean
+    /** Permesso richiesto oltre a VIEW_MEDIA; senza si torna alla galleria */
+    permission?: Permission
     /**
      * Chiave dell'istanza della vista (default: nome della rotta). Rotte con la stessa chiave
      * condividono l'istanza: la home e il suo viewer `/gallery/:mediaId`.

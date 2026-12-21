@@ -98,7 +98,7 @@ class MediaResourceTest {
     @OidcSecurity(claims = {@Claim(key = "sub", value = "test-user"), @Claim(key = "email", value = "test@example.com")})
     void picsOfTheDay_validToken_returnsTodaysMediaInRomeTime() {
         var mediaId = UUID.randomUUID();
-        var media = new MediaSummaryDto(mediaId, "a.jpg", Kind.IMAGE, null, null, null, Instant.parse("2024-01-01T00:00:00Z"), 1, 2, 3L, null, "image/jpeg", List.of(), List.of());
+        var media = new MediaSummaryDto(mediaId, "a.jpg", Kind.IMAGE, null, null, null, Instant.parse("2024-01-01T00:00:00Z"), 1, 2, 3L, null, "image/jpeg", List.of(), List.of(), null);
         when(picsOfTheDayService.getPicsOfTheDay(any())).thenReturn(List.of(media));
 
         given() //

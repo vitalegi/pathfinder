@@ -63,6 +63,7 @@ function mountViewer(
   selected: string[] = [],
   neighbours: { prevMedia?: MediaSummaryDto; nextMedia?: MediaSummaryDto } = {},
   canDownload = true,
+  extra: { canDelete?: boolean; trash?: boolean } = {},
 ) {
   return mount(PhotoViewer, {
     props: {
@@ -72,6 +73,8 @@ function mountViewer(
       prevMedia: neighbours.prevMedia ?? null,
       nextMedia: neighbours.nextMedia ?? null,
       canDownload,
+      canDelete: false,
+      ...extra,
     },
     global: { stubs: { UButton: true, MediaInfoGlass: true, MediaInfoDetails: true } },
   })
@@ -234,6 +237,46 @@ describe('PhotoViewer', () => {
         expect(wrapper.find('.download').exists()).toBe(false)
         expect(wrapper.find('.close').exists()).toBe(true)
       })
+    })
+  })
+
+  describe('given the user can delete', () => {
+    describe('when delete is clicked', () => {
+      it('then it asks to delete the current media', async () => {
+        // given
+        const wrapper = mountViewer(media('p1', 'IMAGE'), false, [], {}, true, { canDelete: true })
+        // when
+        await wrapper.find('.delete').trigger('click')
+        // then
+        expect(wrapper.emitted('delete')).toHaveLength(1)
+      })
+    })
+  })
+
+  describe('given the user cannot delete', () => {
+    it('then the delete button is hidden', () => {
+      // when
+      const wrapper = mountViewer(media('p1', 'IMAGE'))
+      // then
+      expect(wrapper.find('.delete').exists()).toBe(false)
+    })
+  })
+
+  describe('given a media in the trash', () => {
+    it('then it offers restore and delete forever instead of download and delete', async () => {
+      // given
+      const wrapper = mountViewer(media('p1', 'IMAGE'), false, [], {}, true, {
+        canDelete: true,
+        trash: true,
+      })
+      // when
+      await wrapper.find('.restore').trigger('click')
+      await wrapper.find('.purge').trigger('click')
+      // then
+      expect(wrapper.emitted('restore')).toHaveLength(1)
+      expect(wrapper.emitted('purge')).toHaveLength(1)
+      expect(wrapper.find('.download').exists()).toBe(false)
+      expect(wrapper.find('.delete').exists()).toBe(false)
     })
   })
 

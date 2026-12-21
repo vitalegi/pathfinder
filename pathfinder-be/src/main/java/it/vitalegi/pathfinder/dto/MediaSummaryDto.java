@@ -20,6 +20,7 @@ public record MediaSummaryDto( //
                                Integer durationMilliseconds, //
                                String contentType, //
                                List<MediaAssetDto> assets, //
-                               List<MediaTagValueDto> tags //
+                               List<MediaTagValueDto> tags, //
+                               Instant deletedAt // solo per i media nel Cestino
 ) {
 }

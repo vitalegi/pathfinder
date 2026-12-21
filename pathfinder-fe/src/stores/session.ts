@@ -3,7 +3,7 @@ import { api } from '@/api'
 import { useAuthStore } from './auth'
 
 /** Permessi applicativi, come l'enum `Permission` del backend (docs/access-control.md). */
-export type Permission = 'VIEW_MEDIA' | 'DOWNLOAD_MEDIA' | 'EDIT_MEDIA'
+export type Permission = 'VIEW_MEDIA' | 'DOWNLOAD_MEDIA' | 'EDIT_MEDIA' | 'DELETE_MEDIA'
 
 /** Risposta di GET /api/session: utente e permessi che derivano dai suoi gruppi Cognito. */
 interface SessionDto {

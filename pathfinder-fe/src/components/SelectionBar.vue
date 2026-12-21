@@ -5,12 +5,18 @@ const props = defineProps<{
   count: number
   /** Senza il permesso DOWNLOAD_MEDIA il pulsante non compare */
   canDownload: boolean
+  /** Con il permesso DELETE_MEDIA compare "Elimina" */
+  canDelete: boolean
+  /** Nel Cestino: "Ripristina" ed "Elimina definitivamente" al posto di "Scarica" ed "Elimina" */
+  trash?: boolean
 }>()
 
 const emit = defineEmits<{
   share: []
   download: []
   delete: []
+  restore: []
+  purge: []
 }>()
 
 function label(): string {
@@ -28,20 +34,38 @@ function label(): string {
         :disabled="count === 0"
         @click="emit('share')"
       />-->
-      <LockButton
-        v-if="canDownload"
-        icon="i-lucide-download"
-        ariaLabel="Scarica"
-        :disabled="count === 0"
-        @click="emit('download')"
-      />
-      <!--<LockButton
-        icon="i-lucide-trash-2"
-        color="error"
-        ariaLabel="Elimina"
-        :disabled="count === 0"
-        @click="emit('delete')"
-      />-->
+      <template v-if="trash">
+        <LockButton
+          icon="i-lucide-rotate-ccw"
+          ariaLabel="Ripristina"
+          :disabled="count === 0"
+          @click="emit('restore')"
+        />
+        <LockButton
+          icon="i-lucide-trash-2"
+          color="error"
+          ariaLabel="Elimina definitivamente"
+          :disabled="count === 0"
+          @click="emit('purge')"
+        />
+      </template>
+      <template v-else>
+        <LockButton
+          v-if="canDownload"
+          icon="i-lucide-download"
+          ariaLabel="Scarica"
+          :disabled="count === 0"
+          @click="emit('download')"
+        />
+        <LockButton
+          v-if="canDelete"
+          icon="i-lucide-trash-2"
+          color="error"
+          ariaLabel="Elimina"
+          :disabled="count === 0"
+          @click="emit('delete')"
+        />
+      </template>
     </div>
   </div>
 </template>
