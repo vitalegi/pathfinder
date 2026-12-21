@@ -12,9 +12,11 @@ import it.vitalegi.pathfinder.service.DownloadLinkService;
 import it.vitalegi.pathfinder.service.MediaDownloadService;
 import it.vitalegi.pathfinder.service.MediaService;
 import it.vitalegi.pathfinder.service.MediaTagService;
+import it.vitalegi.pathfinder.service.MediaTrashService;
 import it.vitalegi.pathfinder.service.PicsOfTheDayService;
 import it.vitalegi.pathfinder.constant.AppZone;
 import jakarta.inject.Inject;
+import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
@@ -49,6 +51,8 @@ public class MediaResource {
     MediaTagService mediaTagService;
     @Inject
     PicsOfTheDayService picsOfTheDayService;
+    @Inject
+    MediaTrashService mediaTrashService;
     @Inject
     Authorization authorization;
     @Inject
@@ -96,6 +100,58 @@ public class MediaResource {
     public void removeTag(DeleteMediaTagValueRequest request) {
         authorization.require(Permission.EDIT_MEDIA);
         mediaTagService.removeUserTag(request.mediaId(), request.tagId());
+    }
+
+    /** Sposta i media nel Cestino. */
+    @POST
+    @Path("/delete")
+    @Authenticated
+    @Consumes(MediaType.APPLICATION_JSON)
+    public Response delete(List<UUID> mediaIds) {
+        authorization.require(Permission.DELETE_MEDIA);
+        requireIds(mediaIds);
+        mediaTrashService.delete(mediaIds);
+        return Response.noContent().build();
+    }
+
+    /** Toglie i media dal Cestino. */
+    @POST
+    @Path("/restore")
+    @Authenticated
+    @Consumes(MediaType.APPLICATION_JSON)
+    public Response restore(List<UUID> mediaIds) {
+        authorization.require(Permission.DELETE_MEDIA);
+        requireIds(mediaIds);
+        mediaTrashService.restore(mediaIds);
+        return Response.noContent().build();
+    }
+
+    /** Elimina definitivamente i media indicati che sono nel Cestino. */
+    @POST
+    @Path("/purge")
+    @Authenticated
+    @Consumes(MediaType.APPLICATION_JSON)
+    public Response purge(List<UUID> mediaIds) {
+        authorization.require(Permission.DELETE_MEDIA);
+        requireIds(mediaIds);
+        mediaTrashService.purge(mediaIds);
+        return Response.noContent().build();
+    }
+
+    /** Media nel Cestino, dall'ultimo eliminato ({@code deletedAt} valorizzato). */
+    @GET
+    @Path("/trash")
+    @Authenticated
+    @Produces(MediaType.APPLICATION_JSON)
+    public PageResponse<MediaSummaryDto> trash(@QueryParam("cursor") String cursor, @QueryParam("pageSize") Integer pageSize) {
+        authorization.require(Permission.DELETE_MEDIA);
+        return mediaTrashService.trash(cursor, pageSize);
+    }
+
+    private static void requireIds(List<UUID> mediaIds) {
+        if (mediaIds == null || mediaIds.isEmpty()) {
+            throw new BadRequestException("mediaIds must not be empty");
+        }
     }
 
     @POST

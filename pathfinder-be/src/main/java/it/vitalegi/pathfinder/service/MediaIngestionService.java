@@ -11,6 +11,7 @@ import it.vitalegi.pathfinder.model.Media;
 import it.vitalegi.pathfinder.repository.MediaAssetRepository;
 import it.vitalegi.pathfinder.repository.MediaRepository;
 import it.vitalegi.pathfinder.repository.MediaTagValueRepository;
+import it.vitalegi.pathfinder.repository.PurgedMediaRepository;
 import it.vitalegi.pathfinder.repository.TagRepository;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -37,8 +38,22 @@ public class MediaIngestionService {
     @Inject
     MediaTagValueRepository mediaTagValueRepository;
 
+    @Inject
+    PurgedMediaRepository purgedMediaRepository;
+    @Inject
+    MediaFileStore mediaFileStore;
+
+    /**
+     * Inserisce o aggiorna il media. Un media nel Cestino resta nel Cestino; un contenuto eliminato definitivamente
+     * non torna: si ignora il manifest e si tolgono i file appena caricati, se nessun asset li usa.
+     */
     @Transactional
     public void ingest(MediaIngestionDto dto) {
+        if (purgedMediaRepository.isPurged(dto.sha256())) {
+            log.infof("Skip %s: the content was purged from the trash", dto.fileName());
+            mediaFileStore.deleteUnused(dto.mediaAssets().stream().map(MediaAssetIngestionDto::storagePath).toList());
+            return;
+        }
         var existing = mediaRepository.findBySha256(dto.sha256());
         final UUID mediaId = existing.map(Media::mediaId).orElseGet(UUID::randomUUID);
 

@@ -105,6 +105,17 @@ class RepositoryTest {
     }
 
     @Test
+    void findByMediaIds_mediaInTheTrash_isNotDownloadable() {
+        var kept = mediaUtil.insertMedia();
+        var deleted = mediaUtil.insertMedia();
+        mediaRepository.softDelete(List.of(deleted), Instant.parse("2026-12-01T00:00:00Z"));
+
+        var found = mediaRepository.findByMediaIds(List.of(kept, deleted));
+
+        assertEquals(List.of(kept), found.stream().map(MediaDto::mediaId).toList());
+    }
+
+    @Test
     void findByMediaIdsAndType_returnsOnlyAssetsOfThatType() {
         var mediaId = mediaUtil.insertMedia();
         var original = new AddMediaAssetDto(UUID.randomUUID(), mediaId, MediaAssetType.ORIGINAL, Kind.IMAGE, 1, 2, 3L, "image/jpeg", "original/a.jpg");

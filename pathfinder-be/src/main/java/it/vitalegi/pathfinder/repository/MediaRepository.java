@@ -8,6 +8,7 @@ import it.vitalegi.pathfinder.model.MediaSearchCriteria;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -20,6 +21,34 @@ public class MediaRepository {
 
     public Optional<Media> findBySha256(String sha256) {
         return Optional.ofNullable(mapper.findBySha256(sha256));
+    }
+
+    public Optional<Media> findById(UUID mediaId) {
+        return Optional.ofNullable(mapper.findById(mediaId));
+    }
+
+    public void softDelete(List<UUID> mediaIds, Instant deletedAt) {
+        if (!mediaIds.isEmpty()) {
+            mapper.softDelete(mediaIds, deletedAt);
+        }
+    }
+
+    public void restore(List<UUID> mediaIds) {
+        if (!mediaIds.isEmpty()) {
+            mapper.restore(mediaIds);
+        }
+    }
+
+    public List<Media> findDeletedByIds(List<UUID> mediaIds) {
+        return mediaIds.isEmpty() ? List.of() : mapper.findDeletedByIds(mediaIds);
+    }
+
+    public List<Media> findDeletedBefore(Instant before) {
+        return mapper.findDeletedBefore(before);
+    }
+
+    public List<Media> findTrash(Instant cursorDeletedAt, UUID cursorMediaId, int limit) {
+        return mapper.findTrash(cursorDeletedAt, cursorMediaId, limit);
     }
 
     public void insert(AddMediaDto media) {

@@ -76,15 +76,44 @@
         >
           {{ selectionIndex ?? '' }}
         </UButton>
-        <UButton
-          v-else-if="canDownload"
-          class="round download"
-          color="neutral"
-          variant="soft"
-          icon="i-lucide-download"
-          aria-label="Scarica"
-          @click="emit('download')"
-        />
+        <template v-else-if="trash">
+          <UButton
+            class="round restore"
+            color="neutral"
+            variant="soft"
+            icon="i-lucide-rotate-ccw"
+            aria-label="Ripristina"
+            @click="emit('restore')"
+          />
+          <UButton
+            class="round purge"
+            color="error"
+            variant="soft"
+            icon="i-lucide-trash-2"
+            aria-label="Elimina definitivamente"
+            @click="emit('purge')"
+          />
+        </template>
+        <template v-else>
+          <UButton
+            v-if="canDownload"
+            class="round download"
+            color="neutral"
+            variant="soft"
+            icon="i-lucide-download"
+            aria-label="Scarica"
+            @click="emit('download')"
+          />
+          <UButton
+            v-if="canDelete"
+            class="round delete"
+            color="neutral"
+            variant="soft"
+            icon="i-lucide-trash-2"
+            aria-label="Elimina"
+            @click="emit('delete')"
+          />
+        </template>
         <UButton
           class="round close"
           color="neutral"
@@ -180,6 +209,10 @@ const props = defineProps<{
   nextMedia: MediaSummaryDto | null
   /** Senza il permesso DOWNLOAD_MEDIA il pulsante "Scarica" non compare */
   canDownload: boolean
+  /** Con il permesso DELETE_MEDIA compare "Elimina" */
+  canDelete: boolean
+  /** Media nel Cestino: "Ripristina" ed "Elimina definitivamente" al posto di "Scarica" ed "Elimina" */
+  trash?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -188,6 +221,9 @@ const emit = defineEmits<{
   next: []
   toggleSelection: []
   download: []
+  delete: []
+  restore: []
+  purge: []
 }>()
 
 const { isTouch } = useIsTouchDevice()
@@ -411,12 +447,18 @@ onUnmounted(() => {
 
 .close,
 .download,
+.delete,
+.restore,
+.purge,
 .check {
   border: none;
 }
 
 .close :deep(svg),
-.download :deep(svg) {
+.download :deep(svg),
+.delete :deep(svg),
+.restore :deep(svg),
+.purge :deep(svg) {
   width: 22px;
   height: 22px;
 }

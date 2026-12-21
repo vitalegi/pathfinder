@@ -9,7 +9,7 @@ permessi; il controllo che conta è sempre quello del backend.
 
 | Gruppo | Permessi |
 |---|---|
-| `PATHFINDER_ADMIN` | tutti (anche quelli aggiunti in futuro) |
+| `PATHFINDER_ADMIN` | tutti (anche quelli aggiunti in futuro), quindi anche `EDIT_MEDIA` e `DELETE_MEDIA` |
 | `PATHFINDER_USER` | `VIEW_MEDIA`, `DOWNLOAD_MEDIA` |
 | nessuno dei due | nessuno: non vede nessun media |
 
@@ -24,6 +24,7 @@ dà permessi. La logica è in `pathfinder-be/.../auth/rbac/Authorization`.
 | `VIEW_MEDIA` | `POST /media/search`, `GET /media/pics-of-the-day`, `GET /tags` |
 | `DOWNLOAD_MEDIA` | `POST /media/download/link` |
 | `EDIT_MEDIA` | `POST /media/tag`, `DELETE /media/tag` |
+| `DELETE_MEDIA` | `POST /media/delete`, `POST /media/restore`, `POST /media/purge`, `GET /media/trash` |
 | solo autenticazione | `GET /session` |
 
 - `GET /media/download` non richiede il token: è autorizzato dal link firmato (TTL 120 s), che si ottiene solo con
@@ -49,6 +50,8 @@ Risponde con l'utente e i suoi permessi, nell'ordine dell'enum `Permission`:
 - Una guard del router, dopo quella dell'autenticazione, manda chi è autenticato ma non ha `VIEW_MEDIA` su `/no-access`
   (home, viewer e sezioni). La pagina mostra l'email, "Riprova" (nuovo token e rilettura dei permessi) ed "Esci".
 - Senza `DOWNLOAD_MEDIA` spariscono "Scarica" nel viewer e nella barra della selezione.
+- Senza `DELETE_MEDIA` spariscono "Elimina" (viewer e selezione) e la voce "Cestino" del menu; la rotta `/trash`
+  (`meta.permission`) rimanda alla galleria.
 
 ## Assegnare un gruppo
 
@@ -64,3 +67,4 @@ il login, oppure premere "Riprova" nella pagina `/no-access` (che chiede un toke
 - `AccessControlTest`: `403` su ogni endpoint protetto senza gruppi o con un gruppo sconosciuto, e cosa può fare
   `PATHFINDER_USER` (con `@TestSecurity(roles = ...)` sui singoli metodi: sulle classi `@Nested` non viene applicata).
 - `SessionResourceTest`: risposta di `GET /session`.
+- `TrashAccessControlTest`: `403` sulle API del Cestino per `PATHFINDER_USER`, chiamate permesse per l'admin.

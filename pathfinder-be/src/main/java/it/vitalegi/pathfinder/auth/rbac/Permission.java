@@ -7,5 +7,7 @@ public enum Permission {
     /** Link di download degli originali (uno o più media). */
     DOWNLOAD_MEDIA,
     /** Aggiunta e rimozione dei tag inseriti dall'utente. */
-    EDIT_MEDIA
+    EDIT_MEDIA,
+    /** Eliminazione dei media, Cestino, ripristino ed eliminazione definitiva. */
+    DELETE_MEDIA
 }
