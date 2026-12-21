@@ -8,11 +8,16 @@ import type {
 } from '@/types/media'
 import type { Kind } from '@/types/media'
 import { emptySearchRequest } from '@/types/media'
+import { endOfDayInRome, startOfDayInRome } from '@/utils/dateFilter'
 
 export interface GalleryFilters {
   tagFilters: TagFilterDto[]
   kind: Kind[]
   sortDir: 'asc' | 'desc'
+  /** Primo giorno di scatto incluso ("AAAA-MM-GG", giorno di Roma), null = nessun limite */
+  takenFrom: string | null
+  /** Ultimo giorno di scatto incluso ("AAAA-MM-GG", giorno di Roma), null = nessun limite */
+  takenTo: string | null
 }
 
 interface MediaState {
@@ -28,7 +33,7 @@ export const DEFAULT_PAGE_SIZE_FIRST_BATCH = 12
 export const DEFAULT_PAGE_SIZE = 6
 
 function defaultFilters(): GalleryFilters {
-  return { tagFilters: [], kind: [], sortDir: 'desc' }
+  return { tagFilters: [], kind: [], sortDir: 'desc', takenFrom: null, takenTo: null }
 }
 
 export const useMediaStore = defineStore('media', {
@@ -67,6 +72,8 @@ export const useMediaStore = defineStore('media', {
         tagFilters: this.filters.tagFilters.length ? this.filters.tagFilters : null,
         kinds: this.filters.kind,
         sortDir: this.filters.sortDir,
+        takenAfter: this.filters.takenFrom ? startOfDayInRome(this.filters.takenFrom) : null,
+        takenBefore: this.filters.takenTo ? endOfDayInRome(this.filters.takenTo) : null,
         cursor: this.cursor,
         pageSize: this.cursor === null ? DEFAULT_PAGE_SIZE_FIRST_BATCH : DEFAULT_PAGE_SIZE,
       }

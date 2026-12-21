@@ -26,6 +26,31 @@
       </div>
 
       <div class="filter-section">
+        <h4 class="filter-title">Data di scatto</h4>
+        <div class="date-range">
+          <UFormField label="Dal" class="date-field">
+            <UInput
+              v-model="draftTakenFrom"
+              data-test="taken-from"
+              type="date"
+              :max="draftTakenTo || undefined"
+              class="w-full"
+            />
+          </UFormField>
+          <UFormField label="Al" class="date-field">
+            <UInput
+              v-model="draftTakenTo"
+              data-test="taken-to"
+              type="date"
+              :min="draftTakenFrom || undefined"
+              class="w-full"
+            />
+          </UFormField>
+        </div>
+        <p v-if="invalidRange" class="filter-error">La data di fine è prima della data di inizio</p>
+      </div>
+
+      <div class="filter-section">
         <h4 class="filter-title">Tipo di media</h4>
         <UCheckbox
           v-for="option in kindOptions"
@@ -72,8 +97,14 @@
 
     <template #footer>
       <div class="filter-actions">
-        <UButton label="Azzera" color="neutral" variant="ghost" @click="resetDraft" />
-        <UButton label="Applica" @click="applyFilters" />
+        <UButton
+          data-test="reset"
+          label="Azzera"
+          color="neutral"
+          variant="ghost"
+          @click="resetDraft"
+        />
+        <UButton data-test="apply" label="Applica" :disabled="invalidRange" @click="applyFilters" />
       </div>
     </template>
   </UDrawer>
@@ -83,18 +114,20 @@
 import { computed, ref, watch } from 'vue'
 import { useTagsStore } from '@/stores/tags'
 import type { TagDto } from '@/types/tags'
-import type { Kind, TagFilterDto } from '@/types/media'
+import type { FilterPayload, Kind, TagFilterDto } from '@/types/media'
 
 const props = defineProps<{
   visible: boolean
   tagFilters: TagFilterDto[]
   sortDir: 'asc' | 'desc'
   kind: Kind[]
+  takenFrom: string | null
+  takenTo: string | null
 }>()
 
 const emit = defineEmits<{
   'update:visible': [value: boolean]
-  apply: [payload: { tagFilters: TagFilterDto[]; sortDir: 'asc' | 'desc'; kind: Kind[] }]
+  apply: [payload: FilterPayload]
 }>()
 
 const tagsStore = useTagsStore()
@@ -125,6 +158,12 @@ function toggleKind(kind: Kind) {
 
 const draftSortDir = ref<'asc' | 'desc'>(props.sortDir)
 const draftKind = ref<Kind[]>(props.kind)
+// Date "AAAA-MM-GG" del campo nativo; stringa vuota = nessun limite
+const draftTakenFrom = ref(props.takenFrom ?? '')
+const draftTakenTo = ref(props.takenTo ?? '')
+const invalidRange = computed(
+  () => !!draftTakenFrom.value && !!draftTakenTo.value && draftTakenTo.value < draftTakenFrom.value,
+)
 // draft dei filtri tag come Map<tagId, Set<value>> per lookup rapido nei checkbox
 const draftSelection = ref<Map<string, Set<string>>>(new Map())
 // Pannelli aperti dell'accordion: ref stabile, popolato una volta al caricamento
@@ -136,6 +175,8 @@ const activePanels = ref<string[]>([])
 function cloneFromProps() {
   draftSortDir.value = props.sortDir
   draftKind.value = props.kind
+  draftTakenFrom.value = props.takenFrom ?? ''
+  draftTakenTo.value = props.takenTo ?? ''
   const map = new Map<string, Set<string>>()
   for (const filter of props.tagFilters) map.set(filter.tagId, new Set(filter.values))
   draftSelection.value = map
@@ -183,6 +224,8 @@ function resetDraft() {
   draftSelection.value = new Map()
   draftSortDir.value = 'desc'
   draftKind.value = []
+  draftTakenFrom.value = ''
+  draftTakenTo.value = ''
 }
 
 function applyFilters() {
@@ -190,7 +233,14 @@ function applyFilters() {
   for (const [tagId, values] of draftSelection.value) {
     if (values.size > 0) tagFilters.push({ tagId, values: [...values] })
   }
-  emit('apply', { tagFilters, sortDir: draftSortDir.value, kind: draftKind.value })
+  if (invalidRange.value) return
+  emit('apply', {
+    tagFilters,
+    sortDir: draftSortDir.value,
+    kind: draftKind.value,
+    takenFrom: draftTakenFrom.value || null,
+    takenTo: draftTakenTo.value || null,
+  })
   emit('update:visible', false)
 }
 </script>
@@ -220,6 +270,21 @@ function applyFilters() {
 .filter-hint {
   color: var(--ui-text-muted);
   margin: 0;
+}
+
+.date-range {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.date-field {
+  flex: 1;
+  min-width: 0;
+}
+
+.filter-error {
+  color: var(--ui-error);
+  margin: 0.5rem 0 0;
 }
 
 .tag-group {
