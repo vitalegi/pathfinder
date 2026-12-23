@@ -9,7 +9,7 @@
 # I test non girano qui: sono nella CI (pathfinder-be-ci.yml), che la release richiede verde.
 
 # --- STAGE 1: build ---
-FROM --platform=$BUILDPLATFORM maven:3.9.16-eclipse-temurin-21 AS build
+FROM --platform=$BUILDPLATFORM maven:3.10.3-eclipse-temurin-21 AS build
 
 WORKDIR /build
 
