@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import LockButton from '@/components/LockButton.vue'
 
-const props = defineProps<{
+defineProps<{
   count: number
   /** Senza il permesso DOWNLOAD_MEDIA il pulsante non compare */
   canDownload: boolean
@@ -24,15 +24,10 @@ const emit = defineEmits<{
   interesting: [value: boolean]
   post: []
 }>()
-
-function label(): string {
-  return `${props.count} selezionat${props.count === 1 ? 'o' : 'i'}`
-}
 </script>
 
 <template>
   <div class="selection-bar">
-    <div class="selection-count">{{ label() }}</div>
     <div class="selection-actions">
       <!--<LockButton
         icon="i-lucide-share-2"
@@ -103,13 +98,6 @@ function label(): string {
   padding: 0.625rem 0.75rem;
   background: var(--ui-bg);
   border-top: 1px solid var(--ui-border);
-}
-
-.selection-count {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-  font-weight: 600;
 }
 
 .selection-actions {
