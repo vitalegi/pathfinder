@@ -1,5 +1,7 @@
 package it.vitalegi.pathfinder.model;
 
+import it.vitalegi.pathfinder.constant.PostFilter;
+
 import it.vitalegi.pathfinder.constant.Kind;
 
 import java.time.Instant;
@@ -28,6 +30,7 @@ public record MediaSearchCriteria(
         Integer takenMonth,
         Integer takenDay,
         Boolean interesting,
+        PostFilter post,
         boolean ascending,
         Instant cursorTakenAt,
         UUID cursorMediaId,

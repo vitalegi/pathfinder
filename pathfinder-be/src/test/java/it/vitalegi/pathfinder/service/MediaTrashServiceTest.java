@@ -199,7 +199,7 @@ class MediaTrashServiceTest {
     }
 
     private static MediaSearchRequestDto searchAll() {
-        return new MediaSearchRequestDto(null, null, null, null, null, null, null, null, null, null, null, null, "asc", null, 50, null, null, null);
+        return new MediaSearchRequestDto(null, null, null, null, null, null, null, null, null, null, null, null, "asc", null, 50, null, null, null, null);
     }
 
     private static List<UUID> ids(List<MediaSummaryDto> items) {

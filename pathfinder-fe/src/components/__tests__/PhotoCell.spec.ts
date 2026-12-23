@@ -8,7 +8,7 @@ vi.mock('@/api', () => ({ api: { json: vi.fn<() => Promise<unknown>>() } }))
 const { default: PhotoCell } = await import('../PhotoCell.vue')
 const { useSessionStore } = await import('@/stores/session')
 
-function item(interesting: boolean): MediaSummaryDto {
+function item(interesting: boolean, posts: unknown[] = []): MediaSummaryDto {
   return {
     mediaId: 'm1',
     filename: 'a.jpg',
@@ -16,6 +16,7 @@ function item(interesting: boolean): MediaSummaryDto {
     assets: [],
     tags: [],
     interesting,
+    posts,
   } as unknown as MediaSummaryDto
 }
 
@@ -38,6 +39,14 @@ describe('PhotoCell', () => {
 
     it('then an interesting media shows the star badge', () => {
       expect(mountCell(item(true)).find('[data-test="interesting-badge"]').exists()).toBe(true)
+    })
+
+    it('then a media already published shows the "published" badge', () => {
+      const published = item(false, [{ postId: 'p', title: 'x', status: 'PUBLISHED' }])
+      const draft = item(false, [{ postId: 'p', title: 'x', status: 'DRAFT' }])
+
+      expect(mountCell(published).find('[data-test="published-badge"]').exists()).toBe(true)
+      expect(mountCell(draft).find('[data-test="published-badge"]').exists()).toBe(false)
     })
 
     it('then a media not interesting has no badge', () => {

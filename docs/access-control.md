@@ -25,7 +25,7 @@ dà permessi. La logica è in `pathfinder-be/.../auth/rbac/Authorization`.
 | `DOWNLOAD_MEDIA` | `POST /media/download/link` |
 | `EDIT_MEDIA` | `PUT /media/{mediaId}/metadata`, `POST /media/tag`, `DELETE /media/tag` |
 | `DELETE_MEDIA` | `POST /media/delete`, `POST /media/restore`, `POST /media/purge`, `GET /media/trash` |
-| `MANAGE_SOCIAL` | `POST /media/interesting/add`, `POST /media/interesting/remove` |
+| `MANAGE_SOCIAL` | `POST /media/interesting/add`, `POST /media/interesting/remove`, `GET/POST /social/posts`, `GET/PUT/DELETE /social/posts/{postId}`, `POST /social/posts/{postId}/media` |
 | solo autenticazione | `GET /session` |
 
 - `GET /media/download` non richiede il token: è autorizzato dal link firmato (TTL 120 s), che si ottiene solo con
@@ -55,7 +55,9 @@ Risponde con l'utente e i suoi permessi, nell'ordine dell'enum `Permission`:
   (`meta.permission`) rimanda alla galleria.
 - Senza `EDIT_MEDIA` non compare la matita del viewer che apre la modifica di data, posizione e tag.
 - Senza `MANAGE_SOCIAL` spariscono la stella "Interessante" (viewer e selezione), il badge sulle miniature, il filtro
-  "Solo interessanti" e la voce "Social" del menu; la rotta `/social` rimanda alla galleria.
+  "Social" (interessanti e post) e la voce "Social" del menu; le rotte `/social`, `/social/posts` e
+  `/social/posts/:postId` rimandano alla galleria, e il pannello info del viewer non mostra lo storico dei post.
+- `MediaSummaryDto.posts` (post in cui compare il media) arriva a tutti gli utenti, ma solo chi ha `MANAGE_SOCIAL` lo vede.
 
 ## Assegnare un gruppo
 

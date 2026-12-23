@@ -6,7 +6,7 @@ import type {
   PageResponse,
   TagFilterDto,
 } from '@/types/media'
-import type { Kind } from '@/types/media'
+import type { Kind, PostFilter } from '@/types/media'
 import { emptySearchRequest } from '@/types/media'
 import { endOfDayInRome, startOfDayInRome } from '@/utils/dateFilter'
 
@@ -20,6 +20,8 @@ export interface GalleryFilters {
   takenTo: string | null
   /** Solo i media "interessanti" per i social (con il permesso MANAGE_SOCIAL) */
   interesting: boolean
+  /** Post per i social in cui compare il media, null = nessun filtro */
+  post: PostFilter | null
 }
 
 interface MediaState {
@@ -42,6 +44,7 @@ function defaultFilters(): GalleryFilters {
     takenFrom: null,
     takenTo: null,
     interesting: false,
+    post: null,
   }
 }
 
@@ -84,6 +87,7 @@ export const useMediaStore = defineStore('media', {
         takenAfter: this.filters.takenFrom ? startOfDayInRome(this.filters.takenFrom) : null,
         takenBefore: this.filters.takenTo ? endOfDayInRome(this.filters.takenTo) : null,
         interesting: this.filters.interesting ? true : null,
+        post: this.filters.post,
         cursor: this.cursor,
         pageSize: this.cursor === null ? DEFAULT_PAGE_SIZE_FIRST_BATCH : DEFAULT_PAGE_SIZE,
       }

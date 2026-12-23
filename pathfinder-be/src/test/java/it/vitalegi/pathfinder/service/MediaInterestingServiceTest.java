@@ -82,7 +82,7 @@ class MediaInterestingServiceTest {
     }
 
     private static MediaSearchRequestDto search(Boolean interesting) {
-        return new MediaSearchRequestDto(null, null, null, null, null, null, null, null, null, null, null, null, "desc", null, 50, null, null, interesting);
+        return new MediaSearchRequestDto(null, null, null, null, null, null, null, null, null, null, null, null, "desc", null, 50, null, null, interesting, null);
     }
 
     private static List<UUID> ids(List<MediaSummaryDto> items) {

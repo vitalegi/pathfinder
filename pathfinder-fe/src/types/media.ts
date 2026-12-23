@@ -38,6 +38,52 @@ export interface MediaSummaryDto {
   tags: MediaTagValueDto[]
   /** Segnato come candidato per i social ("Interessante") */
   interesting: boolean
+  /** Post per i social in cui compare, dal più recente */
+  posts: MediaPostRefDto[]
+}
+
+/** Stato di un post per i social: Bozza → Da pubblicare → Pubblicato */
+export type PostStatus = 'DRAFT' | 'READY' | 'PUBLISHED'
+
+/** Filtro della ricerca sui post in cui compare un media */
+export type PostFilter = 'IN_POST' | 'PUBLISHED' | 'NEVER_PUBLISHED'
+
+export interface MediaPostRefDto {
+  postId: string
+  title: string
+  status: PostStatus
+  /** Data di pubblicazione ("AAAA-MM-GG"), prevista o effettiva */
+  publishDate: string | null
+}
+
+/** Post nell'elenco: copertina (primo media) e numero di media fuori dal Cestino */
+export interface SocialPostSummaryDto {
+  postId: string
+  title: string
+  status: PostStatus
+  publishDate: string | null
+  mediaCount: number
+  cover: MediaSummaryDto | null
+}
+
+export interface SocialPostDto {
+  postId: string
+  title: string
+  caption: string
+  publishDate: string | null
+  status: PostStatus
+  tags: MediaTagValueDto[]
+  /** In ordine, senza i media nel Cestino */
+  media: MediaSummaryDto[]
+}
+
+export interface UpdateSocialPostRequest {
+  title: string
+  caption: string
+  publishDate: string | null
+  status: PostStatus
+  tags: MediaTagValueDto[]
+  mediaIds: string[]
 }
 
 /** Media uscito come "Pic of the day" nel giorno dato (ISO, Europe/Rome). */
@@ -72,6 +118,7 @@ export interface MediaSearchRequestDto {
   takenDay: number | null
   /** true: solo i media segnati come "interessanti" per i social */
   interesting: boolean | null
+  post: PostFilter | null
 }
 
 /** Richiesta senza filtri: base da completare con i campi che servono. */
@@ -95,6 +142,7 @@ export function emptySearchRequest(): MediaSearchRequestDto {
     takenMonth: null,
     takenDay: null,
     interesting: null,
+    post: null,
   }
 }
 
@@ -123,4 +171,5 @@ export interface FilterPayload {
   takenFrom: string | null
   takenTo: string | null
   interesting: boolean
+  post: PostFilter | null
 }

@@ -139,7 +139,7 @@ class MediaResourceTest {
     }
 
     private static MediaSummaryDto summary(UUID mediaId) {
-        return new MediaSummaryDto(mediaId, "a.jpg", Kind.IMAGE, null, null, null, Instant.parse("2024-01-01T00:00:00Z"), 1, 2, 3L, null, "image/jpeg", List.of(), List.of(), null, false);
+        return new MediaSummaryDto(mediaId, "a.jpg", Kind.IMAGE, null, null, null, Instant.parse("2024-01-01T00:00:00Z"), 1, 2, 3L, null, "image/jpeg", List.of(), List.of(), null, false, List.of());
     }
 
     @Test
@@ -157,7 +157,7 @@ class MediaResourceTest {
     @OidcSecurity(claims = {@Claim(key = "sub", value = "test-user"), @Claim(key = "email", value = "test@example.com")})
     void picOfTheDay_validToken_returnsTheHistoryUpToTodayInRomeTime() {
         var mediaId = UUID.randomUUID();
-        var media = new MediaSummaryDto(mediaId, "a.jpg", Kind.IMAGE, null, null, null, Instant.parse("2024-01-01T00:00:00Z"), 1, 2, 3L, null, "image/jpeg", List.of(), List.of(), null, false);
+        var media = new MediaSummaryDto(mediaId, "a.jpg", Kind.IMAGE, null, null, null, Instant.parse("2024-01-01T00:00:00Z"), 1, 2, 3L, null, "image/jpeg", List.of(), List.of(), null, false, List.of());
         when(picOfTheDayService.history(any())).thenReturn(List.of(new PicOfTheDayDto(LocalDate.parse("2026-12-13"), media)));
 
         given() //

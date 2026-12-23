@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="it.vitalegi.pathfinder.mapper.SocialPostMapper">
+
+    <insert id="insertMedia">
+        INSERT INTO social_post_media (post_id, media_id, position) VALUES
+        <foreach item="id" index="i" collection="mediaIds" separator=",">(#{postId}, #{id}, #{i})</foreach>
+    </insert>
+
+    <insert id="insertTags">
+        INSERT INTO social_post_tag (post_id, tag_id, value) VALUES
+        <foreach item="t" collection="tags" separator=",">(#{postId}, #{t.tagId}, #{t.value})</foreach>
+    </insert>
+
+    <select id="findCommonTags" resultType="it.vitalegi.pathfinder.dto.MediaTagValueDto">
+        <bind name="mediaCount" value="mediaIds.size()"/>
+        SELECT v.tag_id, v.value
+        FROM media_tag_value v JOIN tag t ON t.tag_id = v.tag_id
+        WHERE t.namespace &lt;&gt; 'EXIF' AND v.media_id IN
+        <foreach item="id" collection="mediaIds" open="(" separator="," close=")">#{id}</foreach>
+        GROUP BY v.tag_id, v.value
+        HAVING count(DISTINCT v.media_id) = #{mediaCount}
+        ORDER BY v.tag_id, v.value
+    </select>
+
+    <select id="findPostsByMediaIds" resultType="it.vitalegi.pathfinder.mapper.MediaPostRow">
+        SELECT spm.media_id, p.post_id, p.title, p.status, p.publish_date
+        FROM social_post_media spm JOIN social_post p ON p.post_id = spm.post_id
+        WHERE spm.media_id IN
+        <foreach item="id" collection="mediaIds" open="(" separator="," close=")">#{id}</foreach>
+        ORDER BY p.publish_date DESC NULLS LAST, p.create_date DESC
+    </select>
+</mapper>

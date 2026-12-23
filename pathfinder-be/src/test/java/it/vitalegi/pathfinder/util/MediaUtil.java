@@ -11,6 +11,7 @@ import it.vitalegi.pathfinder.dto.AddTagDto;
 import it.vitalegi.pathfinder.repository.MediaAssetRepository;
 import it.vitalegi.pathfinder.repository.MediaRepository;
 import it.vitalegi.pathfinder.repository.MediaTagValueRepository;
+import it.vitalegi.pathfinder.repository.SocialPostRepository;
 import it.vitalegi.pathfinder.repository.TagRepository;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -28,8 +29,11 @@ public class MediaUtil {
     TagRepository tagRepository;
     @Inject
     MediaTagValueRepository mediaTagValueRepository;
+    @Inject
+    SocialPostRepository socialPostRepository;
 
     public void cleanup() {
+        socialPostRepository.deleteAll();
         mediaRepository.deleteAll();
         tagRepository.deleteAll();
     }

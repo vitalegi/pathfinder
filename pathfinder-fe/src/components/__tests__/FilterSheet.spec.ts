@@ -11,6 +11,7 @@ type Props = {
   takenFrom?: string | null
   takenTo?: string | null
   interesting?: boolean
+  post?: 'IN_POST' | 'PUBLISHED' | 'NEVER_PUBLISHED' | null
   canSocial?: boolean
 }
 
@@ -24,6 +25,7 @@ async function openSheet(props: Props = {}) {
       takenFrom: props.takenFrom ?? null,
       takenTo: props.takenTo ?? null,
       interesting: props.interesting ?? false,
+      post: props.post ?? null,
       canSocial: props.canSocial ?? false,
     },
     attachTo: document.body,
@@ -41,6 +43,7 @@ function applied({ wrapper }: Awaited<ReturnType<typeof openSheet>>) {
     takenFrom: string | null
     takenTo: string | null
     interesting: boolean
+    post: string | null
   }
 }
 
@@ -62,14 +65,25 @@ describe('FilterSheet', () => {
       })
     })
 
+    describe('when "Mai pubblicati" is chosen and applied', () => {
+      it('then only the media never published are asked for', async () => {
+        const sheet = await openSheet({ canSocial: true })
+
+        await sheet.page.find('[data-test="post-NEVER_PUBLISHED"]').trigger('click')
+        await sheet.page.find('[data-test="apply"]').trigger('click')
+
+        expect(applied(sheet)).toMatchObject({ post: 'NEVER_PUBLISHED' })
+      })
+    })
+
     describe('when the filters are reset and applied', () => {
-      it('then the "Solo interessanti" filter is removed too', async () => {
-        const sheet = await openSheet({ canSocial: true, interesting: true })
+      it('then the social filters are removed too', async () => {
+        const sheet = await openSheet({ canSocial: true, interesting: true, post: 'PUBLISHED' })
 
         await sheet.page.find('[data-test="reset"]').trigger('click')
         await sheet.page.find('[data-test="apply"]').trigger('click')
 
-        expect(applied(sheet)).toMatchObject({ interesting: false })
+        expect(applied(sheet)).toMatchObject({ interesting: false, post: null })
       })
     })
   })

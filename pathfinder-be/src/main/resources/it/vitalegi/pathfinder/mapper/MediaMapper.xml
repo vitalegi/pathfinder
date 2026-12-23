@@ -22,6 +22,12 @@
         <foreach item="id" collection="mediaIds" open="(" separator="," close=")">#{id}</foreach>
     </update>
 
+    <select id="findVisibleByIds" resultType="it.vitalegi.pathfinder.model.Media">
+        SELECT * FROM media
+        WHERE deleted_at IS NULL AND media_id IN
+        <foreach item="id" collection="mediaIds" open="(" separator="," close=")">#{id}</foreach>
+    </select>
+
     <select id="findDeletedByIds" resultType="it.vitalegi.pathfinder.model.Media">
         SELECT * FROM media
         WHERE deleted_at IS NOT NULL AND media_id IN
@@ -87,6 +93,20 @@
             <if test="minLon != null">AND gps_longitude &gt;= #{minLon}</if>
             <if test="maxLon != null">AND gps_longitude &lt;= #{maxLon}</if>
             <if test="interesting != null and interesting">AND interesting_at IS NOT NULL</if>
+            <!-- Social: post in cui compare il media -->
+            <choose>
+                <when test="post != null and post.name() == 'IN_POST'">
+                    AND EXISTS (SELECT 1 FROM social_post_media spm WHERE spm.media_id = media.media_id)
+                </when>
+                <when test="post != null and post.name() == 'PUBLISHED'">
+                    AND EXISTS (SELECT 1 FROM social_post_media spm JOIN social_post p ON p.post_id = spm.post_id
+                                WHERE spm.media_id = media.media_id AND p.status = 'PUBLISHED')
+                </when>
+                <when test="post != null and post.name() == 'NEVER_PUBLISHED'">
+                    AND NOT EXISTS (SELECT 1 FROM social_post_media spm JOIN social_post p ON p.post_id = spm.post_id
+                                    WHERE spm.media_id = media.media_id AND p.status = 'PUBLISHED')
+                </when>
+            </choose>
             <!-- "Accadde oggi": stesso giorno e mese in qualunque anno, nel fuso di AppZone -->
             <if test="takenMonth != null and takenDay != null">
                 AND EXTRACT(MONTH FROM taken_at AT TIME ZONE 'Europe/Rome') = #{takenMonth}

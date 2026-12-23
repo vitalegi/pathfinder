@@ -43,6 +43,7 @@ function media(overrides: Partial<MediaSummaryDto> = {}): MediaSummaryDto {
     durationMilliseconds: null,
     contentType: 'image/jpeg',
     interesting: false,
+    posts: [],
     assets: [],
     tags: [
       { tagId: 'album', value: 'Valmalenco' },

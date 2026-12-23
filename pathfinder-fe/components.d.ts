@@ -22,11 +22,14 @@ declare module 'vue' {
     PhotoCell: typeof import('./src/components/PhotoCell.vue')['default']
     PhotoGrid: typeof import('./src/components/PhotoGrid.vue')['default']
     PhotoViewer: typeof import('./src/components/PhotoViewer.vue')['default']
+    PostPicker: typeof import('./src/components/PostPicker.vue')['default']
     RouterLink: typeof import('vue-router')['RouterLink']
     RouterView: typeof import('vue-router')['RouterView']
     SelectionBar: typeof import('./src/components/SelectionBar.vue')['default']
+    SocialTabs: typeof import('./src/components/SocialTabs.vue')['default']
     UAccordion: typeof import('./node_modules/.pnpm/@nuxt+ui@4.13.3_3f862821d071563640b6bca8092c3c76/node_modules/@nuxt/ui/dist/runtime/components/Accordion.vue')['default']
     UApp: typeof import('./node_modules/.pnpm/@nuxt+ui@4.13.3_3f862821d071563640b6bca8092c3c76/node_modules/@nuxt/ui/dist/runtime/components/App.vue')['default']
+    UBadge: typeof import('./node_modules/.pnpm/@nuxt+ui@4.13.3_3f862821d071563640b6bca8092c3c76/node_modules/@nuxt/ui/dist/runtime/components/Badge.vue')['default']
     UButton: typeof import('./node_modules/.pnpm/@nuxt+ui@4.13.3_3f862821d071563640b6bca8092c3c76/node_modules/@nuxt/ui/dist/runtime/components/Button.vue')['default']
     UCheckbox: typeof import('./node_modules/.pnpm/@nuxt+ui@4.13.3_3f862821d071563640b6bca8092c3c76/node_modules/@nuxt/ui/dist/runtime/components/Checkbox.vue')['default']
     UDrawer: typeof import('./node_modules/.pnpm/@nuxt+ui@4.13.3_3f862821d071563640b6bca8092c3c76/node_modules/@nuxt/ui/dist/runtime/components/Drawer.vue')['default']
@@ -35,6 +38,8 @@ declare module 'vue' {
     UIcon: typeof import('./node_modules/.pnpm/@nuxt+ui@4.13.3_3f862821d071563640b6bca8092c3c76/node_modules/@nuxt/ui/dist/runtime/vue/components/Icon.vue')['default']
     UInput: typeof import('./node_modules/.pnpm/@nuxt+ui@4.13.3_3f862821d071563640b6bca8092c3c76/node_modules/@nuxt/ui/dist/runtime/components/Input.vue')['default']
     UModal: typeof import('./node_modules/.pnpm/@nuxt+ui@4.13.3_3f862821d071563640b6bca8092c3c76/node_modules/@nuxt/ui/dist/runtime/components/Modal.vue')['default']
+    USelect: typeof import('./node_modules/.pnpm/@nuxt+ui@4.13.3_3f862821d071563640b6bca8092c3c76/node_modules/@nuxt/ui/dist/runtime/components/Select.vue')['default']
     UTabs: typeof import('./node_modules/.pnpm/@nuxt+ui@4.13.3_3f862821d071563640b6bca8092c3c76/node_modules/@nuxt/ui/dist/runtime/components/Tabs.vue')['default']
+    UTextarea: typeof import('./node_modules/.pnpm/@nuxt+ui@4.13.3_3f862821d071563640b6bca8092c3c76/node_modules/@nuxt/ui/dist/runtime/components/Textarea.vue')['default']
   }
 }

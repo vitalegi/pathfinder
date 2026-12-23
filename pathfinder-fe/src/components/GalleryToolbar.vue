@@ -23,6 +23,7 @@
     <p v-if="title" class="toolbar-title">{{ title }}</p>
     <div class="toolbar-right">
       <UButton
+        v-if="selectable"
         :label="selectionMode ? 'Annulla' : 'Seleziona'"
         color="primary"
         variant="ghost"
@@ -53,8 +54,10 @@ withDefaults(
     /** Il filtro c'è solo nella galleria: "Accadde oggi" mostra un giorno fisso. */
     showFilters?: boolean
     title?: string
+    /** Senza griglia (elenco e dettaglio dei post) non c'è "Seleziona" */
+    selectable?: boolean
   }>(),
-  { showFilters: true, title: undefined },
+  { showFilters: true, title: undefined, selectable: true },
 )
 
 const emit = defineEmits<{
@@ -96,7 +99,8 @@ const sectionItems = computed<DropdownMenuItem[]>(() =>
       : []),
   ].map(({ routeName, ...item }) => ({
     ...item,
-    color: route.name === routeName ? 'primary' : undefined,
+    // "Social" resta evidenziato anche nell'elenco e nel dettaglio dei post (social-posts, social-post)
+    color: String(route.name ?? '').startsWith(routeName) ? 'primary' : undefined,
   })),
 )
 
