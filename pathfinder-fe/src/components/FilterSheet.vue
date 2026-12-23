@@ -58,6 +58,19 @@
           class="tag-value"
           label="Solo interessanti"
         />
+        <div class="post-filter" role="group" aria-label="Post">
+          <UButton
+            v-for="option in postOptions"
+            :key="option.label"
+            :data-test="`post-${option.value ?? 'ALL'}`"
+            :label="option.label"
+            size="xs"
+            :color="draftPost === option.value ? 'primary' : 'neutral'"
+            :variant="draftPost === option.value ? 'solid' : 'outline'"
+            :aria-pressed="draftPost === option.value"
+            @click="draftPost = option.value"
+          />
+        </div>
       </div>
 
       <div class="filter-section">
@@ -124,7 +137,7 @@
 import { computed, ref, watch } from 'vue'
 import { useTagsStore } from '@/stores/tags'
 import type { TagDto } from '@/types/tags'
-import type { FilterPayload, Kind, TagFilterDto } from '@/types/media'
+import type { FilterPayload, Kind, PostFilter, TagFilterDto } from '@/types/media'
 
 const props = defineProps<{
   visible: boolean
@@ -135,6 +148,8 @@ const props = defineProps<{
   takenTo: string | null
   /** Solo i media "interessanti" per i social */
   interesting?: boolean
+  /** Post per i social in cui compare il media */
+  post?: PostFilter | null
   /** Con il permesso MANAGE_SOCIAL compare il filtro "Social" */
   canSocial?: boolean
 }>()
@@ -176,6 +191,13 @@ const draftKind = ref<Kind[]>(props.kind)
 const draftTakenFrom = ref(props.takenFrom ?? '')
 const draftTakenTo = ref(props.takenTo ?? '')
 const draftInteresting = ref(props.interesting ?? false)
+const draftPost = ref<PostFilter | null>(props.post ?? null)
+const postOptions: { label: string; value: PostFilter | null }[] = [
+  { label: 'Tutti', value: null },
+  { label: 'In un post', value: 'IN_POST' },
+  { label: 'Pubblicati', value: 'PUBLISHED' },
+  { label: 'Mai pubblicati', value: 'NEVER_PUBLISHED' },
+]
 const invalidRange = computed(
   () => !!draftTakenFrom.value && !!draftTakenTo.value && draftTakenTo.value < draftTakenFrom.value,
 )
@@ -193,6 +215,7 @@ function cloneFromProps() {
   draftTakenFrom.value = props.takenFrom ?? ''
   draftTakenTo.value = props.takenTo ?? ''
   draftInteresting.value = props.interesting ?? false
+  draftPost.value = props.post ?? null
   const map = new Map<string, Set<string>>()
   for (const filter of props.tagFilters) map.set(filter.tagId, new Set(filter.values))
   draftSelection.value = map
@@ -243,6 +266,7 @@ function resetDraft() {
   draftTakenFrom.value = ''
   draftTakenTo.value = ''
   draftInteresting.value = false
+  draftPost.value = null
 }
 
 function applyFilters() {
@@ -258,12 +282,20 @@ function applyFilters() {
     takenFrom: draftTakenFrom.value || null,
     takenTo: draftTakenTo.value || null,
     interesting: draftInteresting.value,
+    post: draftPost.value,
   })
   emit('update:visible', false)
 }
 </script>
 
 <style scoped>
+.post-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin-top: 0.5rem;
+}
+
 .filter-header {
   flex: 1;
   display: flex;

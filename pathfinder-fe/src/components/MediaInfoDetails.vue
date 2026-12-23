@@ -35,6 +35,11 @@
       </dl>
     </section>
 
+    <section v-if="history.length > 0" class="section" data-test="post-history">
+      <h3>Social</h3>
+      <p v-for="line in history" :key="line" class="sub">{{ line }}</p>
+    </section>
+
     <section v-if="mapLink" class="section">
       <h3>Luogo</h3>
       <a class="link" :href="mapLink" target="_blank" rel="noopener noreferrer">{{
@@ -66,6 +71,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { MediaSummaryDto } from '@/types/media'
+import { useSessionStore } from '@/stores/session'
+import { postHistory } from '@/utils/socialPosts'
 import {
   describeTag,
   formatAltitude,
@@ -88,6 +95,10 @@ const props = defineProps<{
   media: MediaSummaryDto
   tags: ResolvedTag[]
 }>()
+
+// Storico nei post per i social, solo per chi li gestisce
+const session = useSessionStore()
+const history = computed(() => (session.can('MANAGE_SOCIAL') ? postHistory(props.media) : []))
 
 const longDate = computed(() => formatLongDate(props.media.takenAt))
 const weekdayTime = computed(() => formatWeekdayTime(props.media.takenAt))

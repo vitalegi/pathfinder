@@ -25,6 +25,13 @@
       data-test="interesting-badge"
       aria-label="Interessante"
     />
+    <UIcon
+      v-if="showInteresting && published"
+      name="i-lucide-send"
+      class="published-badge"
+      data-test="published-badge"
+      aria-label="Pubblicato"
+    />
     <UButton
       v-if="selectionMode && selectionIndex"
       color="primary"
@@ -59,6 +66,7 @@ const emit = defineEmits<{
 // Il segno "interessante" serve solo a chi gestisce i contenuti social
 const session = useSessionStore()
 const showInteresting = computed(() => session.can('MANAGE_SOCIAL'))
+const published = computed(() => (props.item.posts ?? []).some((p) => p.status === 'PUBLISHED'))
 
 const thumbUrl = computed(() => pickAsset(props.item, ['THUMB_LARGE', 'PREVIEW'])?.url ?? '')
 
@@ -235,6 +243,18 @@ function onPointerCancel(event: PointerEvent) {
   bottom: 6px;
   width: 18px;
   height: 18px;
+  color: white;
+  filter: drop-shadow(0 0 3px rgba(0, 0, 0, 0.7));
+  pointer-events: none;
+}
+
+/* Già pubblicato in un post: accanto alla stella */
+.published-badge {
+  position: absolute;
+  left: 28px;
+  bottom: 6px;
+  width: 16px;
+  height: 16px;
   color: white;
   filter: drop-shadow(0 0 3px rgba(0, 0, 0, 0.7));
   pointer-events: none;

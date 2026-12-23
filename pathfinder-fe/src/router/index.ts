@@ -58,6 +58,22 @@ const router = createRouter({
       meta: { requiresAuth: true, permission: 'MANAGE_SOCIAL' },
       props: (route) => ({ mediaId: route.params.mediaId || undefined, mode: 'social' }),
     },
+    {
+      path: '/social/posts',
+      name: 'social-posts',
+      component: () => import('../views/SocialPostsView.vue'),
+      meta: { requiresAuth: true, permission: 'MANAGE_SOCIAL' },
+    },
+    {
+      path: '/social/posts/:postId/:mediaId?',
+      name: 'social-post',
+      component: () => import('../views/SocialPostView.vue'),
+      meta: { requiresAuth: true, permission: 'MANAGE_SOCIAL', viewKey: 'social-post' },
+      props: (route) => ({
+        postId: route.params.postId,
+        mediaId: route.params.mediaId || undefined,
+      }),
+    },
     // Cestino: solo con il permesso DELETE_MEDIA
     {
       path: '/trash/:mediaId?',

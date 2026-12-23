@@ -1,5 +1,7 @@
 package it.vitalegi.pathfinder.dto;
 
+import it.vitalegi.pathfinder.constant.PostFilter;
+
 import it.vitalegi.pathfinder.constant.Kind;
 
 import java.time.Instant;
@@ -24,7 +26,8 @@ public record MediaSearchRequestDto(
         Integer pageSize,
         Integer takenMonth, // 1-12, insieme a takenDay: media scattati in quel giorno di qualunque anno (Europe/Rome)
         Integer takenDay,   // 1-31
-        Boolean interesting // true: solo i media segnati come "interessanti" per i social
+        Boolean interesting, // true: solo i media segnati come "interessanti" per i social
+        PostFilter post      // post per i social in cui compare il media; null = nessun filtro
 ) {
     public record TagFilterDto(UUID tagId, List<String> values) {
     }

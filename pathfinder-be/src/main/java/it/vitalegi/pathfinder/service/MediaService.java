@@ -11,6 +11,8 @@ import it.vitalegi.pathfinder.model.MediaSearchCriteria;
 import it.vitalegi.pathfinder.repository.MediaAssetRepository;
 import it.vitalegi.pathfinder.repository.MediaRepository;
 import it.vitalegi.pathfinder.repository.MediaTagValueRepository;
+import it.vitalegi.pathfinder.repository.SocialPostRepository;
+import it.vitalegi.pathfinder.dto.MediaPostRefDto;
 import it.vitalegi.pathfinder.util.BadCursorException;
 import it.vitalegi.pathfinder.util.CursorCodec;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -37,6 +39,8 @@ public class MediaService {
     MediaAssetRepository mediaAssetRepository;
     @Inject
     MediaTagValueRepository mediaTagValueRepository;
+    @Inject
+    SocialPostRepository socialPostRepository;
     @Inject
     SecureLinkService secureLinkService;
 
@@ -77,6 +81,7 @@ public class MediaService {
                 request.takenMonth(), //
                 request.takenDay(), //
                 request.interesting(), //
+                request.post(), //
                 SortDirection.ASC.equals(sortDir), //
                 cursorTakenAt, //
                 cursorMediaId, //
@@ -122,9 +127,11 @@ public class MediaService {
                 .map(this::withSecureLink) //
                 .collect(Collectors.groupingBy(MediaAssetDto::mediaId));
         var tagsByMediaId = mediaTagValueRepository.findValuesByMediaIds(mediaIds);
+        var postsByMediaId = socialPostRepository.findPostsByMediaIds(mediaIds);
         return media.stream().map(m -> toSummary(m, //
                 assetsByMediaId.getOrDefault(m.mediaId(), List.of()), //
-                tagsByMediaId.getOrDefault(m.mediaId(), List.of()))).toList();
+                tagsByMediaId.getOrDefault(m.mediaId(), List.of()), //
+                postsByMediaId.getOrDefault(m.mediaId(), List.of()))).toList();
     }
 
     private void validateTakenDay(Integer month, Integer day) {
@@ -160,7 +167,8 @@ public class MediaService {
         return Math.min(Math.max(requested, 1), MAX_PAGE_SIZE);
     }
 
-    private MediaSummaryDto toSummary(Media m, List<MediaAssetDto> assets, List<MediaTagValueDto> tags) {
+    private MediaSummaryDto toSummary(Media m, List<MediaAssetDto> assets, List<MediaTagValueDto> tags,
+                                      List<MediaPostRefDto> posts) {
         return new MediaSummaryDto( //
                 m.mediaId(), //
                 m.filename(), //
@@ -177,7 +185,8 @@ public class MediaService {
                 assets, //
                 tags, //
                 m.deletedAt(), //
-                m.interestingAt() != null);
+                m.interestingAt() != null, //
+                posts);
     }
 
     private MediaAssetDto withSecureLink(MediaAssetDto a) {

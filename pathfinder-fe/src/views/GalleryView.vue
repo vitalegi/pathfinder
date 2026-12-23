@@ -7,6 +7,7 @@
       @open-filters="filtersOpen = true"
       @toggle-selection-mode="toggleSelectionMode"
     />
+    <SocialTabs v-if="isSocial" />
 
     <PhotoGrid
       class="gallery-page__grid"
@@ -58,6 +59,7 @@
     :taken-from="mediaStore.filters.takenFrom"
     :taken-to="mediaStore.filters.takenTo"
     :interesting="mediaStore.filters.interesting"
+    :post="mediaStore.filters.post"
     :can-social="session.can('MANAGE_SOCIAL')"
     @apply="applyFilters"
   />
@@ -71,6 +73,7 @@
     :all-interesting="allSelectedInteresting"
     :trash="isTrash"
     @interesting="(value: boolean) => void markInteresting(selectedIds, value, false)"
+    @post="openPostPicker"
     @share="shareSelected"
     @download="downloadSelected"
     @delete="askConfirmation('delete', selectedIds, false)"
@@ -86,6 +89,18 @@
     :saving="saving"
     @update:open="(open: boolean) => !saving && (editOpen = open)"
     @save="saveMetadata"
+  />
+
+  <PostPicker
+    :open="postPickerOpen"
+    :count="selectedIds.length"
+    :posts="socialPostsStore.posts"
+    :published-count="selectedPublishedCount"
+    :preferred-post-id="addToPostId"
+    :loading="busy"
+    @update:open="(open: boolean) => !busy && (postPickerOpen = open)"
+    @create="void createPostFromSelection()"
+    @add="(postId: string) => void addSelectionToPost(postId)"
   />
 
   <ConfirmDialog
@@ -110,6 +125,11 @@ import FilterSheet from '@/components/FilterSheet.vue'
 import SelectionBar from '@/components/SelectionBar.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import MediaEditForm from '@/components/MediaEditForm.vue'
+import PostPicker from '@/components/PostPicker.vue'
+import SocialTabs from '@/components/SocialTabs.vue'
+import { useSocialPostsStore } from '@/stores/socialPosts'
+import { addToPost, createPost } from '@/services/socialPosts'
+import { publishedCount } from '@/utils/socialPosts'
 import { useMediaStore } from '@/stores/media'
 import { useOnThisDayStore } from '@/stores/onThisDay'
 import { usePicOfTheDayStore } from '@/stores/picOfTheDay'
@@ -125,7 +145,7 @@ import { resolveTags } from '@/utils/mediaInfo'
 import type { UpdateMediaMetadataRequest } from '@/utils/metadataEdit'
 import { deleteMedia, purgeMedia, restoreMedia } from '@/services/mediaTrash'
 import { dateKeyInRome, dayInRome, formatDayLabel } from '@/utils/onThisDay'
-import type { FilterPayload, Kind, MediaSummaryDto, TagFilterDto } from '@/types/media'
+import type { FilterPayload, Kind, MediaSummaryDto, PostFilter, TagFilterDto } from '@/types/media'
 import { downloadMedia } from '@/services/mediaDownload'
 import { isIsoDate } from '@/utils/dateFilter'
 import { gridRoute, viewerRoute, type GalleryMode } from '@/utils/galleryRoutes'
@@ -185,7 +205,7 @@ const toolbarTitle = computed(() => {
   if (props.mode === 'picOfTheDay') return 'Pic of the day'
   if (props.mode === 'trash') return 'Cestino'
   if (props.mode === 'lucky') return 'Mi sento fortunato'
-  if (props.mode === 'social') return 'Social · Interessanti'
+  if (props.mode === 'social') return 'Social'
   if (props.mode === 'onThisDay' && onThisDayStore.day)
     return `Accadde oggi · ${formatDayLabel(onThisDayStore.day)}`
   return undefined
@@ -225,6 +245,10 @@ function parseTagFiltersFromQuery(raw: unknown): TagFilterDto[] {
     // query string malformata (es. modificata a mano): la ignoriamo
   }
   return []
+}
+
+function parsePostFilter(raw: unknown): PostFilter | null {
+  return raw === 'IN_POST' || raw === 'PUBLISHED' || raw === 'NEVER_PUBLISHED' ? raw : null
 }
 
 function parseKindFiltersFromQuery(raw: unknown): Kind[] {
@@ -269,7 +293,8 @@ onMounted(async () => {
     const takenFrom = isIsoDate(route.query.from) ? route.query.from : null
     const takenTo = isIsoDate(route.query.to) ? route.query.to : null
     const interesting = route.query.interesting === '1'
-    mediaStore.filters = { tagFilters, kind, sortDir, takenFrom, takenTo, interesting }
+    const post = parsePostFilter(route.query.post)
+    mediaStore.filters = { tagFilters, kind, sortDir, takenFrom, takenTo, interesting, post }
     await mediaStore.fetchNextPage()
   }
 })
@@ -490,6 +515,63 @@ async function markInteresting(mediaIds: string[], value: boolean, fromViewer: b
   }
 }
 
+// Post per i social dalla selezione: nuovo post o aggiunta a uno esistente. Con "+" dal dettaglio di un post la
+// galleria si apre con `addTo=<postId>`: quel post è il primo della lista e dopo l'aggiunta si torna al post.
+const socialPostsStore = useSocialPostsStore()
+const postPickerOpen = ref(false)
+const addToPostId = computed(() =>
+  typeof route.query.addTo === 'string' ? route.query.addTo : undefined,
+)
+const selectedPublishedCount = computed(() =>
+  publishedCount(
+    selectedIds.value
+      .map((id) => list.value.byId(id))
+      .filter((m): m is MediaSummaryDto => m !== undefined),
+  ),
+)
+
+function openPostPicker() {
+  if (selectedIds.value.length === 0) return
+  postPickerOpen.value = true
+  if (!socialPostsStore.loaded) void socialPostsStore.load()
+}
+
+async function createPostFromSelection() {
+  if (busy.value) return
+  busy.value = true
+  try {
+    const post = await createPost([...selectedIds.value])
+    postPickerOpen.value = false
+    selectionMode.value = false
+    selectedIds.value = []
+    await router.push({ name: 'social-post', params: { postId: post.postId } })
+  } catch {
+    toast.add({ title: 'Creazione del post non riuscita, riprova', color: 'error' })
+  } finally {
+    busy.value = false
+  }
+}
+
+async function addSelectionToPost(postId: string) {
+  if (busy.value) return
+  busy.value = true
+  try {
+    const post = await addToPost(postId, [...selectedIds.value])
+    postPickerOpen.value = false
+    selectionMode.value = false
+    selectedIds.value = []
+    if (postId === addToPostId.value) {
+      await router.push({ name: 'social-post', params: { postId } })
+    } else {
+      toast.add({ title: `Aggiunti a «${post.title}»`, color: 'success' })
+    }
+  } catch {
+    toast.add({ title: 'Aggiunta al post non riuscita, riprova', color: 'error' })
+  } finally {
+    busy.value = false
+  }
+}
+
 // Modifica di data, posizione e tag dal viewer (permesso EDIT_MEDIA)
 const tagsStore = useTagsStore()
 const editOpen = ref(false)
@@ -538,6 +620,8 @@ watch(
     else delete query.to
     if (filters.interesting) query.interesting = '1'
     else delete query.interesting
+    if (filters.post) query.post = filters.post
+    else delete query.post
     router.replace({ query })
   },
   { deep: true },

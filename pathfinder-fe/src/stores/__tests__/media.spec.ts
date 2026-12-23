@@ -48,6 +48,14 @@ describe('media store', () => {
     })
   })
 
+  describe('given the "published" post filter', () => {
+    it('then the search asks only for the media of a published post', async () => {
+      await useMediaStore().setFilters({ post: 'PUBLISHED' })
+
+      expect(sentRequest().post).toBe('PUBLISHED')
+    })
+  })
+
   describe('given no dates', () => {
     it('then the search is not limited by date', async () => {
       await useMediaStore().setFilters({})
@@ -55,6 +63,7 @@ describe('media store', () => {
       expect(sentRequest().takenAfter).toBeNull()
       expect(sentRequest().takenBefore).toBeNull()
       expect(sentRequest().interesting).toBeNull()
+      expect(sentRequest().post).toBeNull()
     })
   })
 })

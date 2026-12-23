@@ -47,11 +47,22 @@ describe('SelectionBar', () => {
       })
     })
 
+    describe('when "Aggiungi a un post" is clicked', () => {
+      it('then it asks to choose a post', async () => {
+        const wrapper = mountBar(false, { canSocial: true })
+
+        await wrapper.find('[aria-label="Aggiungi a un post"]').trigger('click')
+
+        expect(wrapper.emitted('post')).toHaveLength(1)
+      })
+    })
+
     describe('when the selection is in the trash', () => {
       it('then the star is not shown', () => {
         const wrapper = mountBar(false, { canSocial: true, trash: true })
 
         expect(wrapper.find('[aria-label="Segna come interessanti"]').exists()).toBe(false)
+        expect(wrapper.find('[aria-label="Aggiungi a un post"]').exists()).toBe(false)
       })
     })
   })

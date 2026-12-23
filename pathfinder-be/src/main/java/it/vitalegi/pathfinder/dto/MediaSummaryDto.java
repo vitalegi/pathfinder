@@ -22,6 +22,7 @@ public record MediaSummaryDto( //
                                List<MediaAssetDto> assets, //
                                List<MediaTagValueDto> tags, //
                                Instant deletedAt, // solo per i media nel Cestino
-                               boolean interesting // segnato come candidato per i social
+                               boolean interesting, // segnato come candidato per i social
+                               List<MediaPostRefDto> posts // post per i social in cui compare, dal più recente
 ) {
 }

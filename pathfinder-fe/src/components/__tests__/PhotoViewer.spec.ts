@@ -55,6 +55,7 @@ function media(mediaId: string, kind: Kind): MediaSummaryDto {
     ],
     tags: [],
     interesting: false,
+    posts: [],
   } as MediaSummaryDto
 }
 

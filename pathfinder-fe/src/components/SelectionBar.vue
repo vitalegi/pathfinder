@@ -22,6 +22,7 @@ const emit = defineEmits<{
   restore: []
   purge: []
   interesting: [value: boolean]
+  post: []
 }>()
 
 function label(): string {
@@ -61,6 +62,13 @@ function label(): string {
           :ariaLabel="allInteresting ? 'Togli da interessanti' : 'Segna come interessanti'"
           :disabled="count === 0"
           @click="emit('interesting', !allInteresting)"
+        />
+        <LockButton
+          v-if="canSocial"
+          icon="i-lucide-gallery-horizontal-end"
+          ariaLabel="Aggiungi a un post"
+          :disabled="count === 0"
+          @click="emit('post')"
         />
         <LockButton
           v-if="canDownload"

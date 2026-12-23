@@ -61,6 +61,9 @@ public interface MediaMapper {
     /** XML: i media indicati che sono nel Cestino. */
     List<Media> findDeletedByIds(@Param("mediaIds") List<UUID> mediaIds);
 
+    /** XML: i media indicati fuori dal Cestino, in nessun ordine particolare. */
+    List<Media> findVisibleByIds(@Param("mediaIds") List<UUID> mediaIds);
+
     @Insert("""
             INSERT INTO media (media_id, filename, kind, gps_latitude, gps_longitude, gps_altitude, width, height,
                                size_bytes, duration_milliseconds, content_type, taken_at, sha256, pipeline_version,

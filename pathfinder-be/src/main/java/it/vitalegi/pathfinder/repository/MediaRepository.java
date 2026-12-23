@@ -56,6 +56,10 @@ public class MediaRepository {
         }
     }
 
+    public List<Media> findVisibleByIds(List<UUID> mediaIds) {
+        return mediaIds.isEmpty() ? List.of() : mapper.findVisibleByIds(mediaIds);
+    }
+
     public List<Media> findDeletedByIds(List<UUID> mediaIds) {
         return mediaIds.isEmpty() ? List.of() : mapper.findDeletedByIds(mediaIds);
     }
