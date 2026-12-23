@@ -32,6 +32,18 @@ public class MediaRepository {
         return Optional.ofNullable(mapper.findFirstFrom(from)).or(() -> Optional.ofNullable(mapper.findFirst()));
     }
 
+    public void markInteresting(List<UUID> mediaIds, Instant at) {
+        if (!mediaIds.isEmpty()) {
+            mapper.markInteresting(mediaIds, at);
+        }
+    }
+
+    public void unmarkInteresting(List<UUID> mediaIds) {
+        if (!mediaIds.isEmpty()) {
+            mapper.unmarkInteresting(mediaIds);
+        }
+    }
+
     public void softDelete(List<UUID> mediaIds, Instant deletedAt) {
         if (!mediaIds.isEmpty()) {
             mapper.softDelete(mediaIds, deletedAt);

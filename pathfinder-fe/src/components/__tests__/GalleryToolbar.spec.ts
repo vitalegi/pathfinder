@@ -40,6 +40,14 @@ describe('GalleryToolbar', () => {
     })
   })
 
+  describe('given a user who manages the social content', () => {
+    it('then the sections include "Social"', () => {
+      const wrapper = mountToolbar(['VIEW_MEDIA', 'MANAGE_SOCIAL'])
+
+      expect(wrapper.text()).toContain('Social')
+    })
+  })
+
   describe('given a user who can only read', () => {
     it('then the trash is not among the sections', () => {
       const wrapper = mountToolbar(['VIEW_MEDIA'])
@@ -47,6 +55,7 @@ describe('GalleryToolbar', () => {
       expect(wrapper.text()).toContain('Galleria')
       expect(wrapper.text()).toContain('Mi sento fortunato')
       expect(wrapper.text()).not.toContain('Cestino')
+      expect(wrapper.text()).not.toContain('Social')
     })
   })
 })

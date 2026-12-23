@@ -9,6 +9,10 @@ const props = defineProps<{
   canDelete: boolean
   /** Nel Cestino: "Ripristina" ed "Elimina definitivamente" al posto di "Scarica" ed "Elimina" */
   trash?: boolean
+  /** Con il permesso MANAGE_SOCIAL compare la stella "Interessante" */
+  canSocial?: boolean
+  /** Tutti i selezionati sono già interessanti: la stella toglie il segno */
+  allInteresting?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -17,6 +21,7 @@ const emit = defineEmits<{
   delete: []
   restore: []
   purge: []
+  interesting: [value: boolean]
 }>()
 
 function label(): string {
@@ -50,6 +55,13 @@ function label(): string {
         />
       </template>
       <template v-else>
+        <LockButton
+          v-if="canSocial"
+          :icon="allInteresting ? 'i-lucide-star-off' : 'i-lucide-star'"
+          :ariaLabel="allInteresting ? 'Togli da interessanti' : 'Segna come interessanti'"
+          :disabled="count === 0"
+          @click="emit('interesting', !allInteresting)"
+        />
         <LockButton
           v-if="canDownload"
           icon="i-lucide-download"

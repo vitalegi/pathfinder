@@ -76,6 +76,7 @@ public class MediaService {
                 request.maxLon(), //
                 request.takenMonth(), //
                 request.takenDay(), //
+                request.interesting(), //
                 SortDirection.ASC.equals(sortDir), //
                 cursorTakenAt, //
                 cursorMediaId, //
@@ -175,7 +176,8 @@ public class MediaService {
                 m.contentType(), //
                 assets, //
                 tags, //
-                m.deletedAt());
+                m.deletedAt(), //
+                m.interestingAt() != null);
     }
 
     private MediaAssetDto withSecureLink(MediaAssetDto a) {

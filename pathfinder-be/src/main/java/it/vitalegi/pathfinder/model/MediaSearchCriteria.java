@@ -27,6 +27,7 @@ public record MediaSearchCriteria(
         Double maxLon,
         Integer takenMonth,
         Integer takenDay,
+        Boolean interesting,
         boolean ascending,
         Instant cursorTakenAt,
         UUID cursorMediaId,

@@ -50,6 +50,16 @@
         <p v-if="invalidRange" class="filter-error">La data di fine è prima della data di inizio</p>
       </div>
 
+      <div v-if="canSocial" class="filter-section">
+        <h4 class="filter-title">Social</h4>
+        <UCheckbox
+          v-model="draftInteresting"
+          data-test="only-interesting"
+          class="tag-value"
+          label="Solo interessanti"
+        />
+      </div>
+
       <div class="filter-section">
         <h4 class="filter-title">Tipo di media</h4>
         <UCheckbox
@@ -123,6 +133,10 @@ const props = defineProps<{
   kind: Kind[]
   takenFrom: string | null
   takenTo: string | null
+  /** Solo i media "interessanti" per i social */
+  interesting?: boolean
+  /** Con il permesso MANAGE_SOCIAL compare il filtro "Social" */
+  canSocial?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -161,6 +175,7 @@ const draftKind = ref<Kind[]>(props.kind)
 // Date "AAAA-MM-GG" del campo nativo; stringa vuota = nessun limite
 const draftTakenFrom = ref(props.takenFrom ?? '')
 const draftTakenTo = ref(props.takenTo ?? '')
+const draftInteresting = ref(props.interesting ?? false)
 const invalidRange = computed(
   () => !!draftTakenFrom.value && !!draftTakenTo.value && draftTakenTo.value < draftTakenFrom.value,
 )
@@ -177,6 +192,7 @@ function cloneFromProps() {
   draftKind.value = props.kind
   draftTakenFrom.value = props.takenFrom ?? ''
   draftTakenTo.value = props.takenTo ?? ''
+  draftInteresting.value = props.interesting ?? false
   const map = new Map<string, Set<string>>()
   for (const filter of props.tagFilters) map.set(filter.tagId, new Set(filter.values))
   draftSelection.value = map
@@ -226,6 +242,7 @@ function resetDraft() {
   draftKind.value = []
   draftTakenFrom.value = ''
   draftTakenTo.value = ''
+  draftInteresting.value = false
 }
 
 function applyFilters() {
@@ -240,6 +257,7 @@ function applyFilters() {
     kind: draftKind.value,
     takenFrom: draftTakenFrom.value || null,
     takenTo: draftTakenTo.value || null,
+    interesting: draftInteresting.value,
   })
   emit('update:visible', false)
 }

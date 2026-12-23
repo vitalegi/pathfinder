@@ -40,12 +40,21 @@ describe('media store', () => {
     })
   })
 
+  describe('given the "only interesting" filter', () => {
+    it('then the search asks only for the media marked for the social', async () => {
+      await useMediaStore().setFilters({ interesting: true })
+
+      expect(sentRequest().interesting).toBe(true)
+    })
+  })
+
   describe('given no dates', () => {
     it('then the search is not limited by date', async () => {
       await useMediaStore().setFilters({})
 
       expect(sentRequest().takenAfter).toBeNull()
       expect(sentRequest().takenBefore).toBeNull()
+      expect(sentRequest().interesting).toBeNull()
     })
   })
 })

@@ -18,6 +18,13 @@
     <div v-else class="photo photo--placeholder" aria-hidden="true" />
 
     <div v-if="item.kind === 'VIDEO'" class="play-icon">▶</div>
+    <UIcon
+      v-if="showInteresting && item.interesting"
+      name="i-lucide-star"
+      class="interesting-badge"
+      data-test="interesting-badge"
+      aria-label="Interessante"
+    />
     <UButton
       v-if="selectionMode && selectionIndex"
       color="primary"
@@ -35,6 +42,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import type { MediaSummaryDto } from '@/types/media'
 import { pickAsset } from '@/types/media'
 import { releaseLoadSlot, requestLoadSlot } from '@/composables/useImageLoadQueue'
+import { useSessionStore } from '@/stores/session'
 
 const props = defineProps<{
   item: MediaSummaryDto
@@ -47,6 +55,10 @@ const emit = defineEmits<{
   open: [mediaId: string]
   toggleSelection: [mediaId: string]
 }>()
+
+// Il segno "interessante" serve solo a chi gestisce i contenuti social
+const session = useSessionStore()
+const showInteresting = computed(() => session.can('MANAGE_SOCIAL'))
 
 const thumbUrl = computed(() => pickAsset(props.item, ['THUMB_LARGE', 'PREVIEW'])?.url ?? '')
 
@@ -214,5 +226,22 @@ function onPointerCancel(event: PointerEvent) {
   pointer-events: none;
   -webkit-user-select: none;
   user-select: none;
+}
+
+/* Media "interessante": stella piena in basso a sinistra, bianca con ombra come l'icona play (sta sopra la foto) */
+.interesting-badge {
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  width: 18px;
+  height: 18px;
+  color: white;
+  filter: drop-shadow(0 0 3px rgba(0, 0, 0, 0.7));
+  pointer-events: none;
+}
+
+.interesting-badge :deep(path),
+.interesting-badge path {
+  fill: currentColor;
 }
 </style>

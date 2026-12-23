@@ -18,6 +18,8 @@ export interface GalleryFilters {
   takenFrom: string | null
   /** Ultimo giorno di scatto incluso ("AAAA-MM-GG", giorno di Roma), null = nessun limite */
   takenTo: string | null
+  /** Solo i media "interessanti" per i social (con il permesso MANAGE_SOCIAL) */
+  interesting: boolean
 }
 
 interface MediaState {
@@ -33,7 +35,14 @@ export const DEFAULT_PAGE_SIZE_FIRST_BATCH = 12
 export const DEFAULT_PAGE_SIZE = 6
 
 function defaultFilters(): GalleryFilters {
-  return { tagFilters: [], kind: [], sortDir: 'desc', takenFrom: null, takenTo: null }
+  return {
+    tagFilters: [],
+    kind: [],
+    sortDir: 'desc',
+    takenFrom: null,
+    takenTo: null,
+    interesting: false,
+  }
 }
 
 export const useMediaStore = defineStore('media', {
@@ -74,6 +83,7 @@ export const useMediaStore = defineStore('media', {
         sortDir: this.filters.sortDir,
         takenAfter: this.filters.takenFrom ? startOfDayInRome(this.filters.takenFrom) : null,
         takenBefore: this.filters.takenTo ? endOfDayInRome(this.filters.takenTo) : null,
+        interesting: this.filters.interesting ? true : null,
         cursor: this.cursor,
         pageSize: this.cursor === null ? DEFAULT_PAGE_SIZE_FIRST_BATCH : DEFAULT_PAGE_SIZE,
       }

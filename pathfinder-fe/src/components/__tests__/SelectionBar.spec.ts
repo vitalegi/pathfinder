@@ -2,7 +2,15 @@ import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import SelectionBar from '../SelectionBar.vue'
 
-function mountBar(canDownload: boolean, extra: { canDelete?: boolean; trash?: boolean } = {}) {
+function mountBar(
+  canDownload: boolean,
+  extra: {
+    canDelete?: boolean
+    trash?: boolean
+    canSocial?: boolean
+    allInteresting?: boolean
+  } = {},
+) {
   return mount(SelectionBar, {
     props: { count: 2, canDownload, canDelete: false, ...extra },
     global: {
@@ -18,6 +26,44 @@ function mountBar(canDownload: boolean, extra: { canDelete?: boolean; trash?: bo
 }
 
 describe('SelectionBar', () => {
+  describe('given a user who manages the social content', () => {
+    describe('when the star is clicked on a selection not all interesting', () => {
+      it('then it asks to mark the selection as interesting', async () => {
+        const wrapper = mountBar(false, { canSocial: true, allInteresting: false })
+
+        await wrapper.find('[aria-label="Segna come interessanti"]').trigger('click')
+
+        expect(wrapper.emitted('interesting')).toEqual([[true]])
+      })
+    })
+
+    describe('when the star is clicked on a selection all interesting', () => {
+      it('then it asks to remove the mark', async () => {
+        const wrapper = mountBar(false, { canSocial: true, allInteresting: true })
+
+        await wrapper.find('[aria-label="Togli da interessanti"]').trigger('click')
+
+        expect(wrapper.emitted('interesting')).toEqual([[false]])
+      })
+    })
+
+    describe('when the selection is in the trash', () => {
+      it('then the star is not shown', () => {
+        const wrapper = mountBar(false, { canSocial: true, trash: true })
+
+        expect(wrapper.find('[aria-label="Segna come interessanti"]').exists()).toBe(false)
+      })
+    })
+  })
+
+  describe('given a user who cannot manage the social content', () => {
+    it('then the star is not shown', () => {
+      const wrapper = mountBar(true)
+
+      expect(wrapper.find('[aria-label="Segna come interessanti"]').exists()).toBe(false)
+    })
+  })
+
   describe('given the user can download', () => {
     describe('when download is clicked', () => {
       it('then it asks to download the selection', async () => {

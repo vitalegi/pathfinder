@@ -54,6 +54,7 @@ function media(mediaId: string, kind: Kind): MediaSummaryDto {
       { mediaAssetType: 'THUMB_LARGE', url: `/media/thumb/${mediaId}` } as MediaAssetDto,
     ],
     tags: [],
+    interesting: false,
   } as MediaSummaryDto
 }
 
@@ -63,7 +64,13 @@ function mountViewer(
   selected: string[] = [],
   neighbours: { prevMedia?: MediaSummaryDto; nextMedia?: MediaSummaryDto } = {},
   canDownload = true,
-  extra: { canDelete?: boolean; canEdit?: boolean; trash?: boolean; lucky?: boolean } = {},
+  extra: {
+    canDelete?: boolean
+    canEdit?: boolean
+    canSocial?: boolean
+    trash?: boolean
+    lucky?: boolean
+  } = {},
 ) {
   return mount(PhotoViewer, {
     props: {
@@ -284,6 +291,54 @@ describe('PhotoViewer', () => {
         // then
         expect(wrapper.find('.edit').exists()).toBe(false)
       })
+    })
+  })
+
+  describe('given a user who manages the social content', () => {
+    describe('when the star of a media not yet interesting is pressed', () => {
+      it('then it asks to mark the media as interesting', async () => {
+        // given
+        const wrapper = mountViewer(media('p1', 'IMAGE'), false, [], {}, true, { canSocial: true })
+        // when
+        await wrapper.find('.interesting').trigger('click')
+        // then
+        expect(wrapper.emitted('interesting')).toEqual([[true]])
+        expect(wrapper.find('.interesting').attributes('aria-label')).toBe(
+          'Segna come interessante',
+        )
+      })
+    })
+
+    describe('when the star of an interesting media is pressed', () => {
+      it('then it asks to remove the mark', async () => {
+        // given
+        const item = { ...media('p1', 'IMAGE'), interesting: true }
+        const wrapper = mountViewer(item, false, [], {}, true, { canSocial: true })
+        // when
+        await wrapper.find('.interesting').trigger('click')
+        // then
+        expect(wrapper.emitted('interesting')).toEqual([[false]])
+        expect(wrapper.find('.interesting').attributes('aria-label')).toBe('Togli da interessanti')
+      })
+    })
+
+    describe('when the media is in the trash', () => {
+      it('then the star is not shown', () => {
+        const wrapper = mountViewer(media('p1', 'IMAGE'), false, [], {}, true, {
+          canSocial: true,
+          trash: true,
+        })
+
+        expect(wrapper.find('.interesting').exists()).toBe(false)
+      })
+    })
+  })
+
+  describe('given a user who cannot manage the social content', () => {
+    it('then the star is not shown', () => {
+      const wrapper = mountViewer(media('p1', 'IMAGE'))
+
+      expect(wrapper.find('.interesting').exists()).toBe(false)
     })
   })
 

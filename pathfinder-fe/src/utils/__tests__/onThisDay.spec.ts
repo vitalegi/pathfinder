@@ -18,6 +18,7 @@ function media(mediaId: string, takenAt: string | null): MediaSummaryDto {
     contentType: null,
     assets: [],
     tags: [],
+    interesting: false,
   }
 }
 

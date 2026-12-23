@@ -34,10 +34,12 @@
     :can-download="session.can('DOWNLOAD_MEDIA')"
     :can-delete="session.can('DELETE_MEDIA')"
     :can-edit="session.can('EDIT_MEDIA')"
+    :can-social="session.can('MANAGE_SOCIAL')"
     :trash="isTrash"
     :lucky="isLucky"
     @close="closePhoto"
     @edit="editOpen = true"
+    @interesting="(value: boolean) => void markInteresting([currentMedia!.mediaId], value, true)"
     @prev="goToOffset(-1)"
     @next="goToOffset(1)"
     @toggle-selection="toggleSelection(currentMedia.mediaId)"
@@ -55,6 +57,8 @@
     :kind="mediaStore.filters.kind"
     :taken-from="mediaStore.filters.takenFrom"
     :taken-to="mediaStore.filters.takenTo"
+    :interesting="mediaStore.filters.interesting"
+    :can-social="session.can('MANAGE_SOCIAL')"
     @apply="applyFilters"
   />
 
@@ -63,7 +67,10 @@
     :count="selectedIds.length"
     :can-download="session.can('DOWNLOAD_MEDIA')"
     :can-delete="session.can('DELETE_MEDIA')"
+    :can-social="session.can('MANAGE_SOCIAL')"
+    :all-interesting="allSelectedInteresting"
     :trash="isTrash"
+    @interesting="(value: boolean) => void markInteresting(selectedIds, value, false)"
     @share="shareSelected"
     @download="downloadSelected"
     @delete="askConfirmation('delete', selectedIds, false)"
@@ -110,6 +117,8 @@ import { useLuckyStore } from '@/stores/lucky'
 import { formatPicDay } from '@/utils/picOfTheDay'
 import { useSessionStore } from '@/stores/session'
 import { useTrashStore } from '@/stores/trash'
+import { useSocialStore } from '@/stores/social'
+import { setInteresting } from '@/services/mediaInteresting'
 import { useTagsStore } from '@/stores/tags'
 import { updateMediaMetadata } from '@/services/mediaMetadata'
 import { resolveTags } from '@/utils/mediaInfo'
@@ -128,6 +137,7 @@ import { gridRoute, viewerRoute, type GalleryMode } from '@/utils/galleryRoutes'
  *   sotto la data, senza filtri
  * trash:     Cestino, i media eliminati (si ripristinano o si eliminano definitivamente), senza filtri
  * lucky:     "Mi sento fortunato", media a caso direttamente nel viewer; avanti = un altro a caso, indietro = quelli già usciti
+ * social:    "Social", i media segnati come "interessanti" per i post, dal più recente, senza filtri
  */
 type Mode = GalleryMode
 const props = withDefaults(defineProps<{ mediaId?: string; mode?: Mode }>(), {
@@ -143,18 +153,21 @@ const onThisDayStore = useOnThisDayStore()
 const picOfTheDayStore = usePicOfTheDayStore()
 const luckyStore = useLuckyStore()
 const trashStore = useTrashStore()
+const socialStore = useSocialStore()
 const toast = useToast()
 
 const isGallery = computed(() => props.mode === 'gallery')
 const isOnThisDay = computed(() => props.mode === 'onThisDay')
 const isTrash = computed(() => props.mode === 'trash')
 const isLucky = computed(() => props.mode === 'lucky')
+const isSocial = computed(() => props.mode === 'social')
 // Lista mostrata: gli store espongono gli stessi campi per griglia e viewer
 const list = computed(() => {
   if (props.mode === 'onThisDay') return onThisDayStore
   if (props.mode === 'picOfTheDay') return picOfTheDayStore
   if (props.mode === 'trash') return trashStore
   if (props.mode === 'lucky') return luckyStore
+  if (props.mode === 'social') return socialStore
   return mediaStore
 })
 // "Pic of the day": la data sopra ogni foto
@@ -172,6 +185,7 @@ const toolbarTitle = computed(() => {
   if (props.mode === 'picOfTheDay') return 'Pic of the day'
   if (props.mode === 'trash') return 'Cestino'
   if (props.mode === 'lucky') return 'Mi sento fortunato'
+  if (props.mode === 'social') return 'Social · Interessanti'
   if (props.mode === 'onThisDay' && onThisDayStore.day)
     return `Accadde oggi · ${formatDayLabel(onThisDayStore.day)}`
   return undefined
@@ -182,6 +196,8 @@ const emptyText = computed(() => {
     return picOfTheDayStore.error ?? 'Non ci sono ancora foto o video'
   if (props.mode === 'trash') return trashStore.error ?? 'Il Cestino è vuoto'
   if (props.mode === 'lucky') return luckyStore.error ?? 'Non ci sono ancora foto o video'
+  if (props.mode === 'social')
+    return socialStore.error ?? 'Nessun media interessante: segnali con la stella'
   return undefined
 })
 
@@ -236,6 +252,11 @@ onMounted(async () => {
     await startLucky()
     return
   }
+  // "Social" si rilegge quando un media è stato segnato altrove (store.loaded torna false)
+  if (isSocial.value) {
+    if (!socialStore.loaded) await socialStore.load()
+    return
+  }
   if (!isGallery.value) {
     loadToday()
     document.addEventListener('visibilitychange', onVisibilityChange)
@@ -247,7 +268,8 @@ onMounted(async () => {
     const tagFilters = parseTagFiltersFromQuery(route.query.tags)
     const takenFrom = isIsoDate(route.query.from) ? route.query.from : null
     const takenTo = isIsoDate(route.query.to) ? route.query.to : null
-    mediaStore.filters = { tagFilters, kind, sortDir, takenFrom, takenTo }
+    const interesting = route.query.interesting === '1'
+    mediaStore.filters = { tagFilters, kind, sortDir, takenFrom, takenTo, interesting }
     await mediaStore.fetchNextPage()
   }
 })
@@ -439,6 +461,35 @@ async function restore(mediaIds: string[], fromViewer: boolean) {
   }
 }
 
+// Media "interessanti" per i social (permesso MANAGE_SOCIAL). Nella sezione "Social" togliere il segno fa
+// uscire il media dalla lista: il viewer passa al media accanto, come dopo un'eliminazione.
+const allSelectedInteresting = computed(
+  () =>
+    selectedIds.value.length > 0 &&
+    selectedIds.value.every((id) => list.value.byId(id)?.interesting === true),
+)
+
+async function markInteresting(mediaIds: string[], value: boolean, fromViewer: boolean) {
+  if (mediaIds.length === 0 || busy.value) return
+  const leavesTheList = isSocial.value && !value
+  const next = leavesTheList && fromViewer ? (neighbour(1) ?? neighbour(-1)) : null
+  busy.value = true
+  try {
+    await setInteresting([...mediaIds], value)
+    if (leavesTheList) afterRemoval(fromViewer, next)
+    else if (!fromViewer) toggleSelectionMode()
+    if (fromViewer)
+      toast.add({
+        title: value ? 'Segnato come interessante' : 'Tolto da interessanti',
+        color: 'success',
+      })
+  } catch {
+    toast.add({ title: 'Operazione non riuscita, riprova', color: 'error' })
+  } finally {
+    busy.value = false
+  }
+}
+
 // Modifica di data, posizione e tag dal viewer (permesso EDIT_MEDIA)
 const tagsStore = useTagsStore()
 const editOpen = ref(false)
@@ -485,6 +536,8 @@ watch(
     else delete query.from
     if (filters.takenTo) query.to = filters.takenTo
     else delete query.to
+    if (filters.interesting) query.interesting = '1'
+    else delete query.interesting
     router.replace({ query })
   },
   { deep: true },
