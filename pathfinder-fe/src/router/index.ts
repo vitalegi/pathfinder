@@ -32,11 +32,16 @@ const router = createRouter({
       props: (route) => ({ mediaId: route.params.mediaId || undefined, mode: 'onThisDay' }),
     },
     {
-      path: '/pics-of-the-day/:mediaId?',
-      name: 'pics-of-the-day',
+      path: '/pic-of-the-day/:mediaId?',
+      name: 'pic-of-the-day',
       component: GalleryView,
       meta: { requiresAuth: true },
-      props: (route) => ({ mediaId: route.params.mediaId || undefined, mode: 'picsOfTheDay' }),
+      props: (route) => ({ mediaId: route.params.mediaId || undefined, mode: 'picOfTheDay' }),
+    },
+    // Vecchia sezione "Pics of the day" (12 media al giorno): i link salvati aprono la nuova
+    {
+      path: '/pics-of-the-day/:mediaId?',
+      redirect: (to) => ({ name: 'pic-of-the-day', params: to.params }),
     },
     // Cestino: solo con il permesso DELETE_MEDIA
     {

@@ -10,7 +10,7 @@ vi.mock('@/api', () => ({
 const { deleteMedia, purgeMedia, restoreMedia } = await import('../mediaTrash')
 const { useMediaStore } = await import('@/stores/media')
 const { useOnThisDayStore } = await import('@/stores/onThisDay')
-const { usePicsOfTheDayStore } = await import('@/stores/picsOfTheDay')
+const { usePicOfTheDayStore } = await import('@/stores/picOfTheDay')
 const { useTrashStore } = await import('@/stores/trash')
 
 function items(...ids: string[]): MediaSummaryDto[] {
@@ -32,7 +32,7 @@ describe('mediaTrash', () => {
     beforeEach(() => {
       useMediaStore().items = items('a', 'b')
       useOnThisDayStore().items = items('a', 'c')
-      usePicsOfTheDayStore().items = items('b', 'a')
+      usePicOfTheDayStore().items = items('b', 'a')
       useTrashStore().items = items('z')
       useTrashStore().loaded = true
     })
@@ -44,7 +44,7 @@ describe('mediaTrash', () => {
         expect(json).toHaveBeenCalledWith('/media/delete', { method: 'POST', body: ['a'] })
         expect(ids(useMediaStore())).toEqual(['b'])
         expect(ids(useOnThisDayStore())).toEqual(['c'])
-        expect(ids(usePicsOfTheDayStore())).toEqual(['b'])
+        expect(ids(usePicOfTheDayStore())).toEqual(['b'])
         expect(useTrashStore().loaded).toBe(false)
       })
     })
@@ -65,7 +65,7 @@ describe('mediaTrash', () => {
       useTrashStore().items = items('x', 'y')
       useMediaStore().items = items('a')
       useOnThisDayStore().day = { month: 12, day: 21 }
-      usePicsOfTheDayStore().day = '2026-12-21'
+      usePicOfTheDayStore().day = '2026-12-21'
     })
 
     describe('when one is restored', () => {
@@ -76,7 +76,7 @@ describe('mediaTrash', () => {
         expect(ids(useTrashStore())).toEqual(['y'])
         expect(useMediaStore().items).toEqual([])
         expect(useOnThisDayStore().day).toBeNull()
-        expect(usePicsOfTheDayStore().day).toBeNull()
+        expect(usePicOfTheDayStore().day).toBeNull()
       })
     })
 

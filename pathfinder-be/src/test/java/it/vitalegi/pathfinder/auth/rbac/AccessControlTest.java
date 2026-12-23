@@ -8,7 +8,7 @@ import it.vitalegi.pathfinder.dto.SignedDownloadLinkDto;
 import it.vitalegi.pathfinder.service.DownloadLinkService;
 import it.vitalegi.pathfinder.service.MediaService;
 import it.vitalegi.pathfinder.service.MediaTagService;
-import it.vitalegi.pathfinder.service.PicsOfTheDayService;
+import it.vitalegi.pathfinder.service.PicOfTheDayService;
 import it.vitalegi.pathfinder.service.TagService;
 import org.junit.jupiter.api.Test;
 
@@ -35,7 +35,7 @@ class AccessControlTest {
     @InjectMock
     DownloadLinkService downloadLinkService;
     @InjectMock
-    PicsOfTheDayService picsOfTheDayService;
+    PicOfTheDayService picOfTheDayService;
     @InjectMock
     TagService tagService;
 
@@ -48,9 +48,9 @@ class AccessControlTest {
 
     @Test
     @TestSecurity(user = "no-groups", roles = {})
-    void given_aUserWithoutGroups_when_readingPicsOfTheDay_then_forbidden() {
-        given().when().get("/media/pics-of-the-day").then().statusCode(403);
-        verifyNoInteractions(picsOfTheDayService);
+    void given_aUserWithoutGroups_when_readingPicOfTheDay_then_forbidden() {
+        given().when().get("/media/pic-of-the-day").then().statusCode(403);
+        verifyNoInteractions(picOfTheDayService);
     }
 
     @Test
@@ -95,9 +95,9 @@ class AccessControlTest {
 
     @Test
     @TestSecurity(user = "other-group", roles = {"PATHFINDER_EDITOR"})
-    void given_aUserInAnotherGroup_when_readingPicsOfTheDay_then_forbidden() {
-        given().when().get("/media/pics-of-the-day").then().statusCode(403);
-        verifyNoInteractions(picsOfTheDayService);
+    void given_aUserInAnotherGroup_when_readingPicOfTheDay_then_forbidden() {
+        given().when().get("/media/pic-of-the-day").then().statusCode(403);
+        verifyNoInteractions(picOfTheDayService);
     }
 
     @Test

@@ -1,7 +1,7 @@
 import { api } from '@/api'
 import { useMediaStore } from '@/stores/media'
 import { useOnThisDayStore } from '@/stores/onThisDay'
-import { usePicsOfTheDayStore } from '@/stores/picsOfTheDay'
+import { usePicOfTheDayStore } from '@/stores/picOfTheDay'
 import { useTagsStore } from '@/stores/tags'
 import type { MediaSummaryDto } from '@/types/media'
 import type { UpdateMediaMetadataRequest } from '@/utils/metadataEdit'
@@ -28,10 +28,10 @@ export async function updateMediaMetadata(
 
   const gallery = useMediaStore()
   const onThisDay = useOnThisDayStore()
-  const picsOfTheDay = usePicsOfTheDayStore()
+  const picOfTheDay = usePicOfTheDayStore()
   gallery.items = replace(gallery.items, updated)
   onThisDay.items = replace(onThisDay.items, updated)
-  picsOfTheDay.items = replace(picsOfTheDay.items, updated)
+  picOfTheDay.items = replace(picOfTheDay.items, updated)
 
   await useTagsStore().fetchTags(true)
   return updated

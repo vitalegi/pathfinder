@@ -1,5 +1,5 @@
 /** Sezioni mostrate da GalleryView. */
-export type GalleryMode = 'gallery' | 'onThisDay' | 'picsOfTheDay' | 'trash'
+export type GalleryMode = 'gallery' | 'onThisDay' | 'picOfTheDay' | 'trash'
 
 interface NamedRoute {
   name: string
@@ -11,7 +11,7 @@ interface NamedRoute {
 const ROUTES: Record<GalleryMode, { grid: string; viewer: string }> = {
   gallery: { grid: 'home', viewer: 'gallery-media' },
   onThisDay: { grid: 'on-this-day', viewer: 'on-this-day' },
-  picsOfTheDay: { grid: 'pics-of-the-day', viewer: 'pics-of-the-day' },
+  picOfTheDay: { grid: 'pic-of-the-day', viewer: 'pic-of-the-day' },
   trash: { grid: 'trash', viewer: 'trash' },
 }
 

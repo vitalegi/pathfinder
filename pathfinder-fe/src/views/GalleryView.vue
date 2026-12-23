@@ -16,6 +16,7 @@
       :loading="list.loading"
       :has-more="list.hasMore"
       :sections-by-year="isOnThisDay"
+      :captions="picCaptions"
       :empty-text="emptyText"
       @open="openPhoto"
       @toggle-selection="toggleSelection"
@@ -103,7 +104,8 @@ import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import MediaEditForm from '@/components/MediaEditForm.vue'
 import { useMediaStore } from '@/stores/media'
 import { useOnThisDayStore } from '@/stores/onThisDay'
-import { usePicsOfTheDayStore } from '@/stores/picsOfTheDay'
+import { usePicOfTheDayStore } from '@/stores/picOfTheDay'
+import { formatPicDay } from '@/utils/picOfTheDay'
 import { useSessionStore } from '@/stores/session'
 import { useTrashStore } from '@/stores/trash'
 import { useTagsStore } from '@/stores/tags'
@@ -120,7 +122,8 @@ import { gridRoute, viewerRoute, type GalleryMode } from '@/utils/galleryRoutes'
 /**
  * gallery:   tutti i media, con filtri riflessi nella query string
  * onThisDay: "Accadde oggi", i media scattati nel giorno e mese di oggi, divisi per anno e senza filtri
- * picsOfTheDay: "Pics of the day", i media del giorno scelti dal backend, senza filtri
+ * picOfTheDay: "Pic of the day", un media al giorno scelto dal backend (storico di un anno), uno per riga
+ *   sotto la data, senza filtri
  * trash:     Cestino, i media eliminati (si ripristinano o si eliminano definitivamente), senza filtri
  */
 type Mode = GalleryMode
@@ -134,7 +137,7 @@ const router = useRouter()
 const mediaStore = useMediaStore()
 const session = useSessionStore()
 const onThisDayStore = useOnThisDayStore()
-const picsOfTheDayStore = usePicsOfTheDayStore()
+const picOfTheDayStore = usePicOfTheDayStore()
 const trashStore = useTrashStore()
 const toast = useToast()
 
@@ -144,12 +147,23 @@ const isTrash = computed(() => props.mode === 'trash')
 // Lista mostrata: gli store espongono gli stessi campi per griglia e viewer
 const list = computed(() => {
   if (props.mode === 'onThisDay') return onThisDayStore
-  if (props.mode === 'picsOfTheDay') return picsOfTheDayStore
+  if (props.mode === 'picOfTheDay') return picOfTheDayStore
   if (props.mode === 'trash') return trashStore
   return mediaStore
 })
+// "Pic of the day": la data sopra ogni foto
+const picCaptions = computed(() => {
+  if (props.mode !== 'picOfTheDay' || !picOfTheDayStore.day) return undefined
+  const today = picOfTheDayStore.day
+  return Object.fromEntries(
+    Object.entries(picOfTheDayStore.dayByMediaId).map(([mediaId, day]) => [
+      mediaId,
+      formatPicDay(day, today),
+    ]),
+  )
+})
 const toolbarTitle = computed(() => {
-  if (props.mode === 'picsOfTheDay') return 'Pics of the day'
+  if (props.mode === 'picOfTheDay') return 'Pic of the day'
   if (props.mode === 'trash') return 'Cestino'
   if (props.mode === 'onThisDay' && onThisDayStore.day)
     return `Accadde oggi · ${formatDayLabel(onThisDayStore.day)}`
@@ -157,8 +171,8 @@ const toolbarTitle = computed(() => {
 })
 const emptyText = computed(() => {
   if (props.mode === 'onThisDay') return 'Nessuna foto o video scattati in questo giorno'
-  if (props.mode === 'picsOfTheDay')
-    return picsOfTheDayStore.error ?? 'Non ci sono ancora foto o video'
+  if (props.mode === 'picOfTheDay')
+    return picOfTheDayStore.error ?? 'Non ci sono ancora foto o video'
   if (props.mode === 'trash') return trashStore.error ?? 'Il Cestino è vuoto'
   return undefined
 })
@@ -167,7 +181,7 @@ const emptyText = computed(() => {
 function loadToday() {
   const now = new Date()
   if (props.mode === 'onThisDay') void onThisDayStore.loadDay(dayInRome(now))
-  else if (props.mode === 'picsOfTheDay') void picsOfTheDayStore.loadDay(dateKeyInRome(now))
+  else if (props.mode === 'picOfTheDay') void picOfTheDayStore.loadDay(dateKeyInRome(now))
 }
 
 function onVisibilityChange() {

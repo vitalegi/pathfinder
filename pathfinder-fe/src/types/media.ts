@@ -38,6 +38,12 @@ export interface MediaSummaryDto {
   tags: MediaTagValueDto[]
 }
 
+/** Media uscito come "Pic of the day" nel giorno dato (ISO, Europe/Rome). */
+export interface PicOfTheDayDto {
+  day: string
+  media: MediaSummaryDto
+}
+
 export interface TagFilterDto {
   tagId: string
   values: string[]

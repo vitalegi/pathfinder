@@ -1,7 +1,7 @@
 import { api } from '@/api'
 import { useMediaStore } from '@/stores/media'
 import { useOnThisDayStore } from '@/stores/onThisDay'
-import { usePicsOfTheDayStore } from '@/stores/picsOfTheDay'
+import { usePicOfTheDayStore } from '@/stores/picOfTheDay'
 import { useTrashStore } from '@/stores/trash'
 import type { MediaSummaryDto } from '@/types/media'
 
@@ -17,10 +17,10 @@ export async function deleteMedia(mediaIds: string[]): Promise<void> {
 
   const gallery = useMediaStore()
   const onThisDay = useOnThisDayStore()
-  const picsOfTheDay = usePicsOfTheDayStore()
+  const picOfTheDay = usePicOfTheDayStore()
   gallery.items = without(gallery.items, mediaIds)
   onThisDay.items = without(onThisDay.items, mediaIds)
-  picsOfTheDay.items = without(picsOfTheDay.items, mediaIds)
+  picOfTheDay.items = without(picOfTheDay.items, mediaIds)
   useTrashStore().loaded = false
 }
 
@@ -33,7 +33,7 @@ export async function restoreMedia(mediaIds: string[]): Promise<void> {
   trash.items = without(trash.items, mediaIds)
   useMediaStore().reset()
   useOnThisDayStore().day = null
-  usePicsOfTheDayStore().day = null
+  usePicOfTheDayStore().day = null
 }
 
 /** Elimina definitivamente i media (solo quelli nel Cestino). */
