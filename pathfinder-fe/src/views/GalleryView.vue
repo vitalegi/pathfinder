@@ -17,6 +17,7 @@
       :loading="list.loading"
       :has-more="list.hasMore"
       :sections-by-year="isOnThisDay"
+      :dim-used="isSocial"
       :captions="picCaptions"
       :empty-text="emptyText"
       @open="openPhoto"

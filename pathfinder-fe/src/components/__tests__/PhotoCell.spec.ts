@@ -20,9 +20,9 @@ function item(interesting: boolean, posts: unknown[] = []): MediaSummaryDto {
   } as unknown as MediaSummaryDto
 }
 
-function mountCell(media: MediaSummaryDto) {
+function mountCell(media: MediaSummaryDto, dimUsed = false) {
   return mount(PhotoCell, {
-    props: { item: media, selectionMode: false, isSelected: false, selectionIndex: null },
+    props: { item: media, selectionMode: false, isSelected: false, selectionIndex: null, dimUsed },
     global: { stubs: { UButton: true, UIcon: true } },
   })
 }
@@ -47,6 +47,28 @@ describe('PhotoCell', () => {
 
       expect(mountCell(published).find('[data-test="published-badge"]').exists()).toBe(true)
       expect(mountCell(draft).find('[data-test="published-badge"]').exists()).toBe(false)
+    })
+
+    it('then a media in a post not yet published shows the "in a post" badge instead', () => {
+      const draft = mountCell(item(false, [{ postId: 'p', title: 'x', status: 'DRAFT' }]))
+      const published = mountCell(
+        item(false, [
+          { postId: 'p', title: 'x', status: 'READY' },
+          { postId: 'q', title: 'y', status: 'PUBLISHED' },
+        ]),
+      )
+
+      expect(draft.find('[data-test="in-post-badge"]').exists()).toBe(true)
+      expect(published.find('[data-test="in-post-badge"]').exists()).toBe(false)
+      expect(mountCell(item(true)).find('[data-test="in-post-badge"]').exists()).toBe(false)
+    })
+
+    it('then, where asked (Social section), a media already in a post is dimmed', () => {
+      const inPost = item(true, [{ postId: 'p', title: 'x', status: 'DRAFT' }])
+
+      expect(mountCell(inPost, true).classes()).toContain('used')
+      expect(mountCell(item(true), true).classes()).not.toContain('used')
+      expect(mountCell(inPost, false).classes()).not.toContain('used')
     })
 
     it('then a media not interesting has no badge', () => {

@@ -33,6 +33,7 @@
             :selection-mode="selectionMode"
             :is-selected="selected.includes(item.mediaId)"
             :selection-index="selectionIndexOf(item.mediaId)"
+            :dim-used="dimUsed"
             :style="{ width: `${cellSize}px`, height: `${cellHeight(item)}px` }"
             @open="emit('open', $event)"
             @toggle-selection="emit('toggleSelection', $event)"
@@ -73,6 +74,8 @@ const props = defineProps<{
    * ("Pic of the day": il giorno).
    */
   captions?: Record<string, string>
+  /** Attenua i media già in un post (sezione "Social") */
+  dimUsed?: boolean
 }>()
 
 const emit = defineEmits<{

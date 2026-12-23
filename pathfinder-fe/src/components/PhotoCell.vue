@@ -1,6 +1,7 @@
 <template>
   <div
     class="photo-wrapper"
+    :class="{ used: dimUsed && showInteresting && inPost }"
     :id="`photo-${item.mediaId}`"
     @pointerdown="onPointerDown"
     @pointerup="onPointerUp"
@@ -32,6 +33,13 @@
       data-test="published-badge"
       aria-label="Pubblicato"
     />
+    <UIcon
+      v-else-if="showInteresting && inPost"
+      name="i-lucide-gallery-horizontal-end"
+      class="published-badge"
+      data-test="in-post-badge"
+      aria-label="In un post"
+    />
     <UButton
       v-if="selectionMode && selectionIndex"
       color="primary"
@@ -56,6 +64,8 @@ const props = defineProps<{
   selectionMode: boolean
   isSelected: boolean
   selectionIndex: number | null
+  /** Sezione "Social": i media già in un post sono attenuati, così risaltano quelli ancora da usare */
+  dimUsed?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -66,6 +76,7 @@ const emit = defineEmits<{
 // Il segno "interessante" serve solo a chi gestisce i contenuti social
 const session = useSessionStore()
 const showInteresting = computed(() => session.can('MANAGE_SOCIAL'))
+const inPost = computed(() => (props.item.posts ?? []).length > 0)
 const published = computed(() => (props.item.posts ?? []).some((p) => p.status === 'PUBLISHED'))
 
 const thumbUrl = computed(() => pickAsset(props.item, ['THUMB_LARGE', 'PREVIEW'])?.url ?? '')
@@ -248,7 +259,12 @@ function onPointerCancel(event: PointerEvent) {
   pointer-events: none;
 }
 
-/* Già pubblicato in un post: accanto alla stella */
+/* Già in un post (attenuato solo nella sezione Social); i badge restano pieni */
+.used .photo {
+  opacity: 0.4;
+}
+
+/* In un post (carosello) o già pubblicato (aereo di carta): accanto alla stella */
 .published-badge {
   position: absolute;
   left: 28px;
