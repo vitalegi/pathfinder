@@ -271,26 +271,39 @@ describe('PhotoViewer', () => {
   })
 
   describe('given the user can edit', () => {
-    describe('when edit is clicked', () => {
+    describe('when the info panel is closed', () => {
+      it('then the pencil is not among the buttons at the top', () => {
+        // when
+        const wrapper = mountViewer(media('p1', 'IMAGE'), false, [], {}, true, { canEdit: true })
+        // then
+        expect(wrapper.find('.edit').exists()).toBe(false)
+      })
+    })
+
+    describe('when edit is clicked in the info panel', () => {
       it('then it asks to edit the current media', async () => {
         // given
         const wrapper = mountViewer(media('p1', 'IMAGE'), false, [], {}, true, { canEdit: true })
+        await wrapper.find('.info').trigger('click')
+        const panel = wrapper.findComponent({ name: 'MediaInfoGlass' })
+        expect(panel.props('editable')).toBe(true)
         // when
-        await wrapper.find('.edit').trigger('click')
+        panel.vm.$emit('edit')
         // then
         expect(wrapper.emitted('edit')).toHaveLength(1)
       })
     })
 
     describe('when the media is in the trash', () => {
-      it('then it cannot be edited', () => {
+      it('then it cannot be edited', async () => {
         // when
         const wrapper = mountViewer(media('p1', 'IMAGE'), false, [], {}, true, {
           canEdit: true,
           trash: true,
         })
+        await wrapper.find('.info').trigger('click')
         // then
-        expect(wrapper.find('.edit').exists()).toBe(false)
+        expect(wrapper.findComponent({ name: 'MediaInfoGlass' }).props('editable')).toBe(false)
       })
     })
   })
@@ -384,11 +397,12 @@ describe('PhotoViewer', () => {
   })
 
   describe('given the user cannot edit', () => {
-    it('then the edit button is hidden', () => {
+    it('then the edit button is hidden', async () => {
       // when
       const wrapper = mountViewer(media('p1', 'IMAGE'))
+      await wrapper.find('.info').trigger('click')
       // then
-      expect(wrapper.find('.edit').exists()).toBe(false)
+      expect(wrapper.findComponent({ name: 'MediaInfoGlass' }).props('editable')).toBe(false)
     })
   })
 

@@ -3,6 +3,16 @@
     <header class="head">
       <h2 class="date">{{ longDate ?? media.filename }}</h2>
       <p v-if="weekdayTime" class="sub">{{ weekdayTime }}</p>
+      <UButton
+        v-if="editable"
+        class="edit"
+        color="neutral"
+        variant="ghost"
+        size="sm"
+        icon="i-lucide-pencil"
+        aria-label="Modifica informazioni"
+        @click="emit('edit')"
+      />
     </header>
 
     <section class="section">
@@ -94,7 +104,11 @@ import {
 const props = defineProps<{
   media: MediaSummaryDto
   tags: ResolvedTag[]
+  /** Mostra la matita per modificare data, posizione e tag */
+  editable?: boolean
 }>()
+
+const emit = defineEmits<{ edit: [] }>()
 
 // Storico nei post per i social, solo per chi li gestisce
 const session = useSessionStore()
@@ -131,9 +145,17 @@ const groups = computed(() =>
 }
 
 .head {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 4px;
+  padding-right: 2.5rem;
+}
+
+.edit {
+  position: absolute;
+  top: 0;
+  right: 0;
 }
 
 .date {
