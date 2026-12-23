@@ -55,12 +55,23 @@ describe('router', () => {
       await router.push('/callback')
     }
 
+    describe('when a link to the old "Pics of the day" section is opened', () => {
+      it('then "Pic of the day" opens on the same media', async () => {
+        await loginWith(['VIEW_MEDIA'])
+
+        await router.push('/pics-of-the-day/m42')
+
+        expect(router.currentRoute.value.name).toBe('pic-of-the-day')
+        expect(router.currentRoute.value.params.mediaId).toBe('m42')
+      })
+    })
+
     describe('when the user cannot see the media', () => {
       it('then the gallery and the sections open the no-access page', async () => {
         await loginWith([])
 
         const reached: unknown[] = []
-        for (const path of ['/', '/gallery/m42', '/pics-of-the-day', '/on-this-day']) {
+        for (const path of ['/', '/gallery/m42', '/pic-of-the-day', '/on-this-day']) {
           await router.push(path)
           reached.push(router.currentRoute.value.name)
         }
@@ -93,9 +104,9 @@ describe('router', () => {
       it('then the gallery opens', async () => {
         await loginWith(['VIEW_MEDIA'])
 
-        await router.push('/pics-of-the-day')
+        await router.push('/pic-of-the-day')
 
-        expect(router.currentRoute.value.name).toBe('pics-of-the-day')
+        expect(router.currentRoute.value.name).toBe('pic-of-the-day')
       })
     })
   })

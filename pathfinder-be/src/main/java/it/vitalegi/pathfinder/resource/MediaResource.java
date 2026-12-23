@@ -8,6 +8,7 @@ import it.vitalegi.pathfinder.dto.DeleteMediaTagValueRequest;
 import it.vitalegi.pathfinder.dto.MediaSearchRequestDto;
 import it.vitalegi.pathfinder.dto.MediaSummaryDto;
 import it.vitalegi.pathfinder.dto.PageResponse;
+import it.vitalegi.pathfinder.dto.PicOfTheDayDto;
 import it.vitalegi.pathfinder.dto.UpdateMediaMetadataRequest;
 import it.vitalegi.pathfinder.service.DownloadLinkService;
 import it.vitalegi.pathfinder.service.MediaDownloadService;
@@ -15,7 +16,7 @@ import it.vitalegi.pathfinder.service.MediaService;
 import it.vitalegi.pathfinder.service.MediaTagService;
 import it.vitalegi.pathfinder.service.MediaMetadataService;
 import it.vitalegi.pathfinder.service.MediaTrashService;
-import it.vitalegi.pathfinder.service.PicsOfTheDayService;
+import it.vitalegi.pathfinder.service.PicOfTheDayService;
 import it.vitalegi.pathfinder.constant.AppZone;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.BadRequestException;
@@ -54,7 +55,7 @@ public class MediaResource {
     @Inject
     MediaTagService mediaTagService;
     @Inject
-    PicsOfTheDayService picsOfTheDayService;
+    PicOfTheDayService picOfTheDayService;
     @Inject
     MediaTrashService mediaTrashService;
     @Inject
@@ -78,14 +79,14 @@ public class MediaResource {
         return mediaService.search(request);
     }
 
-    /** Media del giorno (Europe/Rome), nell'ordine in cui sono stati scelti; vuota se non c'è nessun media. */
+    /** Un media al giorno (Europe/Rome) per l'ultimo anno, dal più recente; vuota se non c'è nessun media. */
     @GET
     @Produces(MediaType.APPLICATION_JSON)
-    @Path("/pics-of-the-day")
+    @Path("/pic-of-the-day")
     @Authenticated
-    public List<MediaSummaryDto> picsOfTheDay() {
+    public List<PicOfTheDayDto> picOfTheDay() {
         authorization.require(Permission.VIEW_MEDIA);
-        return picsOfTheDayService.getPicsOfTheDay(LocalDate.now(AppZone.ROME));
+        return picOfTheDayService.history(LocalDate.now(AppZone.ROME));
     }
 
     /** Data di scatto, posizione e tag (tranne EXIF) modificati dall'app; risponde con il media aggiornato. */

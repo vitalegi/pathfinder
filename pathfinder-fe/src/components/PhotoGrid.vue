@@ -8,7 +8,11 @@
         <h2
           v-if="rows[virtualRow.index]?.kind === 'header'"
           class="gallery-section"
-          :style="{ transform: `translateY(${virtualRow.start}px)`, height: `${SECTION_HEIGHT}px` }"
+          :style="{
+            transform: `translateY(${virtualRow.start}px)`,
+            height: `${SECTION_HEIGHT}px`,
+            ...columnBox,
+          }"
         >
           {{ (rows[virtualRow.index] as HeaderRow).label }}
         </h2>
@@ -19,6 +23,7 @@
             transform: `translateY(${virtualRow.start}px)`,
             gridTemplateColumns: `repeat(${columns}, ${cellSize}px)`,
             gap: `${GAP}px`,
+            ...columnBox,
           }"
         >
           <PhotoCell
@@ -28,7 +33,7 @@
             :selection-mode="selectionMode"
             :is-selected="selected.includes(item.mediaId)"
             :selection-index="selectionIndexOf(item.mediaId)"
-            :style="{ width: `${cellSize}px`, height: `${cellSize}px` }"
+            :style="{ width: `${cellSize}px`, height: `${cellHeight(item)}px` }"
             @open="emit('open', $event)"
             @toggle-selection="emit('toggleSelection', $event)"
           />
@@ -50,7 +55,8 @@ import { useVirtualizer } from '@tanstack/vue-virtual'
 import type { MediaSummaryDto } from '@/types/media'
 import PhotoCell from '@/components/PhotoCell.vue'
 import { useElementWidth } from '@/composables/useElementWidth'
-import { groupByYear } from '@/utils/onThisDay'
+import { buildRows, type GridRow, type HeaderRow, type ItemsRow } from '@/utils/galleryRows'
+import { photoHeight } from '@/utils/picOfTheDay'
 
 const props = defineProps<{
   items: MediaSummaryDto[]
@@ -62,6 +68,11 @@ const props = defineProps<{
   sectionsByYear?: boolean
   /** Testo mostrato quando non c'è nessun media e non ce ne sono altri da caricare. */
   emptyText?: string
+  /**
+   * Una foto per riga, con le sue proporzioni, sotto un'intestazione con il testo dato per ogni media
+   * ("Pic of the day": il giorno).
+   */
+  captions?: Record<string, string>
 }>()
 
 const emit = defineEmits<{
@@ -80,8 +91,12 @@ const DESKTOP_CELL_TARGET = 300
 const scrollEl = ref<HTMLElement | null>(null)
 const containerWidth = useElementWidth(scrollEl)
 
+// Con le intestazioni per media (una foto per riga) la colonna non supera SINGLE_COLUMN_MAX px
+const SINGLE_COLUMN_MAX = 640
+
 const columns = computed(() => {
   const width = containerWidth.value
+  if (props.captions) return 1
   if (width <= 0) return 3
   if (width < MOBILE_BREAKPOINT) return 3
   return Math.max(3, Math.floor((width + GAP) / (DESKTOP_CELL_TARGET + GAP)))
@@ -90,43 +105,33 @@ const columns = computed(() => {
 const cellSize = computed(() => {
   const width = containerWidth.value
   if (width <= 0 || columns.value <= 0) return 0
+  if (props.captions) return Math.min(width, SINGLE_COLUMN_MAX)
   return Math.floor((width - GAP * (columns.value - 1)) / columns.value)
 })
 
+// Con una foto per riga la colonna sta al centro, e l'intestazione è allineata alla foto
+const columnBox = computed(() => {
+  if (!props.captions) return {}
+  const offset = Math.max(0, Math.floor((containerWidth.value - cellSize.value) / 2))
+  return { left: `${offset}px`, width: `${cellSize.value}px` }
+})
+
+/** Altezza della cella: quadrata nella griglia, con le proporzioni della foto quando ce n'è una per riga. */
+function cellHeight(item: MediaSummaryDto): number {
+  return props.captions ? photoHeight(item, cellSize.value) : cellSize.value
+}
+
 const rowHeight = computed(() => cellSize.value + GAP)
 
-// --- Righe: ogni riga virtuale contiene `columns` foto ---
-function chunk<T>(arr: T[], size: number): T[][] {
-  if (size <= 0) return []
-  const result: T[][] = []
-  for (let i = 0; i < arr.length; i += size) {
-    result.push(arr.slice(i, i + size))
-  }
-  return result
-}
-
-// Le righe virtuali sono intestazioni di sezione (anno) oppure righe di `columns` foto
-interface HeaderRow {
-  kind: 'header'
-  label: string
-}
-interface ItemsRow {
-  kind: 'items'
-  items: MediaSummaryDto[]
-}
-type GridRow = HeaderRow | ItemsRow
-
+// --- Righe: intestazioni e righe di `columns` foto (una per riga con le didascalie) ---
 const SECTION_HEIGHT = 44
 
-const rows = computed<GridRow[]>(() => {
-  const toItemRows = (items: MediaSummaryDto[]): GridRow[] =>
-    chunk(items, columns.value).map((items) => ({ kind: 'items', items }))
-  if (!props.sectionsByYear) return toItemRows(props.items)
-  return groupByYear(props.items).flatMap((section) => [
-    { kind: 'header', label: String(section.year) } satisfies GridRow,
-    ...toItemRows(section.items),
-  ])
-})
+const rows = computed<GridRow[]>(() =>
+  buildRows(props.items, columns.value, {
+    sectionsByYear: props.sectionsByYear,
+    captions: props.captions,
+  }),
+)
 
 function selectionIndexOf(mediaId: string): number | null {
   const index = props.selected.indexOf(mediaId)
@@ -147,8 +152,12 @@ const rowVirtualizer = useVirtualizer(
   computed(() => ({
     count: rows.value.length,
     getScrollElement: () => scrollEl.value,
-    estimateSize: (index: number) =>
-      rows.value[index]?.kind === 'header' ? SECTION_HEIGHT : rowHeight.value,
+    estimateSize: (index: number) => {
+      const row = rows.value[index]
+      if (row?.kind === 'header') return SECTION_HEIGHT
+      if (props.captions && row?.items[0]) return cellHeight(row.items[0]) + GAP
+      return rowHeight.value
+    },
     overscan: 6,
   })),
 )
@@ -162,6 +171,14 @@ const rowVirtualizer = useVirtualizer(
 // Con le sezioni per anno, cambiare il numero di colonne sposta le intestazioni
 // su altri indici: anche in quel caso le altezze in cache non valgono più.
 watch([rowHeight, columns], () => rowVirtualizer.value.measure())
+// Con una foto per riga ogni riga ha la sua altezza: se un media sparisce (Cestino) le righe seguenti
+// cambiano indice e le altezze in cache non valgono più
+watch(
+  () => props.items,
+  () => {
+    if (props.captions) rowVirtualizer.value.measure()
+  },
+)
 
 // --- Trigger caricamento pagina successiva ---
 // Sostituisce il vecchio IntersectionObserver su un sentinel: qui il

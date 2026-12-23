@@ -15,8 +15,8 @@ describe('galleryRoutes', () => {
   describe('given a section with an optional media in its path', () => {
     it('then grid and viewer use the same route', () => {
       expect(gridRoute('onThisDay')).toEqual({ name: 'on-this-day', params: {} })
-      expect(viewerRoute('picsOfTheDay', 'm42')).toEqual({
-        name: 'pics-of-the-day',
+      expect(viewerRoute('picOfTheDay', 'm42')).toEqual({
+        name: 'pic-of-the-day',
         params: { mediaId: 'm42' },
       })
     })

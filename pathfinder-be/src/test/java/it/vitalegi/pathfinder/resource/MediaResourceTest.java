@@ -13,9 +13,10 @@ import it.vitalegi.pathfinder.service.DownloadLinkService;
 import it.vitalegi.pathfinder.service.MediaDownloadService;
 import it.vitalegi.pathfinder.service.MediaService;
 import it.vitalegi.pathfinder.service.MediaTagService;
-import it.vitalegi.pathfinder.service.PicsOfTheDayService;
+import it.vitalegi.pathfinder.service.PicOfTheDayService;
 import it.vitalegi.pathfinder.constant.Kind;
 import it.vitalegi.pathfinder.dto.MediaSummaryDto;
+import it.vitalegi.pathfinder.dto.PicOfTheDayDto;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -51,7 +52,7 @@ class MediaResourceTest {
     @InjectMock
     MediaDownloadService mediaDownloadService;
     @InjectMock
-    PicsOfTheDayService picsOfTheDayService;
+    PicOfTheDayService picOfTheDayService;
 
     @Test
     void search_noToken_401() {
@@ -84,41 +85,42 @@ class MediaResourceTest {
     }
 
     @Test
-    void picsOfTheDay_noToken_401() {
+    void picOfTheDay_noToken_401() {
         given() //
                 .when() //
-                .get("/media/pics-of-the-day") //
+                .get("/media/pic-of-the-day") //
                 .then().statusCode(401);
 
-        verify(picsOfTheDayService, never()).getPicsOfTheDay(any());
+        verify(picOfTheDayService, never()).history(any());
     }
 
     @Test
     @TestSecurity(user = "test-user", roles = {Authorization.ADMIN_GROUP})
     @OidcSecurity(claims = {@Claim(key = "sub", value = "test-user"), @Claim(key = "email", value = "test@example.com")})
-    void picsOfTheDay_validToken_returnsTodaysMediaInRomeTime() {
+    void picOfTheDay_validToken_returnsTheHistoryUpToTodayInRomeTime() {
         var mediaId = UUID.randomUUID();
         var media = new MediaSummaryDto(mediaId, "a.jpg", Kind.IMAGE, null, null, null, Instant.parse("2024-01-01T00:00:00Z"), 1, 2, 3L, null, "image/jpeg", List.of(), List.of(), null);
-        when(picsOfTheDayService.getPicsOfTheDay(any())).thenReturn(List.of(media));
+        when(picOfTheDayService.history(any())).thenReturn(List.of(new PicOfTheDayDto(LocalDate.parse("2026-12-13"), media)));
 
         given() //
                 .when() //
-                .get("/media/pics-of-the-day") //
+                .get("/media/pic-of-the-day") //
                 .then().statusCode(200) //
-                .body("[0].mediaId", org.hamcrest.Matchers.equalTo(mediaId.toString()));
+                .body("[0].day", org.hamcrest.Matchers.equalTo("2026-12-13")) //
+                .body("[0].media.mediaId", org.hamcrest.Matchers.equalTo(mediaId.toString()));
 
-        verify(picsOfTheDayService, times(1)).getPicsOfTheDay(LocalDate.now(ZoneId.of("Europe/Rome")));
+        verify(picOfTheDayService, times(1)).history(LocalDate.now(ZoneId.of("Europe/Rome")));
     }
 
     @Test
     @TestSecurity(user = "test-user", roles = {Authorization.ADMIN_GROUP})
     @OidcSecurity(claims = {@Claim(key = "sub", value = "test-user"), @Claim(key = "email", value = "test@example.com")})
-    void picsOfTheDay_noMedia_emptyList() {
-        when(picsOfTheDayService.getPicsOfTheDay(any())).thenReturn(List.of());
+    void picOfTheDay_noMedia_emptyList() {
+        when(picOfTheDayService.history(any())).thenReturn(List.of());
 
         given() //
                 .when() //
-                .get("/media/pics-of-the-day") //
+                .get("/media/pic-of-the-day") //
                 .then().statusCode(200) //
                 .body("size()", org.hamcrest.Matchers.equalTo(0));
     }

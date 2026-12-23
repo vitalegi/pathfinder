@@ -10,7 +10,7 @@ vi.mock('@/api', () => ({
 const { updateMediaMetadata } = await import('../mediaMetadata')
 const { useMediaStore } = await import('@/stores/media')
 const { useOnThisDayStore } = await import('@/stores/onThisDay')
-const { usePicsOfTheDayStore } = await import('@/stores/picsOfTheDay')
+const { usePicOfTheDayStore } = await import('@/stores/picOfTheDay')
 const { useTagsStore } = await import('@/stores/tags')
 
 function media(mediaId: string, filename = 'old.jpg'): MediaSummaryDto {
@@ -25,7 +25,7 @@ describe('mediaMetadata', () => {
     json.mockReset()
     useMediaStore().items = [media('a'), media('b')]
     useOnThisDayStore().items = [media('a')]
-    usePicsOfTheDayStore().items = [media('c'), media('a')]
+    usePicOfTheDayStore().items = [media('c'), media('a')]
   })
 
   describe('given a media shown in several sections', () => {
@@ -39,7 +39,7 @@ describe('mediaMetadata', () => {
         expect(updated.filename).toBe('updated.jpg')
         expect(useMediaStore().items.map((m) => m.filename)).toEqual(['updated.jpg', 'old.jpg'])
         expect(useOnThisDayStore().items[0]!.filename).toBe('updated.jpg')
-        expect(usePicsOfTheDayStore().items.map((m) => m.filename)).toEqual([
+        expect(usePicOfTheDayStore().items.map((m) => m.filename)).toEqual([
           'old.jpg',
           'updated.jpg',
         ])
