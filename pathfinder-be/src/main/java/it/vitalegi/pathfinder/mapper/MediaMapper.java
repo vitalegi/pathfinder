@@ -27,6 +27,17 @@ public interface MediaMapper {
     @Select("SELECT * FROM media WHERE media_id = #{mediaId}")
     Media findById(@Param("mediaId") UUID mediaId);
 
+    /**
+     * Primo media fuori dal Cestino con id maggiore o uguale a quello dato. Gli id sono UUID casuali: partendo da un
+     * UUID casuale si sceglie un media a caso con una sola lettura dell'indice della chiave primaria.
+     */
+    @Select("SELECT * FROM media WHERE deleted_at IS NULL AND media_id >= #{from} ORDER BY media_id LIMIT 1")
+    Media findFirstFrom(@Param("from") UUID from);
+
+    /** Primo media fuori dal Cestino nell'ordine degli id. */
+    @Select("SELECT * FROM media WHERE deleted_at IS NULL ORDER BY media_id LIMIT 1")
+    Media findFirst();
+
     /** Media nel Cestino eliminati prima dell'istante dato (scaduti). */
     @Select("SELECT * FROM media WHERE deleted_at < #{before}")
     List<Media> findDeletedBefore(@Param("before") Instant before);

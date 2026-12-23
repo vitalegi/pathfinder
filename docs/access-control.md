@@ -21,7 +21,7 @@ dà permessi. La logica è in `pathfinder-be/.../auth/rbac/Authorization`.
 
 | Permesso | Endpoint |
 |---|---|
-| `VIEW_MEDIA` | `POST /media/search`, `GET /media/pic-of-the-day`, `GET /tags` |
+| `VIEW_MEDIA` | `POST /media/search`, `GET /media/pic-of-the-day`, `GET /media/random`, `GET /media/{mediaId}`, `GET /tags` |
 | `DOWNLOAD_MEDIA` | `POST /media/download/link` |
 | `EDIT_MEDIA` | `PUT /media/{mediaId}/metadata`, `POST /media/tag`, `DELETE /media/tag` |
 | `DELETE_MEDIA` | `POST /media/delete`, `POST /media/restore`, `POST /media/purge`, `GET /media/trash` |

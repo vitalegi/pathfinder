@@ -45,6 +45,7 @@ describe('GalleryToolbar', () => {
       const wrapper = mountToolbar(['VIEW_MEDIA'])
 
       expect(wrapper.text()).toContain('Galleria')
+      expect(wrapper.text()).toContain('Mi sento fortunato')
       expect(wrapper.text()).not.toContain('Cestino')
     })
   })

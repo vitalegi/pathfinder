@@ -11,6 +11,7 @@ const { updateMediaMetadata } = await import('../mediaMetadata')
 const { useMediaStore } = await import('@/stores/media')
 const { useOnThisDayStore } = await import('@/stores/onThisDay')
 const { usePicOfTheDayStore } = await import('@/stores/picOfTheDay')
+const { useLuckyStore } = await import('@/stores/lucky')
 const { useTagsStore } = await import('@/stores/tags')
 
 function media(mediaId: string, filename = 'old.jpg'): MediaSummaryDto {
@@ -26,6 +27,7 @@ describe('mediaMetadata', () => {
     useMediaStore().items = [media('a'), media('b')]
     useOnThisDayStore().items = [media('a')]
     usePicOfTheDayStore().items = [media('c'), media('a')]
+    useLuckyStore().items = [media('a')]
   })
 
   describe('given a media shown in several sections', () => {
@@ -43,6 +45,7 @@ describe('mediaMetadata', () => {
           'old.jpg',
           'updated.jpg',
         ])
+        expect(useLuckyStore().items[0]!.filename).toBe('updated.jpg')
       })
 
       it('then the tags are reloaded, so new tags and values can be resolved', async () => {

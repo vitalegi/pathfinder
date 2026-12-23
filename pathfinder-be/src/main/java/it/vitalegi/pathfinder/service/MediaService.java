@@ -20,6 +20,7 @@ import jakarta.ws.rs.BadRequestException;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -92,6 +93,25 @@ public class MediaService {
         }
 
         return new PageResponse<>(items, nextCursor);
+    }
+
+    /** Un media a caso fuori dal Cestino ("Mi sento fortunato"), vuoto se non ce ne sono. */
+    public Optional<MediaSummaryDto> random() {
+        return random(UUID.randomUUID());
+    }
+
+    /** Il media che segue il punto dato nell'ordine degli id: con un punto casuale, un media a caso. */
+    Optional<MediaSummaryDto> random(UUID from) {
+        return mediaRepository.findFirstFromWrapping(from).map(this::toSummary);
+    }
+
+    /** Il media con l'id dato, vuoto se non esiste o è nel Cestino. */
+    public Optional<MediaSummaryDto> summary(UUID mediaId) {
+        return mediaRepository.findById(mediaId).filter(media -> media.deletedAt() == null).map(this::toSummary);
+    }
+
+    private MediaSummaryDto toSummary(Media media) {
+        return toSummaries(List.of(media)).getFirst();
     }
 
     /** Media con asset (URL firmati) e tag, nello stesso ordine della lista ricevuta. */

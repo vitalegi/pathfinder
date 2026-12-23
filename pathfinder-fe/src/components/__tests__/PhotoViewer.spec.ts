@@ -63,7 +63,7 @@ function mountViewer(
   selected: string[] = [],
   neighbours: { prevMedia?: MediaSummaryDto; nextMedia?: MediaSummaryDto } = {},
   canDownload = true,
-  extra: { canDelete?: boolean; canEdit?: boolean; trash?: boolean } = {},
+  extra: { canDelete?: boolean; canEdit?: boolean; trash?: boolean; lucky?: boolean } = {},
 ) {
   return mount(PhotoViewer, {
     props: {
@@ -284,6 +284,46 @@ describe('PhotoViewer', () => {
         // then
         expect(wrapper.find('.edit').exists()).toBe(false)
       })
+    })
+  })
+
+  describe('given "Mi sento fortunato"', () => {
+    describe('when "Più fortunato" is pressed', () => {
+      it('then it asks for the next media', async () => {
+        // given
+        const wrapper = mountViewer(
+          media('p1', 'IMAGE'),
+          false,
+          [],
+          { nextMedia: media('p2', 'IMAGE') },
+          true,
+          {
+            lucky: true,
+          },
+        )
+        // when
+        await wrapper.find('.lucky').trigger('click')
+        // then
+        expect(wrapper.emitted('next')).toHaveLength(1)
+      })
+    })
+
+    describe('when the next media is not ready yet', () => {
+      it('then "Più fortunato" is disabled', () => {
+        // when
+        const wrapper = mountViewer(media('p1', 'IMAGE'), false, [], {}, true, { lucky: true })
+        // then
+        expect(wrapper.find('.lucky').attributes('disabled')).toBeDefined()
+      })
+    })
+  })
+
+  describe('given another section', () => {
+    it('then there is no "Più fortunato"', () => {
+      // when
+      const wrapper = mountViewer(media('p1', 'IMAGE'))
+      // then
+      expect(wrapper.find('.lucky').exists()).toBe(false)
     })
   })
 

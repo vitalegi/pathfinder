@@ -27,6 +27,11 @@ public class MediaRepository {
         return Optional.ofNullable(mapper.findById(mediaId));
     }
 
+    /** Il primo media fuori dal Cestino da `from` in poi, ripartendo dall'inizio dopo l'ultimo. */
+    public Optional<Media> findFirstFromWrapping(UUID from) {
+        return Optional.ofNullable(mapper.findFirstFrom(from)).or(() -> Optional.ofNullable(mapper.findFirst()));
+    }
+
     public void softDelete(List<UUID> mediaIds, Instant deletedAt) {
         if (!mediaIds.isEmpty()) {
             mapper.softDelete(mediaIds, deletedAt);

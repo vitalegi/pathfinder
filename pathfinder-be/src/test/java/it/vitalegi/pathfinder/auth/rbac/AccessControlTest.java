@@ -55,6 +55,15 @@ class AccessControlTest {
 
     @Test
     @TestSecurity(user = "no-groups", roles = {})
+    void given_aUserWithoutGroups_when_readingARandomMediaOrAMediaById_then_forbidden() {
+        given().when().get("/media/random").then().statusCode(403);
+        given().when().get("/media/" + UUID.randomUUID()).then().statusCode(403);
+        verify(mediaService, never()).random();
+        verify(mediaService, never()).summary(any());
+    }
+
+    @Test
+    @TestSecurity(user = "no-groups", roles = {})
     void given_aUserWithoutGroups_when_readingTags_then_forbidden() {
         given().when().get("/tags").then().statusCode(403);
         verifyNoInteractions(tagService);

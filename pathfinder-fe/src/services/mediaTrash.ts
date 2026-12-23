@@ -2,6 +2,7 @@ import { api } from '@/api'
 import { useMediaStore } from '@/stores/media'
 import { useOnThisDayStore } from '@/stores/onThisDay'
 import { usePicOfTheDayStore } from '@/stores/picOfTheDay'
+import { useLuckyStore } from '@/stores/lucky'
 import { useTrashStore } from '@/stores/trash'
 import type { MediaSummaryDto } from '@/types/media'
 
@@ -21,6 +22,8 @@ export async function deleteMedia(mediaIds: string[]): Promise<void> {
   gallery.items = without(gallery.items, mediaIds)
   onThisDay.items = without(onThisDay.items, mediaIds)
   picOfTheDay.items = without(picOfTheDay.items, mediaIds)
+  const lucky = useLuckyStore()
+  lucky.items = without(lucky.items, mediaIds)
   useTrashStore().loaded = false
 }
 

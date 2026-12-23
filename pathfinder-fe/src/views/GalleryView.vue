@@ -35,6 +35,7 @@
     :can-delete="session.can('DELETE_MEDIA')"
     :can-edit="session.can('EDIT_MEDIA')"
     :trash="isTrash"
+    :lucky="isLucky"
     @close="closePhoto"
     @edit="editOpen = true"
     @prev="goToOffset(-1)"
@@ -105,6 +106,7 @@ import MediaEditForm from '@/components/MediaEditForm.vue'
 import { useMediaStore } from '@/stores/media'
 import { useOnThisDayStore } from '@/stores/onThisDay'
 import { usePicOfTheDayStore } from '@/stores/picOfTheDay'
+import { useLuckyStore } from '@/stores/lucky'
 import { formatPicDay } from '@/utils/picOfTheDay'
 import { useSessionStore } from '@/stores/session'
 import { useTrashStore } from '@/stores/trash'
@@ -125,6 +127,7 @@ import { gridRoute, viewerRoute, type GalleryMode } from '@/utils/galleryRoutes'
  * picOfTheDay: "Pic of the day", un media al giorno scelto dal backend (storico di un anno), uno per riga
  *   sotto la data, senza filtri
  * trash:     Cestino, i media eliminati (si ripristinano o si eliminano definitivamente), senza filtri
+ * lucky:     "Mi sento fortunato", media a caso direttamente nel viewer; avanti = un altro a caso, indietro = quelli già usciti
  */
 type Mode = GalleryMode
 const props = withDefaults(defineProps<{ mediaId?: string; mode?: Mode }>(), {
@@ -138,17 +141,20 @@ const mediaStore = useMediaStore()
 const session = useSessionStore()
 const onThisDayStore = useOnThisDayStore()
 const picOfTheDayStore = usePicOfTheDayStore()
+const luckyStore = useLuckyStore()
 const trashStore = useTrashStore()
 const toast = useToast()
 
 const isGallery = computed(() => props.mode === 'gallery')
 const isOnThisDay = computed(() => props.mode === 'onThisDay')
 const isTrash = computed(() => props.mode === 'trash')
+const isLucky = computed(() => props.mode === 'lucky')
 // Lista mostrata: gli store espongono gli stessi campi per griglia e viewer
 const list = computed(() => {
   if (props.mode === 'onThisDay') return onThisDayStore
   if (props.mode === 'picOfTheDay') return picOfTheDayStore
   if (props.mode === 'trash') return trashStore
+  if (props.mode === 'lucky') return luckyStore
   return mediaStore
 })
 // "Pic of the day": la data sopra ogni foto
@@ -165,6 +171,7 @@ const picCaptions = computed(() => {
 const toolbarTitle = computed(() => {
   if (props.mode === 'picOfTheDay') return 'Pic of the day'
   if (props.mode === 'trash') return 'Cestino'
+  if (props.mode === 'lucky') return 'Mi sento fortunato'
   if (props.mode === 'onThisDay' && onThisDayStore.day)
     return `Accadde oggi · ${formatDayLabel(onThisDayStore.day)}`
   return undefined
@@ -174,6 +181,7 @@ const emptyText = computed(() => {
   if (props.mode === 'picOfTheDay')
     return picOfTheDayStore.error ?? 'Non ci sono ancora foto o video'
   if (props.mode === 'trash') return trashStore.error ?? 'Il Cestino è vuoto'
+  if (props.mode === 'lucky') return luckyStore.error ?? 'Non ci sono ancora foto o video'
   return undefined
 })
 
@@ -222,6 +230,10 @@ onMounted(async () => {
   // Il Cestino si rilegge sempre: il backend elimina definitivamente i media scaduti
   if (isTrash.value) {
     await trashStore.load()
+    return
+  }
+  if (isLucky.value) {
+    await startLucky()
     return
   }
   if (!isGallery.value) {
@@ -302,6 +314,15 @@ async function goToOffset(offset: number) {
   const nextIndex = currentIndex.value + offset
   if (nextIndex < 0) return
 
+  // "Mi sento fortunato" ha sempre il media successivo già pronto: ci si sposta subito e si prepara il prossimo
+  if (isLucky.value) {
+    const target = list.value.items[nextIndex]
+    if (!target) return
+    router.replace(viewerRoute('lucky', target.mediaId))
+    if (nextIndex === list.value.items.length - 1) void list.value.fetchNextPage()
+    return
+  }
+
   // Se siamo vicini alla fine di quello che abbiamo caricato, carichiamo
   // subito la pagina successiva così "avanti" non resta mai bloccato.
   if (nextIndex >= list.value.items.length - 1 && list.value.hasMore) {
@@ -313,6 +334,20 @@ async function goToOffset(offset: number) {
 
   router.replace({ ...viewerRoute(props.mode, target.mediaId), query: route.query })
 }
+
+// "Mi sento fortunato": ogni visita riparte (dal media del link, se c'è) e apre subito il viewer
+async function startLucky() {
+  const first = await luckyStore.start(props.mediaId)
+  if (first && first !== props.mediaId) router.replace(viewerRoute('lucky', first))
+}
+
+// Dal menu si può riaprire la sezione mentre il viewer è aperto: si riparte con un altro media
+watch(
+  () => props.mediaId,
+  (mediaId) => {
+    if (isLucky.value && mediaId === undefined && !luckyStore.loading) void startLucky()
+  },
+)
 
 function loadMore() {
   void list.value.fetchNextPage()

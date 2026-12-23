@@ -11,6 +11,7 @@ const { deleteMedia, purgeMedia, restoreMedia } = await import('../mediaTrash')
 const { useMediaStore } = await import('@/stores/media')
 const { useOnThisDayStore } = await import('@/stores/onThisDay')
 const { usePicOfTheDayStore } = await import('@/stores/picOfTheDay')
+const { useLuckyStore } = await import('@/stores/lucky')
 const { useTrashStore } = await import('@/stores/trash')
 
 function items(...ids: string[]): MediaSummaryDto[] {
@@ -33,6 +34,7 @@ describe('mediaTrash', () => {
       useMediaStore().items = items('a', 'b')
       useOnThisDayStore().items = items('a', 'c')
       usePicOfTheDayStore().items = items('b', 'a')
+      useLuckyStore().items = items('a', 'b')
       useTrashStore().items = items('z')
       useTrashStore().loaded = true
     })
@@ -45,6 +47,7 @@ describe('mediaTrash', () => {
         expect(ids(useMediaStore())).toEqual(['b'])
         expect(ids(useOnThisDayStore())).toEqual(['c'])
         expect(ids(usePicOfTheDayStore())).toEqual(['b'])
+        expect(ids(useLuckyStore())).toEqual(['b'])
         expect(useTrashStore().loaded).toBe(false)
       })
     })
