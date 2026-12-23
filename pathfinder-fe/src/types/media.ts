@@ -36,6 +36,8 @@ export interface MediaSummaryDto {
   contentType: string | null
   assets: MediaAssetDto[]
   tags: MediaTagValueDto[]
+  /** Segnato come candidato per i social ("Interessante") */
+  interesting: boolean
 }
 
 /** Media uscito come "Pic of the day" nel giorno dato (ISO, Europe/Rome). */
@@ -68,6 +70,8 @@ export interface MediaSearchRequestDto {
   /** 1-12, insieme a takenDay: media scattati in quel giorno di qualunque anno (Europe/Rome) */
   takenMonth: number | null
   takenDay: number | null
+  /** true: solo i media segnati come "interessanti" per i social */
+  interesting: boolean | null
 }
 
 /** Richiesta senza filtri: base da completare con i campi che servono. */
@@ -90,6 +94,7 @@ export function emptySearchRequest(): MediaSearchRequestDto {
     pageSize: null,
     takenMonth: null,
     takenDay: null,
+    interesting: null,
   }
 }
 
@@ -117,4 +122,5 @@ export interface FilterPayload {
   kind: Kind[]
   takenFrom: string | null
   takenTo: string | null
+  interesting: boolean
 }

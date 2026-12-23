@@ -9,5 +9,7 @@ public enum Permission {
     /** Aggiunta e rimozione dei tag inseriti dall'utente. */
     EDIT_MEDIA,
     /** Eliminazione dei media, Cestino, ripristino ed eliminazione definitiva. */
-    DELETE_MEDIA
+    DELETE_MEDIA,
+    /** Contenuti social: media "interessanti" (e in seguito i post da pubblicare). */
+    MANAGE_SOCIAL
 }

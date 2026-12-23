@@ -3,6 +3,7 @@ import { useMediaStore } from '@/stores/media'
 import { useOnThisDayStore } from '@/stores/onThisDay'
 import { usePicOfTheDayStore } from '@/stores/picOfTheDay'
 import { useLuckyStore } from '@/stores/lucky'
+import { useSocialStore } from '@/stores/social'
 import { useTagsStore } from '@/stores/tags'
 import type { MediaSummaryDto } from '@/types/media'
 import type { UpdateMediaMetadataRequest } from '@/utils/metadataEdit'
@@ -35,6 +36,8 @@ export async function updateMediaMetadata(
   picOfTheDay.items = replace(picOfTheDay.items, updated)
   const lucky = useLuckyStore()
   lucky.items = replace(lucky.items, updated)
+  const social = useSocialStore()
+  social.items = replace(social.items, updated)
 
   await useTagsStore().fetchTags(true)
   return updated

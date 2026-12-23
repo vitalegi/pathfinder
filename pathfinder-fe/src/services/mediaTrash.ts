@@ -3,6 +3,7 @@ import { useMediaStore } from '@/stores/media'
 import { useOnThisDayStore } from '@/stores/onThisDay'
 import { usePicOfTheDayStore } from '@/stores/picOfTheDay'
 import { useLuckyStore } from '@/stores/lucky'
+import { useSocialStore } from '@/stores/social'
 import { useTrashStore } from '@/stores/trash'
 import type { MediaSummaryDto } from '@/types/media'
 
@@ -24,6 +25,8 @@ export async function deleteMedia(mediaIds: string[]): Promise<void> {
   picOfTheDay.items = without(picOfTheDay.items, mediaIds)
   const lucky = useLuckyStore()
   lucky.items = without(lucky.items, mediaIds)
+  const social = useSocialStore()
+  social.items = without(social.items, mediaIds)
   useTrashStore().loaded = false
 }
 
@@ -37,6 +40,7 @@ export async function restoreMedia(mediaIds: string[]): Promise<void> {
   useMediaStore().reset()
   useOnThisDayStore().day = null
   usePicOfTheDayStore().day = null
+  useSocialStore().loaded = false
 }
 
 /** Elimina definitivamente i media (solo quelli nel Cestino). */

@@ -16,6 +16,7 @@ import it.vitalegi.pathfinder.service.MediaService;
 import it.vitalegi.pathfinder.service.MediaTagService;
 import it.vitalegi.pathfinder.service.MediaMetadataService;
 import it.vitalegi.pathfinder.service.MediaTrashService;
+import it.vitalegi.pathfinder.service.MediaInterestingService;
 import it.vitalegi.pathfinder.service.PicOfTheDayService;
 import it.vitalegi.pathfinder.constant.AppZone;
 import jakarta.inject.Inject;
@@ -59,6 +60,8 @@ public class MediaResource {
     PicOfTheDayService picOfTheDayService;
     @Inject
     MediaTrashService mediaTrashService;
+    @Inject
+    MediaInterestingService mediaInterestingService;
     @Inject
     MediaMetadataService mediaMetadataService;
     @Inject
@@ -139,6 +142,30 @@ public class MediaResource {
     public void removeTag(DeleteMediaTagValueRequest request) {
         authorization.require(Permission.EDIT_MEDIA);
         mediaTagService.removeUserTag(request.mediaId(), request.tagId());
+    }
+
+    /** Social: segna i media come "interessanti". */
+    @POST
+    @Path("/interesting/add")
+    @Authenticated
+    @Consumes(MediaType.APPLICATION_JSON)
+    public Response markInteresting(List<UUID> mediaIds) {
+        authorization.require(Permission.MANAGE_SOCIAL);
+        requireIds(mediaIds);
+        mediaInterestingService.mark(mediaIds);
+        return Response.noContent().build();
+    }
+
+    /** Social: toglie il segno "interessante". */
+    @POST
+    @Path("/interesting/remove")
+    @Authenticated
+    @Consumes(MediaType.APPLICATION_JSON)
+    public Response unmarkInteresting(List<UUID> mediaIds) {
+        authorization.require(Permission.MANAGE_SOCIAL);
+        requireIds(mediaIds);
+        mediaInterestingService.unmark(mediaIds);
+        return Response.noContent().build();
     }
 
     /** Sposta i media nel Cestino. */

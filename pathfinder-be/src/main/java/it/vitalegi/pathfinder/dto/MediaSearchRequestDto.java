@@ -23,7 +23,8 @@ public record MediaSearchRequestDto(
         String cursor,
         Integer pageSize,
         Integer takenMonth, // 1-12, insieme a takenDay: media scattati in quel giorno di qualunque anno (Europe/Rome)
-        Integer takenDay    // 1-31
+        Integer takenDay,   // 1-31
+        Boolean interesting // true: solo i media segnati come "interessanti" per i social
 ) {
     public record TagFilterDto(UUID tagId, List<String> values) {
     }

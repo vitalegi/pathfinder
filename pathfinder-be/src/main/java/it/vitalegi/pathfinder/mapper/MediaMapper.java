@@ -46,6 +46,12 @@ public interface MediaMapper {
     List<Media> findTrash(@Param("cursorDeletedAt") Instant cursorDeletedAt, @Param("cursorMediaId") UUID cursorMediaId,
                           @Param("limit") int limit);
 
+    /** XML: segna come "interessanti" i media indicati non ancora segnati. */
+    void markInteresting(@Param("mediaIds") List<UUID> mediaIds, @Param("at") Instant at);
+
+    /** XML: toglie il segno "interessante" ai media indicati. */
+    void unmarkInteresting(@Param("mediaIds") List<UUID> mediaIds);
+
     /** XML: sposta nel Cestino i media indicati non ancora eliminati. */
     void softDelete(@Param("mediaIds") List<UUID> mediaIds, @Param("deletedAt") Instant deletedAt);
 

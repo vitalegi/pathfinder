@@ -50,6 +50,14 @@ const router = createRouter({
       meta: { requiresAuth: true },
       props: (route) => ({ mediaId: route.params.mediaId || undefined, mode: 'lucky' }),
     },
+    // Social (issue #76): media "interessanti" per i post, solo con il permesso MANAGE_SOCIAL
+    {
+      path: '/social/:mediaId?',
+      name: 'social',
+      component: GalleryView,
+      meta: { requiresAuth: true, permission: 'MANAGE_SOCIAL' },
+      props: (route) => ({ mediaId: route.params.mediaId || undefined, mode: 'social' }),
+    },
     // Cestino: solo con il permesso DELETE_MEDIA
     {
       path: '/trash/:mediaId?',

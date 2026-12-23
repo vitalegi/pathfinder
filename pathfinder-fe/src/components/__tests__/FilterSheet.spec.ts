@@ -10,6 +10,8 @@ const { default: FilterSheet } = await import('../FilterSheet.vue')
 type Props = {
   takenFrom?: string | null
   takenTo?: string | null
+  interesting?: boolean
+  canSocial?: boolean
 }
 
 async function openSheet(props: Props = {}) {
@@ -21,6 +23,8 @@ async function openSheet(props: Props = {}) {
       kind: [],
       takenFrom: props.takenFrom ?? null,
       takenTo: props.takenTo ?? null,
+      interesting: props.interesting ?? false,
+      canSocial: props.canSocial ?? false,
     },
     attachTo: document.body,
     global: { plugins: [ui] },
@@ -33,13 +37,49 @@ async function openSheet(props: Props = {}) {
 }
 
 function applied({ wrapper }: Awaited<ReturnType<typeof openSheet>>) {
-  return wrapper.emitted('apply')?.[0]?.[0] as { takenFrom: string | null; takenTo: string | null }
+  return wrapper.emitted('apply')?.[0]?.[0] as {
+    takenFrom: string | null
+    takenTo: string | null
+    interesting: boolean
+  }
 }
 
 describe('FilterSheet', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
     document.body.innerHTML = ''
+  })
+
+  describe('given a user who manages the social content', () => {
+    describe('when "Solo interessanti" is checked and applied', () => {
+      it('then only the interesting media are asked for', async () => {
+        const sheet = await openSheet({ canSocial: true })
+
+        await sheet.page.find('[data-test="only-interesting"]').trigger('click')
+        await sheet.page.find('[data-test="apply"]').trigger('click')
+
+        expect(applied(sheet)).toMatchObject({ interesting: true })
+      })
+    })
+
+    describe('when the filters are reset and applied', () => {
+      it('then the "Solo interessanti" filter is removed too', async () => {
+        const sheet = await openSheet({ canSocial: true, interesting: true })
+
+        await sheet.page.find('[data-test="reset"]').trigger('click')
+        await sheet.page.find('[data-test="apply"]').trigger('click')
+
+        expect(applied(sheet)).toMatchObject({ interesting: false })
+      })
+    })
+  })
+
+  describe('given a user who cannot manage the social content', () => {
+    it('then the "Social" filter is not shown', async () => {
+      const sheet = await openSheet()
+
+      expect(sheet.page.find('[data-test="only-interesting"]').exists()).toBe(false)
+    })
   })
 
   describe('given no dates', () => {

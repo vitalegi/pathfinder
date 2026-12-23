@@ -88,6 +88,9 @@ const sectionItems = computed<DropdownMenuItem[]>(() =>
       to: { name: 'lucky' },
       routeName: 'lucky',
     },
+    ...(session.can('MANAGE_SOCIAL')
+      ? [{ label: 'Social', icon: 'i-lucide-star', to: { name: 'social' }, routeName: 'social' }]
+      : []),
     ...(session.can('DELETE_MEDIA')
       ? [{ label: 'Cestino', icon: 'i-lucide-trash-2', to: { name: 'trash' }, routeName: 'trash' }]
       : []),

@@ -9,7 +9,7 @@ permessi; il controllo che conta è sempre quello del backend.
 
 | Gruppo | Permessi |
 |---|---|
-| `PATHFINDER_ADMIN` | tutti (anche quelli aggiunti in futuro), quindi anche `EDIT_MEDIA` e `DELETE_MEDIA` |
+| `PATHFINDER_ADMIN` | tutti (anche quelli aggiunti in futuro), quindi anche `EDIT_MEDIA`, `DELETE_MEDIA` e `MANAGE_SOCIAL` |
 | `PATHFINDER_USER` | `VIEW_MEDIA`, `DOWNLOAD_MEDIA` |
 | nessuno dei due | nessuno: non vede nessun media |
 
@@ -25,6 +25,7 @@ dà permessi. La logica è in `pathfinder-be/.../auth/rbac/Authorization`.
 | `DOWNLOAD_MEDIA` | `POST /media/download/link` |
 | `EDIT_MEDIA` | `PUT /media/{mediaId}/metadata`, `POST /media/tag`, `DELETE /media/tag` |
 | `DELETE_MEDIA` | `POST /media/delete`, `POST /media/restore`, `POST /media/purge`, `GET /media/trash` |
+| `MANAGE_SOCIAL` | `POST /media/interesting/add`, `POST /media/interesting/remove` |
 | solo autenticazione | `GET /session` |
 
 - `GET /media/download` non richiede il token: è autorizzato dal link firmato (TTL 120 s), che si ottiene solo con
@@ -53,6 +54,8 @@ Risponde con l'utente e i suoi permessi, nell'ordine dell'enum `Permission`:
 - Senza `DELETE_MEDIA` spariscono "Elimina" (viewer e selezione) e la voce "Cestino" del menu; la rotta `/trash`
   (`meta.permission`) rimanda alla galleria.
 - Senza `EDIT_MEDIA` non compare la matita del viewer che apre la modifica di data, posizione e tag.
+- Senza `MANAGE_SOCIAL` spariscono la stella "Interessante" (viewer e selezione), il badge sulle miniature, il filtro
+  "Solo interessanti" e la voce "Social" del menu; la rotta `/social` rimanda alla galleria.
 
 ## Assegnare un gruppo
 

@@ -77,6 +77,17 @@
           </svg>
         </UButton>
         <UButton
+          v-if="canSocial && !trash"
+          class="round interesting"
+          :class="{ marked: media.interesting }"
+          color="neutral"
+          variant="soft"
+          icon="i-lucide-star"
+          :aria-label="media.interesting ? 'Togli da interessanti' : 'Segna come interessante'"
+          :aria-pressed="media.interesting"
+          @click="emit('interesting', !media.interesting)"
+        />
+        <UButton
           v-if="canEdit && !trash"
           class="round edit"
           color="neutral"
@@ -232,6 +243,8 @@ const props = defineProps<{
   canDelete: boolean
   /** Con il permesso EDIT_MEDIA compare la matita per modificare data, posizione e tag */
   canEdit?: boolean
+  /** Con il permesso MANAGE_SOCIAL compare la stella per segnare il media come "interessante" */
+  canSocial?: boolean
   /** Media nel Cestino: "Ripristina" ed "Elimina definitivamente" al posto di "Scarica" ed "Elimina" */
   trash?: boolean
   /** "Mi sento fortunato": il pulsante "Più fortunato" passa al media successivo, un altro a caso */
@@ -248,6 +261,7 @@ const emit = defineEmits<{
   restore: []
   purge: []
   edit: []
+  interesting: [value: boolean]
 }>()
 
 const { isTouch } = useIsTouchDevice()
@@ -474,8 +488,18 @@ onUnmounted(() => {
 .delete,
 .restore,
 .purge,
+.interesting,
 .check {
   border: none;
+}
+
+/* Stella piena e nel colore del tema per un media già "interessante" */
+.interesting.marked {
+  color: var(--ui-primary);
+}
+
+.interesting.marked :deep(svg path) {
+  fill: currentColor;
 }
 
 .close :deep(svg),

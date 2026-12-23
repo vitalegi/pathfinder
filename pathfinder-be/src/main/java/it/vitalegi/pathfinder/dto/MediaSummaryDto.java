@@ -21,6 +21,7 @@ public record MediaSummaryDto( //
                                String contentType, //
                                List<MediaAssetDto> assets, //
                                List<MediaTagValueDto> tags, //
-                               Instant deletedAt // solo per i media nel Cestino
+                               Instant deletedAt, // solo per i media nel Cestino
+                               boolean interesting // segnato come candidato per i social
 ) {
 }

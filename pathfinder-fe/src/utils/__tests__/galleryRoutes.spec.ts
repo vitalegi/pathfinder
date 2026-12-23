@@ -19,6 +19,13 @@ describe('galleryRoutes', () => {
     })
   })
 
+  describe('given the "Social" section', () => {
+    it('then grid and viewer use /social/:mediaId?', () => {
+      expect(gridRoute('social')).toEqual({ name: 'social', params: {} })
+      expect(viewerRoute('social', 'm42')).toEqual({ name: 'social', params: { mediaId: 'm42' } })
+    })
+  })
+
   describe('given a section with an optional media in its path', () => {
     it('then grid and viewer use the same route', () => {
       expect(gridRoute('onThisDay')).toEqual({ name: 'on-this-day', params: {} })
