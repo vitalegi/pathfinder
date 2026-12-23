@@ -66,6 +66,17 @@ describe('router', () => {
       })
     })
 
+    describe('when a reader opens "Mi sento fortunato" on a media', () => {
+      it('then the lucky section opens on that media', async () => {
+        await loginWith(['VIEW_MEDIA'])
+
+        await router.push('/lucky/m42')
+
+        expect(router.currentRoute.value.name).toBe('lucky')
+        expect(router.currentRoute.value.params.mediaId).toBe('m42')
+      })
+    })
+
     describe('when the user cannot see the media', () => {
       it('then the gallery and the sections open the no-access page', async () => {
         await loginWith([])

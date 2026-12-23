@@ -25,6 +25,7 @@ import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.PUT;
+import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
@@ -87,6 +88,26 @@ public class MediaResource {
     public List<PicOfTheDayDto> picOfTheDay() {
         authorization.require(Permission.VIEW_MEDIA);
         return picOfTheDayService.history(LocalDate.now(AppZone.ROME));
+    }
+
+    /** "Mi sento fortunato": un media a caso fuori dal Cestino; 204 se non ce ne sono. */
+    @GET
+    @Produces(MediaType.APPLICATION_JSON)
+    @Path("/random")
+    @Authenticated
+    public Response random() {
+        authorization.require(Permission.VIEW_MEDIA);
+        return mediaService.random().map(media -> Response.ok(media).build()).orElseGet(() -> Response.noContent().build());
+    }
+
+    /** Un media per id (es. il link di un media di "Mi sento fortunato"); 404 se non esiste o è nel Cestino. */
+    @GET
+    @Produces(MediaType.APPLICATION_JSON)
+    @Path("/{mediaId: [0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}}")
+    @Authenticated
+    public MediaSummaryDto byId(@PathParam("mediaId") UUID mediaId) {
+        authorization.require(Permission.VIEW_MEDIA);
+        return mediaService.summary(mediaId).orElseThrow(NotFoundException::new);
     }
 
     /** Data di scatto, posizione e tag (tranne EXIF) modificati dall'app; risponde con il media aggiornato. */

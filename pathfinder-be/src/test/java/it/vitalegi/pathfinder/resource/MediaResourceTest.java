@@ -85,6 +85,64 @@ class MediaResourceTest {
     }
 
     @Test
+    void random_noToken_401() {
+        given().when().get("/media/random").then().statusCode(401);
+
+        verify(mediaService, never()).random();
+    }
+
+    @Test
+    @TestSecurity(user = "test-user", roles = {"PATHFINDER_USER"})
+    @OidcSecurity(claims = {@Claim(key = "sub", value = "test-user"), @Claim(key = "email", value = "test@example.com")})
+    void random_validToken_returnsTheMedia() {
+        var mediaId = UUID.randomUUID();
+        when(mediaService.random()).thenReturn(java.util.Optional.of(summary(mediaId)));
+
+        given() //
+                .when() //
+                .get("/media/random") //
+                .then().statusCode(200) //
+                .body("mediaId", org.hamcrest.Matchers.equalTo(mediaId.toString()));
+    }
+
+    @Test
+    @TestSecurity(user = "test-user", roles = {"PATHFINDER_USER"})
+    @OidcSecurity(claims = {@Claim(key = "sub", value = "test-user"), @Claim(key = "email", value = "test@example.com")})
+    void random_noMedia_204() {
+        when(mediaService.random()).thenReturn(java.util.Optional.empty());
+
+        given().when().get("/media/random").then().statusCode(204);
+    }
+
+    @Test
+    @TestSecurity(user = "test-user", roles = {"PATHFINDER_USER"})
+    @OidcSecurity(claims = {@Claim(key = "sub", value = "test-user"), @Claim(key = "email", value = "test@example.com")})
+    void byId_validToken_returnsTheMedia() {
+        var mediaId = UUID.randomUUID();
+        when(mediaService.summary(mediaId)).thenReturn(java.util.Optional.of(summary(mediaId)));
+
+        given() //
+                .when() //
+                .get("/media/" + mediaId) //
+                .then().statusCode(200) //
+                .body("mediaId", org.hamcrest.Matchers.equalTo(mediaId.toString()));
+    }
+
+    @Test
+    @TestSecurity(user = "test-user", roles = {"PATHFINDER_USER"})
+    @OidcSecurity(claims = {@Claim(key = "sub", value = "test-user"), @Claim(key = "email", value = "test@example.com")})
+    void byId_missingOrInTheTrash_404() {
+        var mediaId = UUID.randomUUID();
+        when(mediaService.summary(mediaId)).thenReturn(java.util.Optional.empty());
+
+        given().when().get("/media/" + mediaId).then().statusCode(404);
+    }
+
+    private static MediaSummaryDto summary(UUID mediaId) {
+        return new MediaSummaryDto(mediaId, "a.jpg", Kind.IMAGE, null, null, null, Instant.parse("2024-01-01T00:00:00Z"), 1, 2, 3L, null, "image/jpeg", List.of(), List.of(), null);
+    }
+
+    @Test
     void picOfTheDay_noToken_401() {
         given() //
                 .when() //

@@ -45,6 +45,16 @@
 
       <div class="actions">
         <UButton
+          v-if="lucky"
+          class="lucky rounded-full"
+          color="primary"
+          variant="soft"
+          icon="i-lucide-dices"
+          label="Più fortunato"
+          :disabled="!hasNext"
+          @click="emit('next')"
+        />
+        <UButton
           class="round info"
           :class="{ active: infoMode !== 'none' }"
           color="neutral"
@@ -224,6 +234,8 @@ const props = defineProps<{
   canEdit?: boolean
   /** Media nel Cestino: "Ripristina" ed "Elimina definitivamente" al posto di "Scarica" ed "Elimina" */
   trash?: boolean
+  /** "Mi sento fortunato": il pulsante "Più fortunato" passa al media successivo, un altro a caso */
+  lucky?: boolean
 }>()
 
 const emit = defineEmits<{

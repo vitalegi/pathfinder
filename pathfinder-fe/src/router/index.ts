@@ -43,6 +43,13 @@ const router = createRouter({
       path: '/pics-of-the-day/:mediaId?',
       redirect: (to) => ({ name: 'pic-of-the-day', params: to.params }),
     },
+    {
+      path: '/lucky/:mediaId?',
+      name: 'lucky',
+      component: GalleryView,
+      meta: { requiresAuth: true },
+      props: (route) => ({ mediaId: route.params.mediaId || undefined, mode: 'lucky' }),
+    },
     // Cestino: solo con il permesso DELETE_MEDIA
     {
       path: '/trash/:mediaId?',

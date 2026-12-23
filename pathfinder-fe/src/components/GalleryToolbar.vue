@@ -82,6 +82,12 @@ const sectionItems = computed<DropdownMenuItem[]>(() =>
       to: { name: 'on-this-day' },
       routeName: 'on-this-day',
     },
+    {
+      label: 'Mi sento fortunato',
+      icon: 'i-lucide-dices',
+      to: { name: 'lucky' },
+      routeName: 'lucky',
+    },
     ...(session.can('DELETE_MEDIA')
       ? [{ label: 'Cestino', icon: 'i-lucide-trash-2', to: { name: 'trash' }, routeName: 'trash' }]
       : []),

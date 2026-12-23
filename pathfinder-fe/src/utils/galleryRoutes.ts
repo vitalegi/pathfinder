@@ -1,5 +1,5 @@
 /** Sezioni mostrate da GalleryView. */
-export type GalleryMode = 'gallery' | 'onThisDay' | 'picOfTheDay' | 'trash'
+export type GalleryMode = 'gallery' | 'onThisDay' | 'picOfTheDay' | 'trash' | 'lucky'
 
 interface NamedRoute {
   name: string
@@ -13,6 +13,8 @@ const ROUTES: Record<GalleryMode, { grid: string; viewer: string }> = {
   onThisDay: { grid: 'on-this-day', viewer: 'on-this-day' },
   picOfTheDay: { grid: 'pic-of-the-day', viewer: 'pic-of-the-day' },
   trash: { grid: 'trash', viewer: 'trash' },
+  // "Mi sento fortunato" non ha una griglia: chiudendo il viewer si torna alla galleria
+  lucky: { grid: 'home', viewer: 'lucky' },
 }
 
 /** Rotta della griglia di una sezione. */

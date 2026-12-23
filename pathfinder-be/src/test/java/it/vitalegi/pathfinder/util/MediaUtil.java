@@ -39,7 +39,16 @@ public class MediaUtil {
     }
 
     public UUID insertMedia(Kind kind, String filename, Instant takenAt) {
-        var media = new AddMediaDto(UUID.randomUUID(), filename, kind, 10.0, 15.0, 20.0, takenAt, 30, 40, 1_000L, 50, kind.equals(Kind.IMAGE) ? "image/jpeg" : "video/mp4", UUID.randomUUID().toString(), 1);
+        return insertMedia(UUID.randomUUID(), kind, filename, takenAt);
+    }
+
+    /** Con un id scelto dal test, per le query che dipendono dall'ordine degli id. */
+    public UUID insertMedia(UUID mediaId) {
+        return insertMedia(mediaId, Kind.IMAGE, mediaId.toString(), Instant.now());
+    }
+
+    private UUID insertMedia(UUID mediaId, Kind kind, String filename, Instant takenAt) {
+        var media = new AddMediaDto(mediaId, filename, kind, 10.0, 15.0, 20.0, takenAt, 30, 40, 1_000L, 50, kind.equals(Kind.IMAGE) ? "image/jpeg" : "video/mp4", UUID.randomUUID().toString(), 1);
         mediaRepository.insert(media);
         return media.mediaId();
     }

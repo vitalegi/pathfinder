@@ -12,6 +12,13 @@ describe('galleryRoutes', () => {
     })
   })
 
+  describe('given "Mi sento fortunato"', () => {
+    it('then a media opens on /lucky/:mediaId and closing the viewer goes back to the gallery', () => {
+      expect(viewerRoute('lucky', 'm42')).toEqual({ name: 'lucky', params: { mediaId: 'm42' } })
+      expect(gridRoute('lucky')).toEqual({ name: 'home', params: {} })
+    })
+  })
+
   describe('given a section with an optional media in its path', () => {
     it('then grid and viewer use the same route', () => {
       expect(gridRoute('onThisDay')).toEqual({ name: 'on-this-day', params: {} })
