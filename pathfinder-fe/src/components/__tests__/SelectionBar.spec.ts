@@ -75,6 +75,15 @@ describe('SelectionBar', () => {
     })
   })
 
+  describe('given some selected media', () => {
+    it('then the bar shows only the actions, without the counter', () => {
+      const wrapper = mountBar(true)
+
+      expect(wrapper.text()).not.toContain('selezionat')
+      expect(wrapper.find('[aria-label="Scarica"]').exists()).toBe(true)
+    })
+  })
+
   describe('given the user can download', () => {
     describe('when download is clicked', () => {
       it('then it asks to download the selection', async () => {
@@ -83,7 +92,6 @@ describe('SelectionBar', () => {
         await wrapper.find('[aria-label="Scarica"]').trigger('click')
 
         expect(wrapper.emitted('download')).toHaveLength(1)
-        expect(wrapper.text()).toContain('2 selezionati')
       })
     })
   })
