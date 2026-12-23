@@ -1,6 +1,7 @@
 import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import ui from '@nuxt/ui/vue-plugin'
 import type { MediaSummaryDto } from '@/types/media'
 
 vi.mock('@/api', () => ({ api: { json: vi.fn<() => Promise<unknown>>() } }))
@@ -51,6 +52,32 @@ describe('MediaInfoDetails', () => {
       const wrapper = mount(MediaInfoDetails, { props: { media, tags: [] } })
 
       expect(wrapper.find('[data-test="post-history"]').exists()).toBe(false)
+    })
+  })
+
+  describe('given a media that can be edited', () => {
+    describe('when the pencil is clicked', () => {
+      it('then it asks to edit the media', async () => {
+        const wrapper = mount(MediaInfoDetails, {
+          props: { media, tags: [], editable: true },
+          global: { plugins: [ui] },
+        })
+
+        await wrapper.find('.edit').trigger('click')
+
+        expect(wrapper.emitted('edit')).toHaveLength(1)
+      })
+    })
+  })
+
+  describe('given a media that cannot be edited', () => {
+    it('then there is no pencil', () => {
+      const wrapper = mount(MediaInfoDetails, {
+        props: { media, tags: [] },
+        global: { plugins: [ui] },
+      })
+
+      expect(wrapper.find('.edit').exists()).toBe(false)
     })
   })
 })

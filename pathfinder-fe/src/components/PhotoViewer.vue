@@ -88,15 +88,6 @@
           @click="emit('interesting', !media.interesting)"
         />
         <UButton
-          v-if="canEdit && !trash"
-          class="round edit"
-          color="neutral"
-          variant="soft"
-          icon="i-lucide-pencil"
-          aria-label="Modifica informazioni"
-          @click="emit('edit')"
-        />
-        <UButton
           v-if="selectionMode"
           class="round check"
           color="neutral"
@@ -185,7 +176,9 @@
         v-if="!isWide && infoMode === 'summary'"
         :media="media"
         :tags="resolvedTags"
+        :editable="editable"
         @show-all="infoMode = 'all'"
+        @edit="emit('edit')"
       />
 
       <div
@@ -194,7 +187,12 @@
         aria-label="Tutte le informazioni"
       >
         <div class="overlay-scroll">
-          <MediaInfoDetails :media="media" :tags="resolvedTags" />
+          <MediaInfoDetails
+            :media="media"
+            :tags="resolvedTags"
+            :editable="editable"
+            @edit="emit('edit')"
+          />
         </div>
       </div>
     </div>
@@ -204,7 +202,12 @@
       class="side-panel"
       aria-label="Informazioni sul media"
     >
-      <MediaInfoDetails :media="media" :tags="resolvedTags" />
+      <MediaInfoDetails
+        :media="media"
+        :tags="resolvedTags"
+        :editable="editable"
+        @edit="emit('edit')"
+      />
     </aside>
   </div>
 </template>
@@ -269,6 +272,8 @@ const isWide = useMediaQuery('(min-width: 900px)')
 const tagsStore = useTagsStore()
 
 const infoMode = ref<InfoMode>('none')
+// La matita sta nel pannello "i" (meno pulsanti in alto); nel Cestino non si modifica
+const editable = computed(() => Boolean(props.canEdit) && !props.trash)
 // Mentre un video è in riproduzione la riga minima (data · album) è nascosta; torna in pausa o alla fine
 const videoPlaying = ref(false)
 watch(

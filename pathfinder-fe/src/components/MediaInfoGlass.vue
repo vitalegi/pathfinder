@@ -4,6 +4,16 @@
       <h2 class="date">{{ longDate ?? media.filename }}</h2>
       <span v-if="weekdayTime" class="time">{{ weekdayTime }}</span>
       <span v-if="duration" class="badge">{{ duration }}</span>
+      <UButton
+        v-if="editable"
+        class="edit"
+        color="neutral"
+        variant="ghost"
+        size="sm"
+        icon="i-lucide-pencil"
+        aria-label="Modifica informazioni"
+        @click="emit('edit')"
+      />
     </div>
 
     <ul v-if="albumList.length > 0" class="chips" aria-label="Album">
@@ -62,9 +72,11 @@ import {
 const props = defineProps<{
   media: MediaSummaryDto
   tags: ResolvedTag[]
+  /** Mostra la matita per modificare data, posizione e tag */
+  editable?: boolean
 }>()
 
-const emit = defineEmits<{ showAll: [] }>()
+const emit = defineEmits<{ showAll: []; edit: [] }>()
 
 const longDate = computed(() => formatLongDate(props.media.takenAt))
 const weekdayTime = computed(() => formatWeekdayTime(props.media.takenAt))
@@ -112,6 +124,11 @@ const footer = computed(() =>
   display: flex;
   align-items: baseline;
   gap: 10px;
+}
+
+.edit {
+  align-self: center;
+  margin-right: -6px;
 }
 
 .date {
