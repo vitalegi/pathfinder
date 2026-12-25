@@ -181,4 +181,55 @@ class PicOfTheDayServiceTest {
         assertNotEquals(chosen, history.getFirst().media().mediaId());
         assertEquals(Set.copyOf(media), Set.of(chosen, history.getFirst().media().mediaId()));
     }
+
+    @Test
+    void history_daysWithoutARequest_areFilledFromTheFirstDayOnwards() {
+        var media = insertMedia(10);
+        var today = PicOfTheDayService.FIRST_DAY.plusDays(4);
+
+        var history = picOfTheDayService.history(today);
+
+        assertEquals(List.of(today, today.minusDays(1), today.minusDays(2), today.minusDays(3),
+                PicOfTheDayService.FIRST_DAY), days(history));
+        assertEquals(5, Set.copyOf(mediaIds(history)).size());
+        assertTrue(media.containsAll(mediaIds(history)));
+    }
+
+    @Test
+    void history_filledDays_keepTheirMedia() {
+        var media = insertMedia(10);
+        var first = PicOfTheDayService.FIRST_DAY;
+        picOfTheDayRepository.insert(first.plusDays(1), media.getFirst());
+
+        var history = picOfTheDayService.history(first.plusDays(3));
+
+        assertEquals(List.of(first.plusDays(3), first.plusDays(2), first.plusDays(1), first), days(history));
+        assertEquals(media.getFirst(), history.get(2).media().mediaId());
+        assertFalse(mediaIds(history).subList(0, 2).contains(media.getFirst()));
+        assertFalse(mediaIds(history).subList(3, 4).contains(media.getFirst()));
+    }
+
+    @Test
+    void history_daysBeforeTheFirstDay_areNotFilled() {
+        insertMedia(5);
+        var first = PicOfTheDayService.FIRST_DAY;
+
+        var history = picOfTheDayService.history(first.plusDays(1));
+
+        assertEquals(List.of(first.plusDays(1), first), days(history));
+        assertEquals(List.of(first.plusDays(1), first), picOfTheDayRepository.findDays());
+    }
+
+    @Test
+    void history_pastDayWithMediaInTheTrash_isNotFilledAgain() {
+        var media = insertMedia(10);
+        var first = PicOfTheDayService.FIRST_DAY;
+        picOfTheDayRepository.insert(first.plusDays(1), media.getFirst());
+        mediaTrashService.delete(List.of(media.getFirst()));
+
+        var history = picOfTheDayService.history(first.plusDays(2));
+
+        assertEquals(List.of(first.plusDays(2), first), days(history));
+        assertEquals(3, picOfTheDayRepository.findDays().size());
+    }
 }
