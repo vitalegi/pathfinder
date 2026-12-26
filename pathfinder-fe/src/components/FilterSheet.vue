@@ -53,6 +53,7 @@
       <div v-if="canSocial" class="filter-section">
         <h4 class="filter-title">Social</h4>
         <UCheckbox
+          v-if="!hideInteresting"
           v-model="draftInteresting"
           data-test="only-interesting"
           class="tag-value"
@@ -152,6 +153,8 @@ const props = defineProps<{
   post?: PostFilter | null
   /** Con il permesso MANAGE_SOCIAL compare il filtro "Social" */
   canSocial?: boolean
+  /** Nasconde "Solo interessanti" (sezione Social, dove lo sono tutti) */
+  hideInteresting?: boolean
 }>()
 
 const emit = defineEmits<{
