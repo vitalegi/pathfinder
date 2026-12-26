@@ -256,9 +256,9 @@ watch(
   },
 )
 
-// Appena i tag sono disponibili (primo caricamento), apre tutti i namespace
-// di default. Non si riesegue sui click successivi perché namespaces cambia
-// solo quando arrivano nuovi dati dal backend, non ad ogni interazione.
+// Appena i tag sono disponibili, apre tutti i namespace di default. Non si riesegue sui click successivi perché
+// namespaces cambia solo quando arrivano nuovi dati dal backend. immediate: i tag possono essere già nello store,
+// caricati dal pannello di un'altra sezione (es. la mappa); senza, i namespace resterebbero tutti chiusi.
 watch(
   () => tagsStore.namespaces,
   (namespaces) => {
@@ -266,6 +266,7 @@ watch(
       activePanels.value = namespaces.map((ns) => ns.namespace)
     }
   },
+  { immediate: true },
 )
 
 function isChecked(tagId: string, value: string): boolean {

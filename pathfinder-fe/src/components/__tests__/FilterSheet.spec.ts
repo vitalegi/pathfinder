@@ -6,6 +6,7 @@ import ui from '@nuxt/ui/vue-plugin'
 vi.mock('@/api', () => ({ api: { json: vi.fn<() => Promise<unknown[]>>(async () => []) } }))
 
 const { default: FilterSheet } = await import('../FilterSheet.vue')
+const { useTagsStore } = await import('@/stores/tags')
 
 type Props = {
   takenFrom?: string | null
@@ -56,6 +57,26 @@ describe('FilterSheet', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
     document.body.innerHTML = ''
+  })
+
+  describe('given tags already loaded by another filter panel (e.g. the map)', () => {
+    describe('when this panel is opened', () => {
+      it('then the tag values can be chosen', async () => {
+        useTagsStore().$patch({
+          loaded: true,
+          namespaces: [
+            {
+              namespace: 'Etichetta',
+              tags: [{ tagId: 't1', name: 'Album', source: 'FOLDER_PATH', values: ['Mare'] }],
+            },
+          ],
+        })
+
+        const sheet = await openSheet()
+
+        expect(sheet.page.text()).toContain('Mare')
+      })
+    })
   })
 
   describe('given a user who manages the social content', () => {
