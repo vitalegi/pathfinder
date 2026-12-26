@@ -2,7 +2,7 @@
   <div :inert="!!currentMedia" class="gallery-page">
     <GalleryToolbar
       :selection-mode="selectionMode"
-      :show-filters="isGallery"
+      :show-filters="isGallery || isSocial"
       :title="toolbarTitle"
       @open-filters="filtersOpen = true"
       @toggle-selection-mode="toggleSelectionMode"
@@ -52,16 +52,17 @@
   />
 
   <FilterSheet
-    v-if="isGallery"
+    v-if="isGallery || isSocial"
     v-model:visible="filtersOpen"
-    :tag-filters="mediaStore.filters.tagFilters"
-    :sort-dir="mediaStore.filters.sortDir"
-    :kind="mediaStore.filters.kind"
-    :taken-from="mediaStore.filters.takenFrom"
-    :taken-to="mediaStore.filters.takenTo"
-    :interesting="mediaStore.filters.interesting"
-    :post="mediaStore.filters.post"
+    :tag-filters="activeFilters.tagFilters"
+    :sort-dir="activeFilters.sortDir"
+    :kind="activeFilters.kind"
+    :taken-from="activeFilters.takenFrom"
+    :taken-to="activeFilters.takenTo"
+    :interesting="activeFilters.interesting"
+    :post="activeFilters.post"
     :can-social="session.can('MANAGE_SOCIAL')"
+    :hide-interesting="isSocial"
     @apply="applyFilters"
   />
 
@@ -131,7 +132,7 @@ import SocialTabs from '@/components/SocialTabs.vue'
 import { useSocialPostsStore } from '@/stores/socialPosts'
 import { addToPost, createPost } from '@/services/socialPosts'
 import { publishedCount } from '@/utils/socialPosts'
-import { useMediaStore } from '@/stores/media'
+import { useMediaStore, type GalleryFilters } from '@/stores/media'
 import { useOnThisDayStore } from '@/stores/onThisDay'
 import { usePicOfTheDayStore } from '@/stores/picOfTheDay'
 import { useLuckyStore } from '@/stores/lucky'
@@ -182,6 +183,8 @@ const isOnThisDay = computed(() => props.mode === 'onThisDay')
 const isTrash = computed(() => props.mode === 'trash')
 const isLucky = computed(() => props.mode === 'lucky')
 const isSocial = computed(() => props.mode === 'social')
+/** Filtri del pannello della sezione: la galleria e la scheda "Interessanti" hanno i loro */
+const activeFilters = computed(() => (isSocial.value ? socialStore.filters : mediaStore.filters))
 // Lista mostrata: gli store espongono gli stessi campi per griglia e viewer
 const list = computed(() => {
   if (props.mode === 'onThisDay') return onThisDayStore
@@ -277,8 +280,12 @@ onMounted(async () => {
     await startLucky()
     return
   }
-  // "Social" si rilegge quando un media è stato segnato altrove (store.loaded torna false)
+  // "Social" si rilegge quando un media è stato segnato altrove (store.loaded torna false).
+  // Alla prima apertura i filtri arrivano dalla query string, poi restano quelli dello store
+  // (anche tornando dalla scheda "Post", che non ha la query string).
   if (isSocial.value) {
+    if (!socialStore.started) socialStore.filters = { ...filtersFromQuery(), interesting: false }
+    else syncFiltersToQuery(socialStore.filters)
     if (!socialStore.loaded) await socialStore.load()
     return
   }
@@ -288,17 +295,22 @@ onMounted(async () => {
     return
   }
   if (mediaStore.items.length === 0) {
-    const sortDir = route.query.sort === 'asc' ? 'asc' : 'desc'
-    const kind = parseKindFiltersFromQuery(route.query.kind)
-    const tagFilters = parseTagFiltersFromQuery(route.query.tags)
-    const takenFrom = isIsoDate(route.query.from) ? route.query.from : null
-    const takenTo = isIsoDate(route.query.to) ? route.query.to : null
-    const interesting = route.query.interesting === '1'
-    const post = parsePostFilter(route.query.post)
-    mediaStore.filters = { tagFilters, kind, sortDir, takenFrom, takenTo, interesting, post }
+    mediaStore.filters = filtersFromQuery()
     await mediaStore.fetchNextPage()
   }
 })
+
+function filtersFromQuery(): GalleryFilters {
+  return {
+    sortDir: route.query.sort === 'asc' ? 'asc' : 'desc',
+    kind: parseKindFiltersFromQuery(route.query.kind),
+    tagFilters: parseTagFiltersFromQuery(route.query.tags),
+    takenFrom: isIsoDate(route.query.from) ? route.query.from : null,
+    takenTo: isIsoDate(route.query.to) ? route.query.to : null,
+    interesting: route.query.interesting === '1',
+    post: parsePostFilter(route.query.post),
+  }
+}
 
 onUnmounted(() => {
   document.removeEventListener('visibilitychange', onVisibilityChange)
@@ -402,7 +414,8 @@ function loadMore() {
 }
 
 async function applyFilters(payload: FilterPayload) {
-  await mediaStore.setFilters(payload)
+  if (isSocial.value) await socialStore.setFilters(payload)
+  else await mediaStore.setFilters(payload)
 }
 
 // Azioni sulla selezione multipla: endpoint backend non ancora esposti
@@ -606,27 +619,30 @@ async function saveMetadata(request: UpdateMediaMetadataRequest) {
 // Se i filtri cambiano (bottom sheet), sync automatico con la query string
 // per far sopravvivere il F5.
 watch(
-  () => mediaStore.filters,
+  () => activeFilters.value,
   (filters) => {
-    if (!isGallery.value) return
-    const query: Record<string, string> = { ...(route.query as Record<string, string>) }
-    query.sort = filters.sortDir
-    if (filters.tagFilters.length > 0) query.tags = JSON.stringify(filters.tagFilters)
-    else delete query.tags
-    if (filters.kind) query.kind = JSON.stringify(filters.kind)
-    else delete query.kind
-    if (filters.takenFrom) query.from = filters.takenFrom
-    else delete query.from
-    if (filters.takenTo) query.to = filters.takenTo
-    else delete query.to
-    if (filters.interesting) query.interesting = '1'
-    else delete query.interesting
-    if (filters.post) query.post = filters.post
-    else delete query.post
-    router.replace({ query })
+    if (isGallery.value || isSocial.value) syncFiltersToQuery(filters)
   },
   { deep: true },
 )
+
+function syncFiltersToQuery(filters: GalleryFilters) {
+  const query: Record<string, string> = { ...(route.query as Record<string, string>) }
+  query.sort = filters.sortDir
+  if (filters.tagFilters.length > 0) query.tags = JSON.stringify(filters.tagFilters)
+  else delete query.tags
+  if (filters.kind) query.kind = JSON.stringify(filters.kind)
+  else delete query.kind
+  if (filters.takenFrom) query.from = filters.takenFrom
+  else delete query.from
+  if (filters.takenTo) query.to = filters.takenTo
+  else delete query.to
+  if (filters.interesting) query.interesting = '1'
+  else delete query.interesting
+  if (filters.post) query.post = filters.post
+  else delete query.post
+  router.replace({ query })
+}
 </script>
 
 <style scoped>

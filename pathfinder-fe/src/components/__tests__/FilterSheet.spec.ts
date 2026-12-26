@@ -13,6 +13,7 @@ type Props = {
   interesting?: boolean
   post?: 'IN_POST' | 'PUBLISHED' | 'NEVER_PUBLISHED' | null
   canSocial?: boolean
+  hideInteresting?: boolean
 }
 
 async function openSheet(props: Props = {}) {
@@ -27,6 +28,7 @@ async function openSheet(props: Props = {}) {
       interesting: props.interesting ?? false,
       post: props.post ?? null,
       canSocial: props.canSocial ?? false,
+      hideInteresting: props.hideInteresting ?? false,
     },
     attachTo: document.body,
     global: { plugins: [ui] },
@@ -84,6 +86,17 @@ describe('FilterSheet', () => {
         await sheet.page.find('[data-test="apply"]').trigger('click')
 
         expect(applied(sheet)).toMatchObject({ interesting: false, post: null })
+      })
+    })
+  })
+
+  describe('given the "Interessanti" section, where every media is interesting', () => {
+    describe('when the filters are open', () => {
+      it('then "Solo interessanti" is not shown but the post filter is', async () => {
+        const sheet = await openSheet({ canSocial: true, hideInteresting: true })
+
+        expect(sheet.page.find('[data-test="only-interesting"]').exists()).toBe(false)
+        expect(sheet.page.find('[data-test="post-NEVER_PUBLISHED"]').exists()).toBe(true)
       })
     })
   })

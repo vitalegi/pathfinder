@@ -36,7 +36,7 @@ interface MediaState {
 export const DEFAULT_PAGE_SIZE_FIRST_BATCH = 12
 export const DEFAULT_PAGE_SIZE = 6
 
-function defaultFilters(): GalleryFilters {
+export function defaultFilters(): GalleryFilters {
   return {
     tagFilters: [],
     kind: [],
@@ -45,6 +45,19 @@ function defaultFilters(): GalleryFilters {
     takenTo: null,
     interesting: false,
     post: null,
+  }
+}
+
+/** Parte della richiesta di ricerca che dipende dai filtri (pannello dei filtri, query string). */
+export function filtersRequest(filters: GalleryFilters): Partial<MediaSearchRequestDto> {
+  return {
+    tagFilters: filters.tagFilters.length ? filters.tagFilters : null,
+    kinds: filters.kind,
+    sortDir: filters.sortDir,
+    takenAfter: filters.takenFrom ? startOfDayInRome(filters.takenFrom) : null,
+    takenBefore: filters.takenTo ? endOfDayInRome(filters.takenTo) : null,
+    interesting: filters.interesting ? true : null,
+    post: filters.post,
   }
 }
 
@@ -81,13 +94,7 @@ export const useMediaStore = defineStore('media', {
 
       const request: MediaSearchRequestDto = {
         ...emptySearchRequest(),
-        tagFilters: this.filters.tagFilters.length ? this.filters.tagFilters : null,
-        kinds: this.filters.kind,
-        sortDir: this.filters.sortDir,
-        takenAfter: this.filters.takenFrom ? startOfDayInRome(this.filters.takenFrom) : null,
-        takenBefore: this.filters.takenTo ? endOfDayInRome(this.filters.takenTo) : null,
-        interesting: this.filters.interesting ? true : null,
-        post: this.filters.post,
+        ...filtersRequest(this.filters),
         cursor: this.cursor,
         pageSize: this.cursor === null ? DEFAULT_PAGE_SIZE_FIRST_BATCH : DEFAULT_PAGE_SIZE,
       }
