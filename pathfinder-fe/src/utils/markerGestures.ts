@@ -31,6 +31,9 @@ export function attachMarkerGestures(el: HTMLElement, handlers: MarkerGestureHan
   el.addEventListener('pointerdown', (event: Event) => {
     const e = event as PointerEvent
     if (e.pointerType === 'mouse') return
+    // Senza, dopo il tocco il browser manda anche mousedown/mouseup: MapLibre li prende per un'interazione
+    // dell'utente e ferma subito lo zoom appena avviato dal tap
+    e.preventDefault()
     held = false
     start = { x: e.clientX, y: e.clientY }
     pressTimer = setTimeout(() => {
