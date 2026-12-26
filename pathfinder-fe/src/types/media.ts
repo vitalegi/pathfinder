@@ -164,6 +164,24 @@ export function pickAsset(
 }
 
 /** Filtri scelti nel pannello della galleria; le date sono giorni di Roma "AAAA-MM-GG", null = nessun limite. */
+/** Rettangolo di coordinate (gradi), estremi inclusi. */
+export interface GeoArea {
+  minLat: number
+  maxLat: number
+  minLon: number
+  maxLon: number
+}
+
+/** Gruppo di media sulla mappa (POST /media/map). */
+export interface MediaClusterDto extends GeoArea {
+  /** Centro: media delle coordinate dei media del gruppo */
+  latitude: number
+  longitude: number
+  count: number
+  /** Il media più recente, solo per i gruppi piccoli (al massimo 50 media) */
+  cover: MediaSummaryDto | null
+}
+
 export interface FilterPayload {
   tagFilters: TagFilterDto[]
   sortDir: 'asc' | 'desc'
@@ -172,4 +190,6 @@ export interface FilterPayload {
   takenTo: string | null
   interesting: boolean
   post: PostFilter | null
+  /** Area scelta sulla mappa, null = nessuna */
+  area: GeoArea | null
 }

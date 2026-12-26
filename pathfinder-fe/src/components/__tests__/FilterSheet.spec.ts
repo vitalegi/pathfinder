@@ -14,6 +14,7 @@ type Props = {
   post?: 'IN_POST' | 'PUBLISHED' | 'NEVER_PUBLISHED' | null
   canSocial?: boolean
   hideInteresting?: boolean
+  area?: { minLat: number; maxLat: number; minLon: number; maxLon: number } | null
 }
 
 async function openSheet(props: Props = {}) {
@@ -29,6 +30,7 @@ async function openSheet(props: Props = {}) {
       post: props.post ?? null,
       canSocial: props.canSocial ?? false,
       hideInteresting: props.hideInteresting ?? false,
+      area: props.area ?? null,
     },
     attachTo: document.body,
     global: { plugins: [ui] },
@@ -46,6 +48,7 @@ function applied({ wrapper }: Awaited<ReturnType<typeof openSheet>>) {
     takenTo: string | null
     interesting: boolean
     post: string | null
+    area: unknown
   }
 }
 
@@ -98,6 +101,40 @@ describe('FilterSheet', () => {
         expect(sheet.page.find('[data-test="only-interesting"]').exists()).toBe(false)
         expect(sheet.page.find('[data-test="post-NEVER_PUBLISHED"]').exists()).toBe(true)
       })
+    })
+  })
+
+  describe('given an area chosen on the map', () => {
+    const area = { minLat: 45, maxLat: 46, minLon: 7, maxLon: 8 }
+
+    describe('when the filters are applied', () => {
+      it('then the area is kept', async () => {
+        const sheet = await openSheet({ area })
+
+        expect(sheet.page.find('[data-test="area"]').exists()).toBe(true)
+        await sheet.page.find('[data-test="apply"]').trigger('click')
+
+        expect(applied(sheet).area).toEqual(area)
+      })
+    })
+
+    describe('when the area is removed and the filters applied', () => {
+      it('then the search has no area', async () => {
+        const sheet = await openSheet({ area })
+
+        await sheet.page.find('[data-test="remove-area"]').trigger('click')
+        await sheet.page.find('[data-test="apply"]').trigger('click')
+
+        expect(applied(sheet).area).toBeNull()
+      })
+    })
+  })
+
+  describe('given no area', () => {
+    it('then the area is not shown', async () => {
+      const sheet = await openSheet()
+
+      expect(sheet.page.find('[data-test="area"]').exists()).toBe(false)
     })
   })
 

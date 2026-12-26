@@ -63,6 +63,7 @@
     :post="activeFilters.post"
     :can-social="session.can('MANAGE_SOCIAL')"
     :hide-interesting="isSocial"
+    :area="activeFilters.area"
     @apply="applyFilters"
   />
 
@@ -147,9 +148,9 @@ import { resolveTags } from '@/utils/mediaInfo'
 import type { UpdateMediaMetadataRequest } from '@/utils/metadataEdit'
 import { deleteMedia, purgeMedia, restoreMedia } from '@/services/mediaTrash'
 import { dateKeyInRome, dayInRome, formatDayLabel } from '@/utils/onThisDay'
-import type { FilterPayload, Kind, MediaSummaryDto, PostFilter, TagFilterDto } from '@/types/media'
+import type { FilterPayload, MediaSummaryDto } from '@/types/media'
 import { downloadMedia } from '@/services/mediaDownload'
-import { isIsoDate } from '@/utils/dateFilter'
+import { filtersFromQuery, filtersToQuery } from '@/utils/galleryQuery'
 import { gridRoute, viewerRoute, type GalleryMode } from '@/utils/galleryRoutes'
 
 /**
@@ -240,32 +241,6 @@ const selectedIds = ref<string[]>([])
 const selectionMode = ref(false)
 const filtersOpen = ref(false)
 
-function parseTagFiltersFromQuery(raw: unknown): TagFilterDto[] {
-  if (typeof raw !== 'string' || !raw) return []
-  try {
-    const parsed = JSON.parse(raw)
-    if (Array.isArray(parsed)) return parsed as TagFilterDto[]
-  } catch {
-    // query string malformata (es. modificata a mano): la ignoriamo
-  }
-  return []
-}
-
-function parsePostFilter(raw: unknown): PostFilter | null {
-  return raw === 'IN_POST' || raw === 'PUBLISHED' || raw === 'NEVER_PUBLISHED' ? raw : null
-}
-
-function parseKindFiltersFromQuery(raw: unknown): Kind[] {
-  if (typeof raw !== 'string' || !raw) return []
-  try {
-    const parsed = JSON.parse(raw)
-    if (Array.isArray(parsed)) return parsed as Kind[]
-  } catch {
-    // query string malformata (es. modificata a mano): la ignoriamo
-  }
-  return []
-}
-
 // Bootstrap: se è la prima volta in questa sessione (store vuoto), legge i
 // filtri (incluso tagFilters) dalla query string e carica la prima pagina.
 // Se lo store ha già dati (si torna da un overlay o da un'altra route), non
@@ -284,7 +259,8 @@ onMounted(async () => {
   // Alla prima apertura i filtri arrivano dalla query string, poi restano quelli dello store
   // (anche tornando dalla scheda "Post", che non ha la query string).
   if (isSocial.value) {
-    if (!socialStore.started) socialStore.filters = { ...filtersFromQuery(), interesting: false }
+    if (!socialStore.started)
+      socialStore.filters = { ...filtersFromQuery(route.query), interesting: false }
     else syncFiltersToQuery(socialStore.filters)
     if (!socialStore.loaded) await socialStore.load()
     return
@@ -295,22 +271,10 @@ onMounted(async () => {
     return
   }
   if (mediaStore.items.length === 0) {
-    mediaStore.filters = filtersFromQuery()
+    mediaStore.filters = filtersFromQuery(route.query)
     await mediaStore.fetchNextPage()
   }
 })
-
-function filtersFromQuery(): GalleryFilters {
-  return {
-    sortDir: route.query.sort === 'asc' ? 'asc' : 'desc',
-    kind: parseKindFiltersFromQuery(route.query.kind),
-    tagFilters: parseTagFiltersFromQuery(route.query.tags),
-    takenFrom: isIsoDate(route.query.from) ? route.query.from : null,
-    takenTo: isIsoDate(route.query.to) ? route.query.to : null,
-    interesting: route.query.interesting === '1',
-    post: parsePostFilter(route.query.post),
-  }
-}
 
 onUnmounted(() => {
   document.removeEventListener('visibilitychange', onVisibilityChange)
@@ -627,21 +591,7 @@ watch(
 )
 
 function syncFiltersToQuery(filters: GalleryFilters) {
-  const query: Record<string, string> = { ...(route.query as Record<string, string>) }
-  query.sort = filters.sortDir
-  if (filters.tagFilters.length > 0) query.tags = JSON.stringify(filters.tagFilters)
-  else delete query.tags
-  if (filters.kind) query.kind = JSON.stringify(filters.kind)
-  else delete query.kind
-  if (filters.takenFrom) query.from = filters.takenFrom
-  else delete query.from
-  if (filters.takenTo) query.to = filters.takenTo
-  else delete query.to
-  if (filters.interesting) query.interesting = '1'
-  else delete query.interesting
-  if (filters.post) query.post = filters.post
-  else delete query.post
-  router.replace({ query })
+  router.replace({ query: filtersToQuery(filters, route.query as Record<string, string>) })
 }
 </script>
 

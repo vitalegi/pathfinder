@@ -27,6 +27,9 @@ import org.junit.jupiter.api.io.TempDir;
 import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import it.vitalegi.pathfinder.dto.MediaClusterDto;
+import it.vitalegi.pathfinder.dto.MediaMapRequestDto;
+import it.vitalegi.pathfinder.service.MediaMapService;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -53,6 +56,41 @@ class MediaResourceTest {
     MediaDownloadService mediaDownloadService;
     @InjectMock
     PicOfTheDayService picOfTheDayService;
+    @InjectMock
+    MediaMapService mediaMapService;
+
+    @Test
+    void map_noToken_401() {
+        given().contentType(ContentType.JSON).body("{}").when().post("/media/map").then().statusCode(401);
+
+        verify(mediaMapService, never()).clusters(any());
+    }
+
+    @Test
+    @TestSecurity(user = "test-user", roles = {"OTHER_GROUP"})
+    void map_withoutViewMedia_403() {
+        given().contentType(ContentType.JSON).body("{}").when().post("/media/map").then().statusCode(403);
+
+        verify(mediaMapService, never()).clusters(any());
+    }
+
+    @Test
+    @TestSecurity(user = "test-user", roles = {"PATHFINDER_USER"})
+    void map_validToken_returnsTheGroups() {
+        when(mediaMapService.clusters(any())).thenReturn(List.of(new MediaClusterDto(45.0, 8.0, 3, 44.9, 45.1, 7.9, 8.1, null)));
+
+        var count = given() //
+                .contentType(ContentType.JSON) //
+                .body("""
+                        {"minLat": 40, "maxLat": 50, "minLon": 5, "maxLon": 15, "zoom": 8}
+                        """) //
+                .when().post("/media/map") //
+                .then().statusCode(200) //
+                .extract().jsonPath().getInt("[0].count");
+
+        assertEquals(3, count);
+        verify(mediaMapService).clusters(eq(new MediaMapRequestDto(null, null, null, null, null, null, 40.0, 50.0, 5.0, 15.0, 8)));
+    }
 
     @Test
     void search_noToken_401() {

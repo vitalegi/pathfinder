@@ -74,6 +74,22 @@
         </div>
       </div>
 
+      <div v-if="draftArea" class="filter-section" data-test="area">
+        <h4 class="filter-title">Posizione</h4>
+        <div class="area-row">
+          <span class="filter-hint">Area scelta sulla mappa</span>
+          <UButton
+            data-test="remove-area"
+            label="Rimuovi"
+            icon="i-lucide-x"
+            size="xs"
+            color="neutral"
+            variant="outline"
+            @click="draftArea = null"
+          />
+        </div>
+      </div>
+
       <div class="filter-section">
         <h4 class="filter-title">Tipo di media</h4>
         <UCheckbox
@@ -138,7 +154,7 @@
 import { computed, ref, watch } from 'vue'
 import { useTagsStore } from '@/stores/tags'
 import type { TagDto } from '@/types/tags'
-import type { FilterPayload, Kind, PostFilter, TagFilterDto } from '@/types/media'
+import type { FilterPayload, GeoArea, Kind, PostFilter, TagFilterDto } from '@/types/media'
 
 const props = defineProps<{
   visible: boolean
@@ -155,6 +171,8 @@ const props = defineProps<{
   canSocial?: boolean
   /** Nasconde "Solo interessanti" (sezione Social, dove lo sono tutti) */
   hideInteresting?: boolean
+  /** Area scelta sulla mappa (si è aperto un gruppo): si può togliere */
+  area?: GeoArea | null
 }>()
 
 const emit = defineEmits<{
@@ -195,6 +213,7 @@ const draftTakenFrom = ref(props.takenFrom ?? '')
 const draftTakenTo = ref(props.takenTo ?? '')
 const draftInteresting = ref(props.interesting ?? false)
 const draftPost = ref<PostFilter | null>(props.post ?? null)
+const draftArea = ref<GeoArea | null>(props.area ?? null)
 const postOptions: { label: string; value: PostFilter | null }[] = [
   { label: 'Tutti', value: null },
   { label: 'In un post', value: 'IN_POST' },
@@ -219,6 +238,7 @@ function cloneFromProps() {
   draftTakenTo.value = props.takenTo ?? ''
   draftInteresting.value = props.interesting ?? false
   draftPost.value = props.post ?? null
+  draftArea.value = props.area ?? null
   const map = new Map<string, Set<string>>()
   for (const filter of props.tagFilters) map.set(filter.tagId, new Set(filter.values))
   draftSelection.value = map
@@ -270,6 +290,7 @@ function resetDraft() {
   draftTakenTo.value = ''
   draftInteresting.value = false
   draftPost.value = null
+  draftArea.value = null
 }
 
 function applyFilters() {
@@ -286,12 +307,20 @@ function applyFilters() {
     takenTo: draftTakenTo.value || null,
     interesting: draftInteresting.value,
     post: draftPost.value,
+    area: draftArea.value,
   })
   emit('update:visible', false)
 }
 </script>
 
 <style scoped>
+.area-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
 .post-filter {
   display: flex;
   flex-wrap: wrap;

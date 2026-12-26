@@ -31,6 +31,14 @@ describe('media store', () => {
     })
   })
 
+  describe('given an area chosen on the map', () => {
+    it('then the search asks only for the media taken inside it', async () => {
+      await useMediaStore().setFilters({ area: { minLat: 45, maxLat: 46, minLon: 7, maxLon: 8.5 } })
+
+      expect(sentRequest()).toMatchObject({ minLat: 45, maxLat: 46, minLon: 7, maxLon: 8.5 })
+    })
+  })
+
   describe('given only the start date', () => {
     it('then the search has no upper bound', async () => {
       await useMediaStore().setFilters({ takenFrom: '2026-01-15' })

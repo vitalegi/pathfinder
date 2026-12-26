@@ -52,6 +52,12 @@ const router = createRouter({
     },
     // Social (issue #76): media "interessanti" per i post, solo con il permesso MANAGE_SOCIAL
     {
+      path: '/map',
+      name: 'map',
+      component: () => import('../views/MapView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
       path: '/social/:mediaId?',
       name: 'social',
       component: GalleryView,

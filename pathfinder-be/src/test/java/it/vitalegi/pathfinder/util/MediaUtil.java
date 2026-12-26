@@ -58,6 +58,13 @@ public class MediaUtil {
     }
 
 
+    /** Media scattato nella posizione indicata (null, null: senza posizione). */
+    public UUID insertMediaAt(Double latitude, Double longitude, Kind kind, Instant takenAt) {
+        var mediaId = insertMedia(kind, UUID.randomUUID().toString(), takenAt);
+        mediaRepository.updateGps(mediaId, latitude, longitude, null);
+        return mediaId;
+    }
+
     public void insertAsset(UUID mediaId, MediaAssetType mediaAssetType, Kind assetKind, String storagePath) {
         var asset = new AddMediaAssetDto(UUID.randomUUID(), mediaId, mediaAssetType, assetKind, 10, 20, 500L, "image/jpeg", storagePath);
         mediaAssetRepository.insert(asset);

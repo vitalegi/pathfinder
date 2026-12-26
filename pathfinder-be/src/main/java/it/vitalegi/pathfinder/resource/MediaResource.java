@@ -3,6 +3,8 @@ package it.vitalegi.pathfinder.resource;
 import io.quarkus.security.Authenticated;
 import it.vitalegi.pathfinder.auth.rbac.Authorization;
 import it.vitalegi.pathfinder.auth.rbac.Permission;
+import it.vitalegi.pathfinder.dto.MediaClusterDto;
+import it.vitalegi.pathfinder.dto.MediaMapRequestDto;
 import it.vitalegi.pathfinder.dto.AddMediaTagValueRequest;
 import it.vitalegi.pathfinder.dto.DeleteMediaTagValueRequest;
 import it.vitalegi.pathfinder.dto.MediaSearchRequestDto;
@@ -10,6 +12,7 @@ import it.vitalegi.pathfinder.dto.MediaSummaryDto;
 import it.vitalegi.pathfinder.dto.PageResponse;
 import it.vitalegi.pathfinder.dto.PicOfTheDayDto;
 import it.vitalegi.pathfinder.dto.UpdateMediaMetadataRequest;
+import it.vitalegi.pathfinder.service.MediaMapService;
 import it.vitalegi.pathfinder.service.DownloadLinkService;
 import it.vitalegi.pathfinder.service.MediaDownloadService;
 import it.vitalegi.pathfinder.service.MediaService;
@@ -49,6 +52,8 @@ import java.util.UUID;
 @Path("/media")
 public class MediaResource {
     @Inject
+    MediaMapService mediaMapService;
+    @Inject
     MediaService mediaService;
     @Inject
     DownloadLinkService downloadLinkService;
@@ -81,6 +86,17 @@ public class MediaResource {
         var userId = jwt.getSubject();
         log.infof("Request from %s", userId);
         return mediaService.search(request);
+    }
+
+    /** Mappa dei media (issue #67): al massimo 50 gruppi dei media nell'area visibile, con i filtri della galleria. */
+    @POST
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    @Path("/map")
+    @Authenticated
+    public List<MediaClusterDto> map(MediaMapRequestDto request) {
+        authorization.require(Permission.VIEW_MEDIA);
+        return mediaMapService.clusters(request);
     }
 
     /** Un media al giorno (Europe/Rome) per l'ultimo anno, dal più recente; vuota se non c'è nessun media. */
