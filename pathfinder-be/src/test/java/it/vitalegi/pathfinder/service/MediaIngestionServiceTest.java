@@ -31,6 +31,7 @@ import java.util.stream.Collectors;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @QuarkusTest
@@ -119,6 +120,30 @@ class MediaIngestionServiceTest {
         assertFalse(Files.exists(uploaded));
     }
 
+    @Test
+    void ingest_positionZeroZero_isSavedAsNoPosition() {
+        // Alcune fotocamere (es. Pixel) scrivono GPS 0/0 quando non hanno il segnale: non è una posizione vera
+        var sha256 = UUID.randomUUID().toString().replace("-", "");
+
+        mediaIngestionService.ingest(manifest(sha256, List.of(), 0.0, 0.0, 12.0));
+
+        var media = mediaRepository.findBySha256(sha256).orElseThrow();
+        assertNull(media.gpsLatitude());
+        assertNull(media.gpsLongitude());
+        assertNull(media.gpsAltitude());
+    }
+
+    @Test
+    void ingest_positionOnTheEquatorOnly_isKept() {
+        var sha256 = UUID.randomUUID().toString().replace("-", "");
+
+        mediaIngestionService.ingest(manifest(sha256, List.of(), 0.0, 32.5, null));
+
+        var media = mediaRepository.findBySha256(sha256).orElseThrow();
+        assertEquals(0.0, media.gpsLatitude());
+        assertEquals(32.5, media.gpsLongitude());
+    }
+
     private Set<String> tagsOf(UUID mediaId) {
         return mediaTagValueRepository.findByMediaIds(List.of(mediaId)).stream() //
                 .map((MediaTagDto t) -> t.entrySource() + " " + t.name() + "=" + t.value()) //
@@ -134,9 +159,14 @@ class MediaIngestionServiceTest {
     }
 
     private static MediaIngestionDto manifest(String sha256, List<MediaTagIngestionDto> tags) {
+        return manifest(sha256, tags, 46.0, 9.0, 1500.0);
+    }
+
+    private static MediaIngestionDto manifest(String sha256, List<MediaTagIngestionDto> tags, Double latitude, Double longitude,
+                                              Double altitude) {
         var asset = new MediaAssetIngestionDto(MediaAssetType.PREVIEW, Kind.IMAGE, 900, 1200, 1000L, "image/jpeg", "v4/preview/" + sha256 + ".jpg");
         return new MediaIngestionDto("Valmalenco/IMG_1.jpeg", Kind.IMAGE, Instant.parse("2025-07-12T16:42:00Z"), //
-                46.0, 9.0, 1500.0, "image/jpeg", 1932, 2576, 2_400_000L, null, "IMG_1.jpeg", sha256, 4, //
+                latitude, longitude, altitude, "image/jpeg", 1932, 2576, 2_400_000L, null, "IMG_1.jpeg", sha256, 4, //
                 List.of(asset), tags);
     }
 }

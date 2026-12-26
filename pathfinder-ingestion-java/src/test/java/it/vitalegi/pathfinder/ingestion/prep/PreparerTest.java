@@ -57,6 +57,23 @@ class PreparerTest {
     }
 
     @Test
+    void prepare_gpsZeroZero_hasNoPosition() throws Exception {
+        // Alcune fotocamere (es. Pixel) scrivono GPS 0/0 quando non hanno il segnale
+        var tools = new FakeMediaTools();
+        var exif = FakeMediaTools.exif("2024:06:16 19:31:00", "3024x4032", 1);
+        exif.put("GPSLatitude", 0.0);
+        exif.put("GPSLongitude", 0.0);
+        exif.put("GPSAltitude", 0.0);
+        tools.exifByFileName.put("PXL_1.jpg", exif);
+
+        var m = new Preparer(tools, out).prepare(file("PXL_1.jpg", "jpg"), "sha9", List.of()).manifest();
+
+        assertNull(m.gpsLatitude());
+        assertNull(m.gpsLongitude());
+        assertNull(m.gpsAltitude());
+    }
+
+    @Test
     void prepare_missingDate_isIncompleteButAssetsAreWritten() throws Exception {
         var tools = new FakeMediaTools();
         tools.exifByFileName.put("IMG_1.jpg", FakeMediaTools.exif(null, "4000x3000", 1));
