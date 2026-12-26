@@ -35,6 +35,53 @@ describe('useMapStore', () => {
     })
   })
 
+  describe('given filters and a position in the query string (reload or link)', () => {
+    describe('when the map is opened', () => {
+      it('then they win over the gallery filters', () => {
+        // given
+        useMediaStore().filters.kind = ['IMAGE']
+        const store = useMapStore()
+        // when
+        store.start({ kind: '["VIDEO"]', at: '46,9,10', area: '1,2,3,4' })
+        // then
+        expect(store.filters.kind).toEqual(['VIDEO'])
+        expect(store.filters.area).toBeNull()
+        expect(store.view).toEqual({ center: [9, 46], zoom: 10 })
+        expect(store.fitted).toBe(true)
+      })
+    })
+  })
+
+  describe('given the map was opened and moved', () => {
+    describe('when the way back from the gallery is asked', () => {
+      it('then it is the map with its filters and position', () => {
+        // given
+        const store = useMapStore()
+        store.start()
+        store.filters.kind = ['VIDEO']
+        store.view = { center: [9, 46], zoom: 10 }
+        // when
+        const query = store.routeQuery(null)
+        // then
+        expect(query).toEqual({ sort: 'desc', kind: '["VIDEO"]', at: '46,9,10' })
+      })
+    })
+  })
+
+  describe('given the map was never opened (gallery loaded from a link with an area)', () => {
+    describe('when the way back is asked', () => {
+      it('then it is the map on that area, with the gallery filters', () => {
+        // given
+        useMediaStore().filters.kind = ['IMAGE']
+        const store = useMapStore()
+        // when
+        const query = store.routeQuery({ minLat: 45, maxLat: 46, minLon: 9, maxLon: 10 })
+        // then
+        expect(query).toEqual({ sort: 'desc', kind: '["IMAGE"]', at: '45.5,9.5,14' })
+      })
+    })
+  })
+
   describe('given a visible area and a zoom', () => {
     describe('when the groups are loaded', () => {
       it('then it asks for the groups of the area with the filters', async () => {

@@ -2,6 +2,17 @@ import { defineStore } from 'pinia'
 import { api } from '@/api'
 import type { GeoArea, MediaClusterDto } from '@/types/media'
 import { defaultFilters, filtersRequest, useMediaStore, type GalleryFilters } from '@/stores/media'
+import type { LocationQuery } from 'vue-router'
+import {
+  filtersFromQuery,
+  filtersToQuery,
+  hasMapQuery,
+  mapViewFromQuery,
+  mapViewToQuery,
+} from '@/utils/galleryQuery'
+
+/** Zoom della mappa aperta dalla galleria senza una posizione salvata (gruppo arrivato da un link) */
+const BACK_ZOOM = 14
 
 export interface MapView {
   center: [number, number]
@@ -41,11 +52,45 @@ export const useMapStore = defineStore('map', {
   }),
 
   actions: {
-    /** Alla prima apertura prende i filtri della galleria, senza l'area di un gruppo. */
-    start() {
+    /**
+     * Filtri e posizione della query string (F5, link, ritorno dalla galleria), se ci sono; altrimenti, alla prima
+     * apertura, i filtri della galleria. Mai l'area di un gruppo.
+     */
+    start(query: LocationQuery | Record<string, string> = {}) {
+      if (hasMapQuery(query)) {
+        this.filters = { ...filtersFromQuery(query), area: null }
+        const view = mapViewFromQuery(query.at)
+        if (view) {
+          this.view = view
+          this.fitted = true
+        }
+        this.started = true
+        return
+      }
       if (this.started) return
       this.filters = { ...useMediaStore().filters, area: null }
       this.started = true
+    },
+
+    /** Query string della mappa: i suoi filtri e la posizione. */
+    query(): Record<string, string> {
+      const query = filtersToQuery({ ...this.filters, area: null }, {})
+      if (this.view) query.at = mapViewToQuery(this.view)
+      return query
+    },
+
+    /**
+     * Query string per tornare alla mappa dalla galleria. Se la mappa non è mai stata aperta (galleria arrivata da un
+     * link con un'area) si torna sull'area, con i filtri della galleria.
+     */
+    routeQuery(area: GeoArea | null): Record<string, string> {
+      if (this.started || !area) return this.query()
+      const filters = { ...useMediaStore().filters, area: null }
+      const center: [number, number] = [
+        (area.minLon + area.maxLon) / 2,
+        (area.minLat + area.maxLat) / 2,
+      ]
+      return { ...filtersToQuery(filters, {}), at: mapViewToQuery({ center, zoom: BACK_ZOOM }) }
     },
 
     async setFilters(filters: GalleryFilters) {

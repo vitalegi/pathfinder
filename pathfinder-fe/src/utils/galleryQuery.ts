@@ -1,6 +1,7 @@
 import type { LocationQuery } from 'vue-router'
 import { defaultFilters, type GalleryFilters } from '@/stores/media'
 import type { GeoArea, Kind, PostFilter, TagFilterDto } from '@/types/media'
+import type { MapView } from '@/stores/map'
 import { isIsoDate } from '@/utils/dateFilter'
 
 /**
@@ -68,4 +69,32 @@ function parseArea(raw: unknown): GeoArea | null {
   if ([minLat, minLon, maxLat, maxLon].some((n) => !Number.isFinite(n))) return null
   if (minLat > maxLat || minLon > maxLon) return null
   return { minLat, maxLat, minLon, maxLon }
+}
+
+/** Posizione della mappa nella query string (`at`): "lat,lon,zoom", arrotondati (circa 1 m e due decimali di zoom). */
+export function mapViewToQuery(view: MapView): string {
+  const [lon, lat] = view.center
+  return [round(lat, 5), round(lon, 5), round(view.zoom, 2)].join(',')
+}
+
+export function mapViewFromQuery(raw: unknown): MapView | null {
+  if (typeof raw !== 'string') return null
+  const parts = raw.split(',')
+  if (parts.length !== 3 || parts.some((p) => p.trim() === '')) return null
+  const [lat, lon, zoom] = parts.map(Number) as [number, number, number]
+  if ([lat, lon, zoom].some((n) => !Number.isFinite(n))) return null
+  if (Math.abs(lat) > 90 || Math.abs(lon) > 180 || zoom < 0 || zoom > 22) return null
+  return { center: [lon, lat], zoom }
+}
+
+/** Ci sono filtri o una posizione della mappa nella query string? */
+export function hasMapQuery(query: LocationQuery | Record<string, string>): boolean {
+  return ['sort', 'tags', 'kind', 'from', 'to', 'interesting', 'post', 'at'].some(
+    (k) => query[k] !== undefined,
+  )
+}
+
+function round(n: number, digits: number): number {
+  const f = 10 ** digits
+  return Math.round(n * f) / f
 }

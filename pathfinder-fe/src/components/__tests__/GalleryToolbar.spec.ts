@@ -12,14 +12,14 @@ const DropdownStub = {
     '<ul><li v-for="item in items.flat()" :key="item.label">{{ item.label }}</li><slot /></ul>',
 }
 
-function mountToolbar(permissions: Permission[]) {
+function mountToolbar(permissions: Permission[], props: Record<string, unknown> = {}) {
   useSessionStore().permissions = permissions
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [{ path: '/', name: 'home', component: { template: '<div />' } }],
   })
   return mount(GalleryToolbar, {
-    props: { selectionMode: false },
+    props: { selectionMode: false, ...props },
     global: {
       plugins: [router],
       stubs: { DropdownMenu: DropdownStub, UDropdownMenu: DropdownStub },
@@ -57,6 +57,26 @@ describe('GalleryToolbar', () => {
       expect(wrapper.text()).toContain('Mappa')
       expect(wrapper.text()).not.toContain('Cestino')
       expect(wrapper.text()).not.toContain('Social')
+    })
+  })
+
+  describe('given the gallery was opened from the map', () => {
+    describe('when "Mappa" is pressed', () => {
+      it('then the way back is asked', async () => {
+        const wrapper = mountToolbar(['VIEW_MEDIA'], { backLabel: 'Mappa' })
+
+        await wrapper.find('[data-test="back"]').trigger('click')
+
+        expect(wrapper.emitted('back')).toHaveLength(1)
+      })
+    })
+  })
+
+  describe('given no way back', () => {
+    it('then there is no back button', () => {
+      const wrapper = mountToolbar(['VIEW_MEDIA'])
+
+      expect(wrapper.find('[data-test="back"]').exists()).toBe(false)
     })
   })
 })

@@ -29,41 +29,49 @@
 
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import GalleryToolbar from '@/components/GalleryToolbar.vue'
 import FilterSheet from '@/components/FilterSheet.vue'
 import { useMapStore } from '@/stores/map'
 import { useMediaStore } from '@/stores/media'
 import { useSessionStore } from '@/stores/session'
 import type { FilterPayload, MediaClusterDto } from '@/types/media'
-import { clusterArea, COVER_MAX_MEDIA, unionArea } from '@/utils/mapGeometry'
+import { clusterArea, unionArea } from '@/utils/mapGeometry'
 import { createMediaMap, type MediaMap } from '@/utils/mediaMap'
 import { filtersToQuery } from '@/utils/galleryQuery'
 
 /**
  * Sezione "Mappa" (issue #67): al massimo 50 gruppi dei media dell'area visibile, con i filtri della galleria.
- * Tap: zoom sul gruppo, oppure (fino a 50 media) la galleria su quei media; pressione prolungata o doppio click:
- * sempre la galleria. Pinch e trascinamento sono di MapLibre.
+ * Tap, pressione prolungata o doppio click su un gruppo: la galleria su quei media. Zoom e trascinamento sono di
+ * MapLibre. Filtri e posizione stanno nella query string (`at`), così F5, un link e il ritorno dalla galleria
+ * riaprono la stessa vista.
  */
 const mapStore = useMapStore()
 const mediaStore = useMediaStore()
 const session = useSessionStore()
 const router = useRouter()
+const route = useRoute()
 
 const mapEl = ref<HTMLElement | null>(null)
 const filtersOpen = ref(false)
 let mediaMap: MediaMap | null = null
 let unmounted = false
+// Aprendo la galleria non si riscrive più la query string della mappa (annullerebbe la navigazione)
+let leaving = false
 let themeObserver: MutationObserver | null = null
 
 const isDark = () => document.documentElement.classList.contains('dark')
 
 onMounted(async () => {
-  mapStore.start()
+  mapStore.start(route.query)
   const created = await createMediaMap(mapEl.value!, {
     dark: isDark(),
     view: mapStore.view,
-    onMoveEnd: (area, zoom) => void mapStore.loadClusters(area, zoom),
+    onMoveEnd: (area, zoom) => {
+      if (mediaMap) mapStore.view = mediaMap.view()
+      syncQuery()
+      void mapStore.loadClusters(area, zoom)
+    },
   })
   if (unmounted) {
     created.destroy()
@@ -72,6 +80,8 @@ onMounted(async () => {
   mediaMap = created
   // Alla prima apertura la mappa parte dal mondo intero e poi si adatta ai gruppi
   if (mapStore.view) mapStore.fitted = true
+  mapStore.view = created.view()
+  syncQuery()
   showClusters(mapStore.clusters)
   themeObserver = new MutationObserver(() => mediaMap?.setDark(isDark()))
   themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
@@ -92,9 +102,20 @@ watch(
   (clusters) => showClusters(clusters),
 )
 
+watch(
+  () => mapStore.filters,
+  () => syncQuery(),
+  { deep: true },
+)
+
+function syncQuery() {
+  if (unmounted || leaving || route.name !== 'map') return
+  void router.replace({ query: mapStore.query() })
+}
+
 function showClusters(clusters: MediaClusterDto[]) {
   if (!mediaMap) return
-  mediaMap.setClusters(clusters, { onTap, onOpen: openGallery })
+  mediaMap.setClusters(clusters, { onTap: openGallery, onOpen: openGallery })
   const all = unionArea(clusters)
   if (!mapStore.fitted && all) {
     mapStore.fitted = true
@@ -102,15 +123,10 @@ function showClusters(clusters: MediaClusterDto[]) {
   }
 }
 
-function onTap(cluster: MediaClusterDto) {
-  const samePoint = cluster.minLat === cluster.maxLat && cluster.minLon === cluster.maxLon
-  if (cluster.count <= COVER_MAX_MEDIA || samePoint) openGallery(cluster)
-  else mediaMap?.fitArea(clusterArea(cluster))
-}
-
 /** La galleria con i filtri della mappa e l'area del gruppo: mostra esattamente i suoi media. */
 function openGallery(cluster: MediaClusterDto) {
   const filters = { ...mapStore.filters, area: clusterArea(cluster) }
+  leaving = true
   mediaStore.reset()
   mediaStore.filters = filters
   void router.push({ name: 'home', query: filtersToQuery(filters, {}) })

@@ -4,6 +4,8 @@
       :selection-mode="selectionMode"
       :show-filters="isGallery || isSocial"
       :title="toolbarTitle"
+      :back-label="backToMap ? 'Mappa' : undefined"
+      @back="goBackToMap"
       @open-filters="filtersOpen = true"
       @toggle-selection-mode="toggleSelectionMode"
     />
@@ -143,6 +145,7 @@ import { useTrashStore } from '@/stores/trash'
 import { useSocialStore } from '@/stores/social'
 import { setInteresting } from '@/services/mediaInteresting'
 import { useTagsStore } from '@/stores/tags'
+import { useMapStore } from '@/stores/map'
 import { updateMediaMetadata } from '@/services/mediaMetadata'
 import { resolveTags } from '@/utils/mediaInfo'
 import type { UpdateMediaMetadataRequest } from '@/utils/metadataEdit'
@@ -184,6 +187,14 @@ const isOnThisDay = computed(() => props.mode === 'onThisDay')
 const isTrash = computed(() => props.mode === 'trash')
 const isLucky = computed(() => props.mode === 'lucky')
 const isSocial = computed(() => props.mode === 'social')
+
+// Galleria aperta da un gruppo della mappa (filtro "area"): "Mappa" riporta alla mappa con posizione, zoom e filtri
+const mapStore = useMapStore()
+const backToMap = computed(() => isGallery.value && mediaStore.filters.area !== null)
+
+function goBackToMap() {
+  void router.push({ name: 'map', query: mapStore.routeQuery(mediaStore.filters.area) })
+}
 /** Filtri del pannello della sezione: la galleria e la scheda "Interessanti" hanno i loro */
 const activeFilters = computed(() => (isSocial.value ? socialStore.filters : mediaStore.filters))
 // Lista mostrata: gli store espongono gli stessi campi per griglia e viewer
