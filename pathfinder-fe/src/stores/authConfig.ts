@@ -20,7 +20,7 @@ const AUTHORIZE_SUFFIX = '/oauth2/authorize'
 
 /**
  * Dominio e client id di Cognito non stanno nell'immagine: si leggono all'avvio dal servizio `auth` e si tengono in
- * localStorage per avviare l'app anche senza rete. In sviluppo valgono le variabili VITE_* (vedi .env.development).
+ * localStorage per avviare l'app anche senza rete. In sviluppo valgono le variabili VITE_* (vedi .env.development.local.example).
  */
 export async function loadAuthConfig(deps: Deps): Promise<AuthConfig> {
   const fromEnv: AuthConfig = {

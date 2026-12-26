@@ -10,8 +10,8 @@ class SftpRemoteStoreTest {
 
     @Test
     void parentDirs_listsEveryAncestor() {
-        assertEquals(List.of("/opt", "/opt/stacks", "/opt/stacks/media", "/opt/stacks/media/v4", "/opt/stacks/media/v4/preview"), //
-                SftpRemoteStore.parentDirs("/opt/stacks/media/v4/preview/abc.jpg"));
+        assertEquals(List.of("/srv", "/srv/data", "/srv/data/media", "/srv/data/media/v4", "/srv/data/media/v4/preview"), //
+                SftpRemoteStore.parentDirs("/srv/data/media/v4/preview/abc.jpg"));
         assertEquals(List.of("media", "media/v4"), SftpRemoteStore.parentDirs("media/v4/abc.jpg"));
     }
 }

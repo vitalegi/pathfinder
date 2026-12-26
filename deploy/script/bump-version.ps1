@@ -123,4 +123,4 @@ if ($DryRun) {
 }
 
 Write-Host "Versione $Version pubblicata: commit, tag e release $tag."
-Write-Host "Controllare che il workflow Release sia verde (immagini su GHCR), poi sul Raspberry: /opt/stacks/pathfinder/release.sh $Version"
+Write-Host "Controllare che il workflow Release sia verde (immagini su GHCR), poi sul Raspberry, dalla cartella dello stack: ./release.sh $Version"

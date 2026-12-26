@@ -40,7 +40,7 @@
 Pathfinder è una PWA personale di galleria foto/video (circa 66k file, ~400 GB di originali raccolti in 6 anni).
 Per ora gli utenti sono 2 e vedono tutto. OneDrive è la *source of truth*: gli originali restano lì e l'app serve solo versioni ridotte e convertite.
 
-- Dominio prod: `https://pathfinder.go-pucci.com` (il `www.` non è usato), API su `https://pathfinder.go-pucci.com/api`
+- Dominio prod: nel `.env` dello stack e nella configurazione del tunnel (non nel repository: è pubblico); il `www.` non è usato. Le API stanno sotto `/api` dello stesso dominio.
 - Repository GitHub: monorepo `vitalegi/pathfinder` con `pathfinder-be/`, `pathfinder-fe/`, `pathfinder-ingestion-java/`, `deploy/` (compose, env sample, script di build/deploy), `docs/`
 - Immagini su GHCR (private, `linux/arm64`): `ghcr.io/vitalegi/pathfinder-fe`, `ghcr.io/vitalegi/pathfinder-be` [superato] Docker Hub
 - Backend Maven: `it.vitalegi.pathfinder:pathfinder-be`
@@ -59,12 +59,12 @@ Media: SSD sul Raspberry, serviti da nginx con URL firmati (secure_link)
 Ingestion: PC Windows separato → POST /internal/ingest
 ```
 
-- **Host**: Raspberry Pi con Docker, sistema installato su SSD Samsung T5 500 GB (la SD resta come fallback). Utente `pi`.
-- **Stack**: tutto in `/opt/stacks/pathfinder`; Caddy fa da reverse proxy per fe/be in uno stack dedicato, raggiungibile da cloudflared. Caddy rimuove il prefisso `/api` prima di girare la richiesta al backend (il backend espone ad es. `/media/...`). Fa eccezione `/api/auth/*`, che va senza togliere il prefisso al servizio condiviso `auth` (piattaforma: `stacks/caddy`).
-- **cloudflared**: `/opt/stacks/cloudflared` (config.yml + credenziali montati read-only), stesso tunnel di mangar. Ingress `pathfinder.go-pucci.com` e `www.pathfinder.go-pucci.com` → `http://caddy:8080`. Immagine `dhi.io/cloudflared:2026-alpine`. Gli stack dell'host (`/opt/stacks`: cloudflared, caddy, postgres, pathfinder, ...) sono versionati in [`platform-3/stacks`](https://github.com/vitalegi/platform-3/tree/main/stacks), con segnaposto al posto di ID, domini e credenziali.
+- **Host**: Raspberry Pi con Docker, sistema installato su SSD (la SD resta come fallback). Utente non root.
+- **Stack**: tutto nella cartella dello stack `pathfinder` (percorsi in platform-3 `stacks/`); Caddy fa da reverse proxy per fe/be in uno stack dedicato, raggiungibile da cloudflared. Caddy rimuove il prefisso `/api` prima di girare la richiesta al backend (il backend espone ad es. `/media/...`). Fa eccezione `/api/auth/*`, che va senza togliere il prefisso al servizio condiviso `auth` (piattaforma: `stacks/caddy`).
+- **cloudflared**: (config.yml + credenziali montati read-only), stesso tunnel di mangar. Ingress del dominio di pathfinder → `http://caddy:8080`. Immagine `dhi.io/cloudflared:2026-alpine`. Gli stack dell'host (cloudflared, caddy, postgres, pathfinder, ...) sono versionati in [`platform-3/stacks`](https://github.com/vitalegi/platform-3/tree/main/stacks), con segnaposto al posto di ID, domini e credenziali.
 - **Postgres 18**: stack indipendente, rete `backend-net` (internal), porta 5432 solo su 127.0.0.1. Ha già backup/restore con dump `pg_dump` alle 2:00, upload su S3 con un'utenza dedicata. Compose e `dump-dbs.sh` in platform-3 `stacks/postgres`.
 - **Storage media**: **migrato da S3 a storage locale** (SSD) con URL firmati via nginx `secure_link`. Funziona e le prestazioni sono ottime.
-  - [superato] Bucket S3 `pathfinder-media-prod-590183794023-eu-south-1-an` / `pathfinder-media-dev-590183794023-eu-south-1-an` (eu-south-1), presigned URL a 72h.
+  - [superato] Bucket S3 di prod e dev (eu-south-1), presigned URL a 72h.
   - S3 è stato rimosso completamente (codice, variabili `S3_*`/`AWS_*`, LocalStack, domini S3 nel CSP). Non reintrodurlo.
   - Il media server è il servizio `pathfinder-media` (`nginx/nginx-unprivileged:1.31-alpine`) in `deploy/docker-compose.yml`, config in `deploy/pathfinder-media/`. La firma è in `SecureLinkService`.
   - **URL stabili e cache (2026-12-15)**: la scadenza del link non dipende dall'istante della richiesta ma dalla finestra di 15 giorni in cui cade (arrotondamento per difetto, finestre sfasate per path con `hashCode`): per 15 giorni lo stesso asset ha lo stesso URL, quindi browser e Cloudflare lo tengono in cache. Ogni link scade 30 giorni dopo l'inizio della sua finestra (validità residua tra 15 e 30 giorni). Il media server risponde con `Cache-Control: public, max-age=1296000` (15 giorni) solo sulle risposte riuscite. Niente stato né Redis: la firma è deterministica. Il tempo arriva da un `Clock` iniettato (`ClockProducer`). [superato] scadenza `now + 365 giorni`, un URL nuovo a ogni richiesta; piano con Redis.
@@ -78,9 +78,9 @@ in [platform-3](https://github.com/vitalegi/platform-3/blob/main/docs/architectu
 
 ### Operatività sul Raspberry (già attivi)
 - Cron settimanale `docker system prune` + alert sulla soglia del disco
-- Trivy: `/home/pi/scan-images.sh` il lunedì alle 7, report su Discord
+- Trivy: script di scansione delle immagini il lunedì alle 7, report su Discord
 - Metriche Docker raccolte ogni minuto, grafici `plot-*.sh` (gnuplot) ogni 30 minuti; la mappa dei colori sta in un file separato così che a parità di label il colore sia lo stesso
-- CI/CD: le immagini si costruiscono in GitHub Actions, il deploy resta un pull manuale sul Raspberry (`/opt/stacks/pathfinder/release.sh X.Y.Z`, come `pi`, senza root né accessi dalla CI al Pi; versionato in platform-3 `stacks/pathfinder`). [superato] `deploy/docker-compose.prod.yml` e `deploy/script/update-raspberry.sh` nel repository.
+- CI/CD: le immagini si costruiscono in GitHub Actions, il deploy resta un pull manuale sul Raspberry (`release.sh X.Y.Z` nella cartella dello stack, come utente non root, senza root né accessi dalla CI al Pi; versionato in platform-3 `stacks/pathfinder`). [superato] `deploy/docker-compose.prod.yml` e `deploy/script/update-raspberry.sh` nel repository.
   - Processo standard descritto in [platform-3](https://github.com/vitalegi/platform-3/blob/main/docs/architecture.md#rilascio). In pathfinder: `release.yml` parte con un tag `vX.Y.Z` (lo crea `bump-version.ps1`) o a mano da Actions: CI backend (`pathfinder-be-ci.yml`) e frontend (`pathfinder-fe-ci.yml`), poi il workflow condiviso `vitalegi/platform-3-workflows/.github/workflows/build-image.yml@main` (repository pubblico; niente copia locale: le modifiche si fanno lì).
   - **Maven Central e 429**: la CI del backend usa `actions/cache` su `~/.m2` con chiave di ripiego e `pathfinder-be/scripts/mvn-retry.sh` (ripete `mvn` solo se il fallimento è un download rifiutato; lo stesso script è nel Dockerfile). Test dello script: `pathfinder-be/scripts/test-mvn-retry.sh` (gira in CI).
   - `build-images-check.yml` costruisce le immagini senza pubblicarle sulle PR che toccano i Dockerfile; `cleanup-images.yml` tiene le ultime 5 versioni (piano Free: 500 MB di Packages, 2.000 minuti di Actions al mese: i workflow usano `concurrency` e filtri sui percorsi).
@@ -144,12 +144,11 @@ in [platform-3](https://github.com/vitalegi/platform-3/blob/main/docs/architectu
 
 ## 4. Autenticazione — AWS Cognito
 
-- Flusso standard (Hosted UI, Authorization Code + PKCE, servizio condiviso `auth`) in [platform-3](https://github.com/vitalegi/platform-3/blob/main/docs/architecture.md#autenticazione). Il backend di pathfinder **valida** soltanto l'access token; login, refresh e logout sono del servizio `auth`. Il frontend legge dominio e client id da `GET /api/auth/config` all'avvio (`stores/authConfig.ts`, copia in localStorage per l'uso senza rete); in sviluppo valgono le variabili `VITE_COGNITO_*` di `.env.development` e il proxy Vite inoltra `/api/auth` a un `auth` locale (porta 8081, profilo per l'host `localhost`).
+- Flusso standard (Hosted UI, Authorization Code + PKCE, servizio condiviso `auth`) in [platform-3](https://github.com/vitalegi/platform-3/blob/main/docs/architecture.md#autenticazione). Il backend di pathfinder **valida** soltanto l'access token; login, refresh e logout sono del servizio `auth`. Il frontend legge dominio e client id da `GET /api/auth/config` all'avvio (`stores/authConfig.ts`, copia in localStorage per l'uso senza rete); in sviluppo valgono le variabili `VITE_COGNITO_*` di `.env.development.local` (non versionato) e il proxy Vite inoltra `/api/auth` a un `auth` locale (porta 8081, profilo per l'host `localhost`).
 - **Verifica del nome dell'host nelle chiamate in uscita** (issue #16): il log "Default SSL endpoint verification has been disabled" viene da Quarkus (`NettyProcessor` imposta `io.netty.handler.ssl.defaultEndpointVerificationAlgorithm=NONE`, solo il default di Netty): il client delle chiavi OIDC controlla comunque l'host (TLS registry di Quarkus, algoritmo `HTTPS`). Lo prova `OidcHostnameVerificationTest`: un certificato fidato ma valido per un altro nome viene rifiutato. Il messaggio si puo' ignorare; non impostare la proprieta' a mano.
 - **Gruppi** `PATHFINDER_ADMIN` e `PATHFINDER_USER`, da creare a mano in entrambi i pool; il gruppo entra nell'access token solo con un token nuovo (login o refresh). Vedi [`docs/access-control.md`](docs/access-control.md).
 - Due User Pool separati, region eu-south-1:
-  - **dev**: "Pathfinder - dev", pool `eu-south-1_UJh9T58Gg`, dominio `https://eu-south-1ujh9t58gg.auth.eu-south-1.amazoncognito.com`, client `4ctta3gqage1imq7b99s8eanr3`
-  - **prod**: dominio `https://eu-south-120jenjaqa.auth.eu-south-1.amazoncognito.com`, client `1bfqvn6joq9rkab3hdl8vscnn1`, redirect `https://pathfinder.go-pucci.com/callback`
+  - ID dei pool e dei client, domini della Hosted UI e redirect non stanno nel repository: sono nella configurazione del servizio `auth` (platform-3) e, per lo sviluppo, in `pathfinder-fe/.env.development.local` (modello in `.env.development.local.example`). Il redirect di prod è `/callback` sul dominio dell'app.
 - App Client SPA senza client secret, scope `openid` + `email`.
 - La registrazione self-service è disabilitata: gli account sono creati a mano.
 - Al logout si invalida anche la sessione Hosted UI (redirect al logout endpoint di Cognito), non solo il cookie.
