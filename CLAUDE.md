@@ -40,7 +40,7 @@
 Pathfinder è una PWA personale di galleria foto/video (circa 66k file, ~400 GB di originali raccolti in 6 anni).
 Per ora gli utenti sono 2 e vedono tutto. OneDrive è la *source of truth*: gli originali restano lì e l'app serve solo versioni ridotte e convertite.
 
-- Dominio prod: `https://pathfinder.go-pucci.com` (anche `www.`), API su `https://pathfinder.go-pucci.com/api`
+- Dominio prod: `https://pathfinder.go-pucci.com` (il `www.` non è usato), API su `https://pathfinder.go-pucci.com/api`
 - Repository GitHub: monorepo `vitalegi/pathfinder` con `pathfinder-be/`, `pathfinder-fe/`, `pathfinder-ingestion-java/`, `deploy/` (compose, env sample, script di build/deploy), `docs/`
 - Immagini su GHCR (private, `linux/arm64`): `ghcr.io/vitalegi/pathfinder-fe`, `ghcr.io/vitalegi/pathfinder-be` [superato] Docker Hub
 - Backend Maven: `it.vitalegi.pathfinder:pathfinder-be`
@@ -177,6 +177,7 @@ in [platform-3](https://github.com/vitalegi/platform-3/blob/main/docs/architectu
 - **Dev**: backend `http://localhost:8080`, frontend `http://localhost:5173`. Il proxy Vite gira `/api` al backend, così il frontend chiama sempre `/api` come in prod.
 - **Container**: nginx unprivileged (`nginxinc/nginx-unprivileged`, con possibile passaggio a `nginx/nginx-unprivileged:1.31-alpine`).
   - ⚠️ L'header `Content-Security-Policy` in `nginx.conf` va scritto su **una sola riga fisica** (oppure con `set $csp` concatenati). Su più righe produceva un header invalido in produzione: bug già corretto.
+  - Il CSP non contiene il dominio di produzione (2026-12-26): gli URL firmati dei media (`MEDIA_SECURE_LINK_BASEURL`) sono sulla stessa origine dell'app, coperta da `'self'` (il `www.` non è usato). Se i media passassero a un altro host, andrebbe aggiunto con un template riempito dall'ambiente, come in mangar, non scritto nel file.
 - **PWA**: si chiama "Pathfinder", con prompt custom "Aggiungi a Home Screen".
   - Offline e mai autenticato: landing con il bottone di login disabilitato.
   - Offline e già autenticato: galleria con i media già in cache.
