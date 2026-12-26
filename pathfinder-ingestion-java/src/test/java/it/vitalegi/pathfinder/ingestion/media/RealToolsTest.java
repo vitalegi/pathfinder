@@ -133,4 +133,38 @@ class RealToolsTest {
         var dims = tools.videoDimensions(preview);
         assertTrue(dims.isPortrait(), "preview verticale: " + dims);
     }
+
+    /**
+     * iPhone recenti: prima traccia audio AAC stereo, poi l'audio spaziale APAC a 4 canali (che ffmpeg non decodifica),
+     * entrambe "default". A parità ffmpeg sceglie la traccia con più canali: la preview deve tenere la prima.
+     */
+    @Test
+    void video_severalAudioTracks_keepsTheFirstOne() throws Exception {
+        Path video = dir.resolve("IMG_1.MOV");
+        assertTrue(RUNNER.run(List.of("ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc=size=320x240:rate=25", //
+                "-f", "lavfi", "-i", "sine=frequency=440:sample_rate=48000", //
+                "-f", "lavfi", "-i", "sine=frequency=880:sample_rate=48000", "-t", "2", //
+                "-map", "0:v", "-map", "1:a", "-map", "2:a", "-c:v", "libx264", "-pix_fmt", "yuv420p", //
+                "-c:a", "aac", "-ac:a:0", "2", "-ac:a:1", "6", //
+                "-disposition:a:0", "default", "-disposition:a:1", "default", "-y", video.toString())).ok());
+
+        Path preview = dir.resolve("preview.mp4");
+        assertTrue(tools.makeVideoScaled(video, preview, 1200).ok());
+
+        var audio = RUNNER.run(List.of("ffprobe", "-v", "error", "-select_streams", "a", //
+                "-show_entries", "stream=channels", "-of", "csv=p=0", preview.toString()));
+        assertEquals(List.of("2"), audio.stdout().lines().map(String::strip).toList());
+    }
+
+    @Test
+    void video_withoutAudio_isConverted() throws Exception {
+        Path video = dir.resolve("silent.mp4");
+        assertTrue(RUNNER.run(List.of("ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc=size=320x240:rate=25", //
+                "-t", "1", "-pix_fmt", "yuv420p", "-y", video.toString())).ok());
+
+        Path preview = dir.resolve("preview.mp4");
+
+        assertTrue(tools.makeVideoScaled(video, preview, 1200).ok());
+        assertEquals(new Dimensions(1200, 900), tools.videoDimensions(preview));
+    }
 }
