@@ -171,9 +171,12 @@ public class ExternalMediaTools implements MediaTools {
     public ToolOutcome makeVideoScaled(Path source, Path out, int size) {
         deleteQuietly(out);
         // ffmpeg applica da solo la rotazione dei metadati; faststart sposta l'indice in testa
-        // così il browser può iniziare la riproduzione prima di aver scaricato tutto il file
+        // così il browser può iniziare la riproduzione prima di aver scaricato tutto il file.
+        // -map: primo video e prima traccia audio, se c'è. Gli iPhone recenti hanno anche l'audio spaziale APAC a
+        // 4 canali, "default" come l'AAC stereo: senza -map ffmpeg sceglie quello (più canali) e fallisce, perché non
+        // sa decodificarlo ("no decoder found for: none"). Restano fuori anche le tracce di metadati.
         var result = runner.run(List.of("ffmpeg", "-v", "error", "-y", "-i", source.toString(), //
-                "-vf", scaleFilter(size), "-movflags", "+faststart", out.toString()));
+                "-map", "0:v:0", "-map", "0:a:0?", "-vf", scaleFilter(size), "-movflags", "+faststart", out.toString()));
         return isNonEmpty(out) ? ToolOutcome.success() : ToolOutcome.failure("ffmpeg: " + abbreviate(result.stderr()));
     }
 

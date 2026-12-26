@@ -100,6 +100,9 @@ class ExternalMediaToolsTest {
         assertTrue(runner.commands.get(0).containsAll(List.of("-ss", "00:00:05", "-frames:v", "1")));
         assertTrue(runner.commands.get(1).contains("00:00:00"));
         assertTrue(runner.commands.get(2).containsAll(List.of(ExternalMediaTools.scaleFilter(1200), "+faststart")));
+        // primo video e prima traccia audio (se c'è), mai l'audio spaziale degli iPhone
+        var scaled = runner.commands.get(2);
+        assertEquals(List.of("-map", "0:v:0", "-map", "0:a:0?"), scaled.subList(scaled.indexOf("-map"), scaled.indexOf("-map") + 4));
         assertEquals("scale=1200:1200:force_original_aspect_ratio=decrease:force_divisible_by=2", ExternalMediaTools.scaleFilter(1200));
     }
 
