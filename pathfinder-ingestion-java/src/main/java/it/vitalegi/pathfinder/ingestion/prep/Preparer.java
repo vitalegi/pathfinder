@@ -92,14 +92,19 @@ public class Preparer {
         boolean ready = takenAt != null && !assetFailed;
         Status status = assetFailed ? Status.PREP_FAILED : ready ? Status.PREPARED : Status.INCOMPLETE;
 
+        // GPS 0/0: alcune fotocamere (es. Pixel) lo scrivono quando non hanno il segnale, non è una posizione vera
+        Double latitude = number(exif, "GPSLatitude");
+        Double longitude = number(exif, "GPSLongitude");
+        boolean noPosition = latitude != null && longitude != null && latitude == 0 && longitude == 0;
+
         var manifest = new Manifest( //
                 sha256, //
                 source.relativePath(), //
                 name, //
                 isImage ? "IMAGE" : isVideo ? "VIDEO" : null, //
-                number(exif, "GPSLatitude"), //
-                number(exif, "GPSLongitude"), //
-                number(exif, "GPSAltitude"), //
+                noPosition ? null : latitude, //
+                noPosition ? null : longitude, //
+                noPosition ? null : number(exif, "GPSAltitude"), //
                 original.width(), //
                 original.height(), //
                 original.sizeBytes(), //

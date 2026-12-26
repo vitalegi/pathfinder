@@ -89,13 +89,14 @@ public class MediaIngestionService {
     }
 
     private AddMediaDto toAddMediaDto(UUID mediaId, MediaIngestionDto dto) {
+        boolean noPosition = isNoPosition(dto.gpsLatitude(), dto.gpsLongitude());
         return new AddMediaDto( //
                 mediaId, //
                 dto.fileName(), //
                 dto.mediaType(), //
-                dto.gpsLatitude(), //
-                dto.gpsLongitude(), //
-                dto.gpsAltitude(), //
+                noPosition ? null : dto.gpsLatitude(), //
+                noPosition ? null : dto.gpsLongitude(), //
+                noPosition ? null : dto.gpsAltitude(), //
                 dto.takenAt(), //
                 dto.width(), //
                 dto.height(), //
@@ -129,5 +130,13 @@ public class MediaIngestionService {
                 assetDto.contentType(), //
                 assetDto.storagePath() //
         );
+    }
+
+    /**
+     * GPS 0/0: alcune fotocamere (es. Pixel) lo scrivono quando non hanno il segnale. Non è una posizione vera; vale
+     * anche per i manifest già preparati prima della correzione dell'ingestion.
+     */
+    static boolean isNoPosition(Double latitude, Double longitude) {
+        return latitude != null && longitude != null && latitude == 0 && longitude == 0;
     }
 }
