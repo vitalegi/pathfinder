@@ -54,6 +54,7 @@ describe('GalleryToolbar', () => {
 
       expect(wrapper.text()).toContain('Galleria')
       expect(wrapper.text()).toContain('Mi sento fortunato')
+      expect(wrapper.text()).toContain('Mappa')
       expect(wrapper.text()).not.toContain('Cestino')
       expect(wrapper.text()).not.toContain('Social')
     })

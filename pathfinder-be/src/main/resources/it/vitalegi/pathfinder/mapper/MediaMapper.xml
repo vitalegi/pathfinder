@@ -61,10 +61,8 @@
         <foreach item="id" collection="mediaIds" open="(" separator="," close=")">#{id}</foreach>
     </update>
 
-    <select id="search" resultType="it.vitalegi.pathfinder.model.Media">
-        SELECT * FROM media
-        <where>
-            deleted_at IS NULL
+    <!-- Filtri comuni a ricerca e mappa (da usare dentro <where>, dopo una prima condizione) -->
+    <sql id="filters">
             <if test="tagFilters != null and !tagFilters.isEmpty()">
                 <!-- #{tagFilters.size} non funziona: MyBatis non legge proprieta' dalle liste -->
                 <bind name="tagFilterCount" value="tagFilters.size()"/>
@@ -112,6 +110,13 @@
                 AND EXTRACT(MONTH FROM taken_at AT TIME ZONE 'Europe/Rome') = #{takenMonth}
                 AND EXTRACT(DAY FROM taken_at AT TIME ZONE 'Europe/Rome') = #{takenDay}
             </if>
+    </sql>
+
+    <select id="search" resultType="it.vitalegi.pathfinder.model.Media">
+        SELECT * FROM media
+        <where>
+            deleted_at IS NULL
+            <include refid="filters"/>
             <if test="cursorTakenAt != null and cursorMediaId != null">
                 <choose>
                     <when test="ascending">AND (taken_at, media_id) &gt; (#{cursorTakenAt}, #{cursorMediaId})</when>
@@ -124,5 +129,29 @@
             <otherwise>ORDER BY taken_at DESC, media_id DESC</otherwise>
         </choose>
         LIMIT #{limit}
+    </select>
+
+    <!--
+        Mappa: i media con posizione, raggruppati in una griglia quadrata sulla proiezione di Mercatore
+        (x = longitudine in radianti, y = ln(tan(pi/4 + lat/2)), latitudine limitata a +-85 come le mappe web).
+        Per ogni cella: numero, somme e limiti delle coordinate, media più recente (copertina).
+    -->
+    <select id="mapCells" resultType="it.vitalegi.pathfinder.mapper.MediaMapCellRow">
+        SELECT cx, cy, count(*) AS count, sum(gps_latitude) AS sum_lat, sum(gps_longitude) AS sum_lon,
+               min(gps_latitude) AS min_lat, max(gps_latitude) AS max_lat,
+               min(gps_longitude) AS min_lon, max(gps_longitude) AS max_lon,
+               (array_agg(media_id ORDER BY taken_at DESC NULLS LAST, media_id DESC))[1] AS cover_media_id,
+               max(taken_at) AS cover_taken_at
+        FROM (
+            SELECT media_id, taken_at, gps_latitude, gps_longitude,
+                   floor(radians(gps_longitude) / #{cellSize})::bigint AS cx,
+                   floor(ln(tan(pi() / 4 + radians(LEAST(GREATEST(gps_latitude, -85), 85)) / 2)) / #{cellSize})::bigint AS cy
+            FROM media
+            <where>
+                deleted_at IS NULL AND gps_latitude IS NOT NULL AND gps_longitude IS NOT NULL
+                <include refid="filters"/>
+            </where>
+        ) m
+        GROUP BY cx, cy
     </select>
 </mapper>

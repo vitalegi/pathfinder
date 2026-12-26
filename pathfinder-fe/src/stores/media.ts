@@ -6,7 +6,7 @@ import type {
   PageResponse,
   TagFilterDto,
 } from '@/types/media'
-import type { Kind, PostFilter } from '@/types/media'
+import type { GeoArea, Kind, PostFilter } from '@/types/media'
 import { emptySearchRequest } from '@/types/media'
 import { endOfDayInRome, startOfDayInRome } from '@/utils/dateFilter'
 
@@ -22,6 +22,8 @@ export interface GalleryFilters {
   interesting: boolean
   /** Post per i social in cui compare il media, null = nessun filtro */
   post: PostFilter | null
+  /** Area scelta sulla mappa (si apre un gruppo), null = nessuna */
+  area: GeoArea | null
 }
 
 interface MediaState {
@@ -45,6 +47,7 @@ export function defaultFilters(): GalleryFilters {
     takenTo: null,
     interesting: false,
     post: null,
+    area: null,
   }
 }
 
@@ -58,6 +61,10 @@ export function filtersRequest(filters: GalleryFilters): Partial<MediaSearchRequ
     takenBefore: filters.takenTo ? endOfDayInRome(filters.takenTo) : null,
     interesting: filters.interesting ? true : null,
     post: filters.post,
+    minLat: filters.area?.minLat ?? null,
+    maxLat: filters.area?.maxLat ?? null,
+    minLon: filters.area?.minLon ?? null,
+    maxLon: filters.area?.maxLon ?? null,
   }
 }
 

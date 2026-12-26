@@ -118,4 +118,7 @@ public interface MediaMapper {
 
     /** XML: filtri opzionali, cursore e ordinamento. */
     List<Media> search(MediaSearchCriteria criteria);
+
+    /** Mappa: media con posizione raggruppati nelle celle della griglia (XML). */
+    List<MediaMapCellRow> mapCells(MediaSearchCriteria criteria);
 }

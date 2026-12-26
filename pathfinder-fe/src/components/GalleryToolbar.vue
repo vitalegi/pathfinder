@@ -91,6 +91,7 @@ const sectionItems = computed<DropdownMenuItem[]>(() =>
       to: { name: 'lucky' },
       routeName: 'lucky',
     },
+    { label: 'Mappa', icon: 'i-lucide-map', to: { name: 'map' }, routeName: 'map' },
     ...(session.can('MANAGE_SOCIAL')
       ? [{ label: 'Social', icon: 'i-lucide-star', to: { name: 'social' }, routeName: 'social' }]
       : []),

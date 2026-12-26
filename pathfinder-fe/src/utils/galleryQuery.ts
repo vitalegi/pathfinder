@@ -1,0 +1,71 @@
+import type { LocationQuery } from 'vue-router'
+import { defaultFilters, type GalleryFilters } from '@/stores/media'
+import type { GeoArea, Kind, PostFilter, TagFilterDto } from '@/types/media'
+import { isIsoDate } from '@/utils/dateFilter'
+
+/**
+ * Filtri della galleria nella query string, così sopravvivono a un F5 e si possono aprire da un link (la mappa apre
+ * la galleria su un gruppo con `area`). I valori malformati (es. modificati a mano) si ignorano.
+ */
+export function filtersFromQuery(query: LocationQuery | Record<string, string>): GalleryFilters {
+  return {
+    ...defaultFilters(),
+    sortDir: query.sort === 'asc' ? 'asc' : 'desc',
+    kind: parseJsonArray(query.kind) as Kind[],
+    tagFilters: parseJsonArray(query.tags) as TagFilterDto[],
+    takenFrom: isIsoDate(query.from) ? query.from : null,
+    takenTo: isIsoDate(query.to) ? query.to : null,
+    interesting: query.interesting === '1',
+    post: parsePostFilter(query.post),
+    area: parseArea(query.area),
+  }
+}
+
+/** Query string con i filtri indicati: tiene le altre chiavi di `base` e toglie i filtri non impostati. */
+export function filtersToQuery(
+  filters: GalleryFilters,
+  base: Record<string, string>,
+): Record<string, string> {
+  const query: Record<string, string> = { ...base }
+  query.sort = filters.sortDir
+  set(query, 'tags', filters.tagFilters.length > 0 ? JSON.stringify(filters.tagFilters) : null)
+  set(query, 'kind', filters.kind.length > 0 ? JSON.stringify(filters.kind) : null)
+  set(query, 'from', filters.takenFrom)
+  set(query, 'to', filters.takenTo)
+  set(query, 'interesting', filters.interesting ? '1' : null)
+  set(query, 'post', filters.post)
+  const a = filters.area
+  set(query, 'area', a ? [a.minLat, a.minLon, a.maxLat, a.maxLon].join(',') : null)
+  return query
+}
+
+function set(query: Record<string, string>, key: string, value: string | null) {
+  if (value) query[key] = value
+  else delete query[key]
+}
+
+function parseJsonArray(raw: unknown): unknown[] {
+  if (typeof raw !== 'string' || !raw) return []
+  try {
+    const parsed = JSON.parse(raw)
+    if (Array.isArray(parsed)) return parsed
+  } catch {
+    // malformata: la ignoriamo
+  }
+  return []
+}
+
+function parsePostFilter(raw: unknown): PostFilter | null {
+  return raw === 'IN_POST' || raw === 'PUBLISHED' || raw === 'NEVER_PUBLISHED' ? raw : null
+}
+
+/** "minLat,minLon,maxLat,maxLon" */
+function parseArea(raw: unknown): GeoArea | null {
+  if (typeof raw !== 'string') return null
+  const parts = raw.split(',')
+  if (parts.length !== 4 || parts.some((p) => p.trim() === '')) return null
+  const [minLat, minLon, maxLat, maxLon] = parts.map(Number) as [number, number, number, number]
+  if ([minLat, minLon, maxLat, maxLon].some((n) => !Number.isFinite(n))) return null
+  if (minLat > maxLat || minLon > maxLon) return null
+  return { minLat, maxLat, minLon, maxLon }
+}

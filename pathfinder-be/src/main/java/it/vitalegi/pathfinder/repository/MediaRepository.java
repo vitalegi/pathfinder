@@ -1,5 +1,6 @@
 package it.vitalegi.pathfinder.repository;
 
+import it.vitalegi.pathfinder.mapper.MediaMapCellRow;
 import it.vitalegi.pathfinder.dto.AddMediaDto;
 import it.vitalegi.pathfinder.dto.MediaDto;
 import it.vitalegi.pathfinder.mapper.MediaMapper;
@@ -105,5 +106,9 @@ public class MediaRepository {
 
     public List<Media> search(MediaSearchCriteria criteria) {
         return mapper.search(criteria);
+    }
+
+    public List<MediaMapCellRow> mapCells(MediaSearchCriteria criteria) {
+        return mapper.mapCells(criteria);
     }
 }

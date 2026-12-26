@@ -85,7 +85,8 @@ public class MediaService {
                 SortDirection.ASC.equals(sortDir), //
                 cursorTakenAt, //
                 cursorMediaId, //
-                pageSize + 1);
+                pageSize + 1, //
+                null);
         var rows = mediaRepository.search(criteria);
 
         var hasMore = rows.size() > pageSize;
@@ -146,7 +147,7 @@ public class MediaService {
         }
     }
 
-    private List<MediaSearchCriteria.TagFilter> toTagFilters(List<MediaSearchRequestDto.TagFilterDto> dtos) {
+    List<MediaSearchCriteria.TagFilter> toTagFilters(List<MediaSearchRequestDto.TagFilterDto> dtos) {
         if (dtos == null) {
             return List.of();
         }
