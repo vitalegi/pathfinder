@@ -68,6 +68,19 @@ export function filtersRequest(filters: GalleryFilters): Partial<MediaSearchRequ
   }
 }
 
+/** Parte della richiesta di ricerca che dipende dai filtri (pannello dei filtri, query string). */
+export function filtersRequest(filters: GalleryFilters): Partial<MediaSearchRequestDto> {
+  return {
+    tagFilters: filters.tagFilters.length ? filters.tagFilters : null,
+    kinds: filters.kind,
+    sortDir: filters.sortDir,
+    takenAfter: filters.takenFrom ? startOfDayInRome(filters.takenFrom) : null,
+    takenBefore: filters.takenTo ? endOfDayInRome(filters.takenTo) : null,
+    interesting: filters.interesting ? true : null,
+    post: filters.post,
+  }
+}
+
 export const useMediaStore = defineStore('media', {
   state: (): MediaState => ({
     items: [],
