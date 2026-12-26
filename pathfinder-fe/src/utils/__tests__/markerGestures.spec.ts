@@ -5,6 +5,7 @@ function pointer(el: HTMLElement, type: string, pointerType: string) {
   const event = new Event(type, { bubbles: true, cancelable: true })
   Object.assign(event, { pointerType, clientX: 10, clientY: 10 })
   el.dispatchEvent(event)
+  return event
 }
 
 describe('markerGestures', () => {
@@ -32,6 +33,14 @@ describe('markerGestures', () => {
 
         expect(onTap).toHaveBeenCalledOnce()
         expect(onOpen).not.toHaveBeenCalled()
+      })
+    })
+
+    describe('when the marker is touched', () => {
+      it('then the browser does not send the mouse events too, which would stop the zoom of the map', () => {
+        const down = pointer(el, 'pointerdown', 'touch')
+
+        expect(down.defaultPrevented).toBe(true)
       })
     })
 

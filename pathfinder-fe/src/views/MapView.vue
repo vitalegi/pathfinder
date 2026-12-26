@@ -155,6 +155,20 @@ function openGallery(cluster: MediaClusterDto) {
 </style>
 
 <style>
+/* Attribuzione delle mappe (obbligatoria) con i colori del tema */
+.map-canvas .maplibregl-ctrl-attrib {
+  background: var(--ui-bg-elevated);
+  color: var(--ui-text-muted);
+}
+
+.map-canvas .maplibregl-ctrl-attrib a {
+  color: var(--ui-text-muted);
+}
+
+.dark .map-canvas .maplibregl-ctrl-attrib-button {
+  filter: invert(1);
+}
+
 /* Segnaposto creati da MapLibre fuori dal template: stili non scoped, prefisso media-map- */
 .media-map-marker {
   position: relative;

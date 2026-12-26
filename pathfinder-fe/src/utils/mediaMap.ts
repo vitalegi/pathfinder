@@ -38,6 +38,10 @@ export interface MediaMap {
 export async function createMediaMap(el: HTMLElement, options: MediaMapOptions): Promise<MediaMap> {
   const maplibregl = await import('maplibre-gl')
   await import('maplibre-gl/dist/maplibre-gl.css')
+  // Il worker di MapLibre si cerca accanto al suo modulo, che nel build di Vite non c'è: lo indichiamo noi
+  // (file a parte, servito dal nostro dominio)
+  const { default: workerUrl } = await import('maplibre-gl/dist/maplibre-gl-worker.mjs?url')
+  maplibregl.setWorkerUrl(workerUrl)
 
   const map: MapLibreMap = new maplibregl.Map({
     container: el,
