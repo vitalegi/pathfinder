@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { filtersFromQuery, filtersToQuery } from '../galleryQuery'
+import { filtersFromQuery, filtersToQuery, mapViewFromQuery, mapViewToQuery } from '../galleryQuery'
 import { defaultFilters } from '@/stores/media'
 
 describe('galleryQuery', () => {
@@ -40,6 +40,27 @@ describe('galleryQuery', () => {
         expect(filtersFromQuery({ area: '45,abc,46,9' }).area).toBeNull()
         expect(filtersFromQuery({ area: '46,7,45,8' }).area).toBeNull()
         expect(filtersFromQuery({ area: '45,7,46' }).area).toBeNull()
+      })
+    })
+  })
+
+  describe('given a position of the map', () => {
+    describe('when it goes to the query string and back', () => {
+      it('then center and zoom are kept, rounded', () => {
+        // when
+        const at = mapViewToQuery({ center: [9.306286111, 45.655588888], zoom: 13.04321 })
+        // then
+        expect(at).toBe('45.65559,9.30629,13.04')
+        expect(mapViewFromQuery(at)).toEqual({ center: [9.30629, 45.65559], zoom: 13.04 })
+      })
+    })
+
+    describe('when the value in the query string is malformed', () => {
+      it('then it is ignored', () => {
+        expect(mapViewFromQuery('45,abc,3')).toBeNull()
+        expect(mapViewFromQuery('95,9,3')).toBeNull()
+        expect(mapViewFromQuery('45,9')).toBeNull()
+        expect(mapViewFromQuery(undefined)).toBeNull()
       })
     })
   })

@@ -131,20 +131,16 @@ describe('MapView', () => {
 
   describe('given a group with more than 50 media', () => {
     describe('when it is tapped', () => {
-      it('then the map zooms on it', async () => {
+      it('then the gallery opens on its media too', async () => {
         await mountView([cluster(51)])
         fakeMap.fitArea.mockReset()
 
         fakeMap.handlers!.onTap(cluster(51))
         await flushPromises()
 
-        expect(fakeMap.fitArea).toHaveBeenCalledWith({
-          minLat: 44.9,
-          maxLat: 45.1,
-          minLon: 7.9,
-          maxLon: 8.1,
-        })
-        expect(router.currentRoute.value.name).toBe('map')
+        expect(router.currentRoute.value.name).toBe('home')
+        expect(router.currentRoute.value.query.area).toBe('44.9,7.9,45.1,8.1')
+        expect(fakeMap.fitArea).not.toHaveBeenCalled()
       })
     })
 
@@ -169,6 +165,38 @@ describe('MapView', () => {
 
         expect(router.currentRoute.value.query.area).toBe('45,8,45,8')
       })
+    })
+  })
+
+  describe('given the map is moved or the filters change', () => {
+    it('then filters and position are in the query string', async () => {
+      // given
+      await mountView([])
+      useMapStore().filters.kind = ['IMAGE']
+      // when
+      fakeMap.options!.onMoveEnd(area, 7)
+      await flushPromises()
+      // then
+      expect(router.currentRoute.value.name).toBe('map')
+      expect(router.currentRoute.value.query).toMatchObject({ kind: '["IMAGE"]', at: '45,8,7' })
+    })
+  })
+
+  describe('given filters and a position in the query string', () => {
+    it('then the map opens there, with those filters', async () => {
+      // given
+      json.mockResolvedValue([])
+      await router.push('/map?kind=%5B%22VIDEO%22%5D&at=46,9,10')
+      // when
+      mount(MapView, {
+        global: { plugins: [ui, router], stubs: { GalleryToolbar: true, FilterSheet: true } },
+      })
+      await flushPromises()
+      fakeMap.options!.onMoveEnd(area, 10)
+      await flushPromises()
+      // then
+      expect(fakeMap.options!.view).toEqual({ center: [9, 46], zoom: 10 })
+      expect(json.mock.lastCall![1]!.body).toMatchObject({ kinds: ['VIDEO'] })
     })
   })
 

@@ -1,6 +1,16 @@
 <template>
   <div class="gallery-toolbar">
     <div class="toolbar-left">
+      <UButton
+        v-if="backLabel"
+        data-test="back"
+        icon="i-lucide-arrow-left"
+        :label="backLabel"
+        size="xl"
+        color="primary"
+        variant="ghost"
+        @click="emit('back')"
+      />
       <UDropdownMenu :items="sectionItems" :content="{ align: 'start' }">
         <UButton
           icon="i-lucide-menu"
@@ -56,13 +66,16 @@ withDefaults(
     title?: string
     /** Senza griglia (elenco e dettaglio dei post) non c'è "Seleziona" */
     selectable?: boolean
+    /** Pulsante per tornare alla vista di partenza (es. "Mappa" per la galleria aperta da un gruppo della mappa) */
+    backLabel?: string
   }>(),
-  { showFilters: true, title: undefined, selectable: true },
+  { showFilters: true, title: undefined, selectable: true, backLabel: undefined },
 )
 
 const emit = defineEmits<{
   openFilters: []
   toggleSelectionMode: []
+  back: []
 }>()
 
 const auth = useAuthStore()
