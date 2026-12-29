@@ -13,10 +13,10 @@ import org.junit.jupiter.api.Test;
 import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -80,18 +80,18 @@ class MediaMapServiceTest {
     }
 
     @Test
-    void clusters_coverOnlyForGroupsUpTo50Media_theMostRecentOne() {
+    void clusters_everyGroupHasACover_theMostRecentMedia() {
         mediaUtil.insertMediaAt(45.0, 8.0, Kind.IMAGE, T.minusSeconds(60));
         var recent = mediaUtil.insertMediaAt(45.0, 8.0, Kind.IMAGE, T);
+        UUID recentInLargeGroup = null;
         for (int i = 0; i < 51; i++) {
-            mediaUtil.insertMediaAt(41.9, 12.5, Kind.IMAGE, T);
+            recentInLargeGroup = mediaUtil.insertMediaAt(41.9, 12.5, Kind.IMAGE, T.plusSeconds(i));
         }
 
         var clusters = byCount(mediaMapService.clusters(request(36, 47, 6, 19, 10, null)));
 
         assertEquals(51, clusters.getFirst().count());
-        assertNull(clusters.getFirst().cover());
-        assertNotNull(clusters.get(1).cover());
+        assertEquals(recentInLargeGroup, clusters.getFirst().cover().mediaId());
         assertEquals(recent, clusters.get(1).cover().mediaId());
     }
 

@@ -25,13 +25,12 @@ import java.util.stream.Collectors;
  * in una griglia quadrata sulla proiezione di Mercatore, con celle di circa {@link #CELL_PX} pixel allo zoom
  * richiesto. Se le celle sono più di {@link #MAX_CLUSTERS}, si uniscono a quattro a quattro (celle grandi il doppio)
  * finché non bastano: nessun media resta fuori. Il centro di un gruppo è la media delle coordinate dei suoi media;
- * la copertina (il media più recente) c'è solo per i gruppi con al massimo {@link #COVER_MAX_MEDIA} media.
+ * la copertina è il media più recente del gruppo.
  */
 @ApplicationScoped
 public class MediaMapService {
 
     public static final int MAX_CLUSTERS = 50;
-    public static final int COVER_MAX_MEDIA = 50;
     static final int CELL_PX = 64;
     /** Lato di una tile di MapLibre: allo zoom z il mondo è largo TILE_PX * 2^z pixel */
     static final int TILE_PX = 512;
@@ -67,7 +66,7 @@ public class MediaMapService {
         var covers = covers(groups);
         return groups.stream() //
                 .sorted(Comparator.comparingLong(Group::count).reversed()) //
-                .map(g -> g.toDto(g.count() <= COVER_MAX_MEDIA ? covers.get(g.coverMediaId()) : null)) //
+                .map(g -> g.toDto(covers.get(g.coverMediaId()))) //
                 .toList();
     }
 
@@ -99,7 +98,7 @@ public class MediaMapService {
     }
 
     private Map<UUID, MediaSummaryDto> covers(List<Group> groups) {
-        var ids = groups.stream().filter(g -> g.count() <= COVER_MAX_MEDIA).map(Group::coverMediaId).toList();
+        var ids = groups.stream().map(Group::coverMediaId).toList();
         return mediaService.toSummaries(mediaRepository.findVisibleByIds(ids)).stream() //
                 .collect(Collectors.toMap(MediaSummaryDto::mediaId, Function.identity()));
     }
