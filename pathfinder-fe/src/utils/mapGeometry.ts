@@ -1,8 +1,5 @@
 import type { GeoArea, MediaClusterDto } from '@/types/media'
 
-/** I gruppi con al massimo tanti media mostrano la copertina e si aprono in galleria con un tap (come il backend) */
-export const COVER_MAX_MEDIA = 50
-
 /** Le mappe web (Mercatore) arrivano a circa 85 gradi di latitudine. */
 const MAX_LAT = 85
 

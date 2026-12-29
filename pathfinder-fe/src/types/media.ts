@@ -178,7 +178,7 @@ export interface MediaClusterDto extends GeoArea {
   latitude: number
   longitude: number
   count: number
-  /** Il media più recente, solo per i gruppi piccoli (al massimo 50 media) */
+  /** Il media più recente del gruppo */
   cover: MediaSummaryDto | null
 }
 
