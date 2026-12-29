@@ -1,6 +1,6 @@
 import type { Map as MapLibreMap, Marker } from 'maplibre-gl'
 import type { GeoArea, MediaClusterDto } from '@/types/media'
-import { COVER_MAX_MEDIA, coverUrl, visibleArea } from '@/utils/mapGeometry'
+import { coverUrl, visibleArea } from '@/utils/mapGeometry'
 import { attachMarkerGestures } from '@/utils/markerGestures'
 import type { MapView } from '@/stores/map'
 
@@ -128,13 +128,13 @@ function localizeLabels(map: MapLibreMap) {
   }
 }
 
-/** Segnaposto: la copertina con il numero di media, oppure un cerchio con il numero (più grande se sono tanti). */
+/** Segnaposto: la copertina con il numero di media; senza copertina un cerchio con il numero (più grande se sono tanti). */
 function markerElement(cluster: MediaClusterDto): HTMLElement {
   const el = document.createElement('button')
   el.type = 'button'
   el.className = 'media-map-marker'
   el.setAttribute('aria-label', `${cluster.count} media`)
-  const url = cluster.count <= COVER_MAX_MEDIA ? coverUrl(cluster) : null
+  const url = coverUrl(cluster)
   const count = document.createElement('span')
   count.className = 'media-map-count'
   count.textContent = String(cluster.count)
