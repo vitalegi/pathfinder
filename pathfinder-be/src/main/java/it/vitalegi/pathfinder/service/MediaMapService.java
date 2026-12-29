@@ -24,13 +24,17 @@ import java.util.stream.Collectors;
  * Mappa dei media (issue #67). I media con posizione dell'area visibile, con i filtri della galleria, si raggruppano
  * in una griglia quadrata sulla proiezione di Mercatore, con celle di circa {@link #CELL_PX} pixel allo zoom
  * richiesto. Se le celle sono più di {@link #MAX_CLUSTERS}, si uniscono a quattro a quattro (celle grandi il doppio)
- * finché non bastano: nessun media resta fuori. Il centro di un gruppo è la media delle coordinate dei suoi media;
+ * finché non bastano: nessun media resta fuori. Poi i gruppi con i centri a meno di {@link #MIN_DISTANCE_PX} pixel
+ * si uniscono, così due celle confinanti non danno due segnaposto sovrapposti. Il centro di un gruppo è la media
+ * delle coordinate dei suoi media;
  * la copertina è il media più recente del gruppo.
  */
 @ApplicationScoped
 public class MediaMapService {
 
     public static final int MAX_CLUSTERS = 50;
+    /** Distanza minima in pixel tra i centri di due gruppi: i segnaposto più grandi sono larghi 64 pixel */
+    public static final int MIN_DISTANCE_PX = 72;
     static final int CELL_PX = 64;
     /** Lato di una tile di MapLibre: allo zoom z il mondo è largo TILE_PX * 2^z pixel */
     static final int TILE_PX = 512;
@@ -63,6 +67,7 @@ public class MediaMapService {
         while (groups.size() > MAX_CLUSTERS) {
             groups = merge(groups);
         }
+        groups = mergeClose(groups, request.zoom());
         var covers = covers(groups);
         return groups.stream() //
                 .sorted(Comparator.comparingLong(Group::count).reversed()) //
@@ -97,6 +102,44 @@ public class MediaMapService {
         return new ArrayList<>(merged.values());
     }
 
+    /**
+     * Unisce i gruppi con i centri più vicini di {@link #MIN_DISTANCE_PX} pixel allo zoom richiesto: dal più numeroso,
+     * ogni gruppo assorbe quelli troppo vicini al suo centro. Il centro si sposta con l'unione, quindi si ripete
+     * finché nessuna coppia è troppo vicina.
+     */
+    private static List<Group> mergeClose(List<Group> groups, int zoom) {
+        var minDistance = MIN_DISTANCE_PX / pixelsPerRadian(zoom);
+        var current = groups;
+        while (true) {
+            var sorted = current.stream().sorted(Comparator.comparingLong(Group::count).reversed()).toList();
+            List<Group> result = new ArrayList<>();
+            var merged = false;
+            for (var g : sorted) {
+                var target = -1;
+                for (int i = 0; i < result.size() && target < 0; i++) {
+                    if (result.get(i).distance(g) < minDistance) {
+                        target = i;
+                    }
+                }
+                if (target < 0) {
+                    result.add(g);
+                } else {
+                    result.set(target, result.get(target).plus(g));
+                    merged = true;
+                }
+            }
+            if (!merged) {
+                return result;
+            }
+            current = result;
+        }
+    }
+
+    /** Pixel per radiante della proiezione di Mercatore allo zoom dato. */
+    private static double pixelsPerRadian(int zoom) {
+        return TILE_PX * Math.pow(2, zoom) / (2 * Math.PI);
+    }
+
     private Map<UUID, MediaSummaryDto> covers(List<Group> groups) {
         var ids = groups.stream().map(Group::coverMediaId).toList();
         return mediaService.toSummaries(mediaRepository.findVisibleByIds(ids)).stream() //
@@ -121,6 +164,20 @@ public class MediaMapService {
                     Math.min(minLat, o.minLat), Math.max(maxLat, o.maxLat), //
                     Math.min(minLon, o.minLon), Math.max(maxLon, o.maxLon), //
                     newer ? o.coverMediaId : coverMediaId, newer ? o.coverTakenAt : coverTakenAt);
+        }
+
+        /** Distanza tra i centri in radianti della proiezione di Mercatore. */
+        double distance(Group o) {
+            return Math.hypot(x() - o.x(), y() - o.y());
+        }
+
+        private double x() {
+            return Math.toRadians(sumLon / count);
+        }
+
+        private double y() {
+            var lat = Math.toRadians(Math.max(-85, Math.min(85, sumLat / count)));
+            return Math.log(Math.tan(Math.PI / 4 + lat / 2));
         }
 
         MediaClusterDto toDto(MediaSummaryDto cover) {
