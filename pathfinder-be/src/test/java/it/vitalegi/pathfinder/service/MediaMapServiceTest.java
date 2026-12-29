@@ -68,6 +68,52 @@ class MediaMapServiceTest {
     }
 
     @Test
+    void clusters_centersCloserThanTheMinimumDistance_oneGroup() {
+        // allo zoom 10 il confine tra due celle cade a 8,0420 di longitudine: i due media sono in celle diverse
+        // ma a meno di 3 pixel l'uno dall'altro
+        mediaUtil.insertMediaAt(45.01, 8.0410, Kind.IMAGE, T);
+        mediaUtil.insertMediaAt(45.01, 8.0430, Kind.IMAGE, T);
+
+        var clusters = mediaMapService.clusters(request(36, 47, 6, 19, 10, null));
+
+        assertEquals(1, clusters.size());
+        assertEquals(2, clusters.getFirst().count());
+        assertEquals(8.0420, clusters.getFirst().longitude(), 1e-9);
+    }
+
+    @Test
+    void clusters_centersFartherThanTheMinimumDistance_separateGroups() {
+        // allo zoom 10 un grado di longitudine è circa 1456 pixel: 0,07 gradi sono circa 102 pixel
+        mediaUtil.insertMediaAt(45.01, 8.0, Kind.IMAGE, T);
+        mediaUtil.insertMediaAt(45.01, 8.07, Kind.IMAGE, T);
+
+        var clusters = mediaMapService.clusters(request(36, 47, 6, 19, 10, null));
+
+        assertEquals(2, clusters.size());
+    }
+
+    @Test
+    void clusters_chainOfCloseGroups_noCentersCloserThanTheMinimumDistance() {
+        // una fila di media a circa 40 pixel l'uno dall'altro: dopo l'unione nessuna coppia di centri è troppo vicina
+        for (int i = 0; i < 20; i++) {
+            mediaUtil.insertMediaAt(45.01, 8.0 + i * 0.0275, Kind.IMAGE, T);
+        }
+
+        var clusters = mediaMapService.clusters(request(36, 47, 6, 19, 10, null));
+
+        assertEquals(20, clusters.stream().mapToLong(MediaClusterDto::count).sum());
+        double pxPerDegree = 512 * Math.pow(2, 10) / 360;
+        for (var a : clusters) {
+            for (var b : clusters) {
+                if (a != b) {
+                    var px = Math.abs(a.longitude() - b.longitude()) * pxPerDegree;
+                    assertTrue(px >= MediaMapService.MIN_DISTANCE_PX, "centri a " + px + " px");
+                }
+            }
+        }
+    }
+
+    @Test
     void clusters_moreThan50Places_atMost50Groups_withEveryMedia() {
         for (int i = 0; i < 60; i++) {
             mediaUtil.insertMediaAt(45.0, 6.0 + i * 0.2, Kind.IMAGE, T);
