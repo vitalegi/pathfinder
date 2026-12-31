@@ -58,8 +58,7 @@ scegliendo il tag. Ogni domenica `cleanup-images.yml` tiene le ultime 5 versioni
 L'ingestion (PC Windows) resta fuori dalla pipeline: l'immagine si costruisce sul PC con
 `pathfinder-ingestion-java/build.ps1` (vedi il suo README).
 
-In locale: `docker build -t pathfinder-be pathfinder-be` (il frontend richiede il secret `github_packages_token`,
-vedi il Dockerfile).
+In locale: `docker build -t pathfinder-be pathfinder-be`.
 
 ## Deploy
 

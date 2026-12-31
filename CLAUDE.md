@@ -87,7 +87,7 @@ in [platform-3](https://github.com/vitalegi/platform-3/blob/main/docs/architectu
   - Sul Raspberry serve un `docker login ghcr.io` con un token classic `read:packages` (vedi README).
   - [superato] build e push dal PC con `build-and-push-frontend.ps1` e `build-and-push-backend.ps1` (rimossi).
   - Gli script PowerShell (`deploy/script/`, `pathfinder-ingestion-java/`) eseguono i comandi esterni con `Invoke-Checked` (`deploy/script/_invoke-checked.ps1`): `$ErrorActionPreference = "Stop"` da solo non ferma lo script se `docker`, `mvn`, `pnpm`, `git` o `gh` falliscono. Stesso schema di spesucce.
-  - Il frontend si costruisce in Docker: il token di GitHub Packages entra come secret di BuildKit `github_packages_token` (`required=true`; in CI e' il `GITHUB_TOKEN` della workflow), usato solo durante `pnpm install` e mai salvato nei layer.
+  - Il frontend si costruisce in Docker: i pacchetti `@vitalegi/*` vengono da npmjs.com (registry pubblico): nessun token né secret di BuildKit.
 
 ## 3. Backend — `pathfinder-be`
 

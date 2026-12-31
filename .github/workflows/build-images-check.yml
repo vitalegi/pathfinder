@@ -33,4 +33,3 @@ jobs:
     with:
       image: pathfinder-fe
       context: pathfinder-fe
-      npm-packages: true
