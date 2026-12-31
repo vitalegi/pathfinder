@@ -17,6 +17,8 @@ const BACK_ZOOM = 14
 export interface MapView {
   center: [number, number]
   zoom: number
+  /** Rotazione in gradi, in senso orario dal nord (0 o assente = nord in alto) */
+  bearing?: number
 }
 
 interface MapState {

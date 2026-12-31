@@ -55,8 +55,27 @@ describe('galleryQuery', () => {
       })
     })
 
+    describe('when the map is rotated', () => {
+      it('then the bearing is the fourth value, between -180 and 180, and comes back', () => {
+        // when
+        const at = mapViewToQuery({ center: [9.3, 45.6], zoom: 13, bearing: 350.04 })
+        // then
+        expect(at).toBe('45.6,9.3,13,-10')
+        expect(mapViewFromQuery(at)).toEqual({ center: [9.3, 45.6], zoom: 13, bearing: -10 })
+      })
+    })
+
+    describe('when the map points north', () => {
+      it('then there is no fourth value', () => {
+        expect(mapViewToQuery({ center: [9.3, 45.6], zoom: 13, bearing: 0 })).toBe('45.6,9.3,13')
+        expect(mapViewToQuery({ center: [9.3, 45.6], zoom: 13, bearing: 0.02 })).toBe('45.6,9.3,13')
+      })
+    })
+
     describe('when the value in the query string is malformed', () => {
       it('then it is ignored', () => {
+        expect(mapViewFromQuery('45,9,3,abc')).toBeNull()
+        expect(mapViewFromQuery('45,9,3,10,1')).toBeNull()
         expect(mapViewFromQuery('45,abc,3')).toBeNull()
         expect(mapViewFromQuery('95,9,3')).toBeNull()
         expect(mapViewFromQuery('45,9')).toBeNull()
