@@ -48,14 +48,19 @@ export async function createMediaMap(el: HTMLElement, options: MediaMapOptions):
     style: options.dark ? STYLE_DARK : STYLE_LIGHT,
     center: options.view?.center ?? [12, 30],
     zoom: options.view?.zoom ?? 1,
+    bearing: options.view?.bearing ?? 0,
     renderWorldCopies: false,
-    dragRotate: false,
+    // Rotazione sì (due dita, tasto destro o Ctrl + trascinamento, Shift + frecce), inclinazione 3D no
     pitchWithRotate: false,
     touchPitch: false,
+    maxPitch: 0,
     attributionControl: { compact: true },
   })
-  map.touchZoomRotate.disableRotation()
-  map.keyboard.disableRotation()
+  // Bussola: mostra la rotazione e con un tocco rimette il nord in alto
+  map.addControl(
+    new maplibregl.NavigationControl({ showZoom: false, showCompass: true, visualizePitch: false }),
+    'top-right',
+  )
 
   // Nomi dei luoghi in italiano dove ci sono (es. "Monaco di Baviera"), altrimenti in caratteri latini o locali
   map.on('style.load', () => localizeLabels(map))
@@ -102,7 +107,7 @@ export async function createMediaMap(el: HTMLElement, options: MediaMapOptions):
     },
     view() {
       const c = map.getCenter()
-      return { center: [c.lng, c.lat], zoom: map.getZoom() }
+      return { center: [c.lng, c.lat], zoom: map.getZoom(), bearing: map.getBearing() }
     },
     setDark(dark) {
       map.setStyle(dark ? STYLE_DARK : STYLE_LIGHT)

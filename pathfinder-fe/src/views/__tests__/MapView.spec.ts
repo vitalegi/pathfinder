@@ -200,6 +200,21 @@ describe('MapView', () => {
     })
   })
 
+  describe('given a rotated position in the query string', () => {
+    it('then the map opens rotated', async () => {
+      // given
+      json.mockResolvedValue([])
+      await router.push('/map?at=46,9,10,45')
+      // when
+      mount(MapView, {
+        global: { plugins: [ui, router], stubs: { GalleryToolbar: true, FilterSheet: true } },
+      })
+      await flushPromises()
+      // then
+      expect(fakeMap.options!.view).toEqual({ center: [9, 46], zoom: 10, bearing: 45 })
+    })
+  })
+
   describe('given the section is left', () => {
     it('then the position of the map is kept for the next opening', async () => {
       const wrapper = await mountView([])

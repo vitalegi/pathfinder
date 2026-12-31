@@ -74,17 +74,31 @@ function parseArea(raw: unknown): GeoArea | null {
 /** Posizione della mappa nella query string (`at`): "lat,lon,zoom", arrotondati (circa 1 m e due decimali di zoom). */
 export function mapViewToQuery(view: MapView): string {
   const [lon, lat] = view.center
-  return [round(lat, 5), round(lon, 5), round(view.zoom, 2)].join(',')
+  const parts = [round(lat, 5), round(lon, 5), round(view.zoom, 2)]
+  const bearing = round(normalizeBearing(view.bearing ?? 0), 0)
+  // la rotazione solo se la mappa non punta a nord
+  if (bearing !== 0) parts.push(bearing)
+  return parts.join(',')
 }
 
 export function mapViewFromQuery(raw: unknown): MapView | null {
   if (typeof raw !== 'string') return null
   const parts = raw.split(',')
-  if (parts.length !== 3 || parts.some((p) => p.trim() === '')) return null
-  const [lat, lon, zoom] = parts.map(Number) as [number, number, number]
-  if ([lat, lon, zoom].some((n) => !Number.isFinite(n))) return null
+  if (parts.length < 3 || parts.length > 4 || parts.some((p) => p.trim() === '')) return null
+  const numbers = parts.map(Number)
+  if (numbers.some((n) => !Number.isFinite(n))) return null
+  const [lat, lon, zoom, bearing] = numbers as [number, number, number, number | undefined]
   if (Math.abs(lat) > 90 || Math.abs(lon) > 180 || zoom < 0 || zoom > 22) return null
-  return { center: [lon, lat], zoom }
+  const view: MapView = { center: [lon, lat], zoom }
+  if (bearing !== undefined && normalizeBearing(bearing) !== 0)
+    view.bearing = normalizeBearing(bearing)
+  return view
+}
+
+/** Rotazione tra -180 (escluso) e 180 gradi. */
+function normalizeBearing(bearing: number): number {
+  const b = ((((bearing + 180) % 360) + 360) % 360) - 180
+  return b === -180 ? 180 : b
 }
 
 /** Ci sono filtri o una posizione della mappa nella query string? */
