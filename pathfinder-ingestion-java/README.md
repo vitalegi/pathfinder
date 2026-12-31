@@ -109,7 +109,8 @@ La configurazione è descritta in `.env.example`. `SFTP_KNOWN_HOSTS` è opzional
 
 Con l'upload attivo `PreparationMain` usa due thread:
 
-- **preparazione** (thread principale): sha256, metadati e miniature, entro il limite `--limit`; ogni media pronto va
+- **preparazione** (thread principale): sha256, metadati e miniature, entro il limite `--limit`, sui file in ordine
+  inverso di path (dall'ultimo al primo: con le cartelle anno/mese prima i più recenti); ogni media pronto va
   in una coda di 20 posti. Se la coda è piena (invii più lenti della preparazione) aspetta, così il disco non si
   riempie di asset in attesa.
 - **invio** (thread `upload`): appena parte invia l'**arretrato**, cioè i media già pronti da esecuzioni precedenti
