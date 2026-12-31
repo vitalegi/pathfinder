@@ -23,8 +23,8 @@ RUN pnpm run build
 # --- STAGE 2: Serve con Nginx ---
 FROM nginx/nginx-unprivileged:1.31-alpine AS runner
 
-# Copia la config con ownership corretta per l'utente non-root
-COPY --chown=nginx:nginx nginx.conf /etc/nginx/conf.d/default.conf
+# Template: l'immagine lo compila all'avvio con envsubst (solo le variabili definite, quindi $uri resta com'e')
+COPY --chown=nginx:nginx nginx.conf.template /etc/nginx/templates/default.conf.template
 
 # Copia gli asset statici con ownership corretta
 COPY --chown=nginx:nginx --from=builder /app/dist /usr/share/nginx/html

@@ -174,9 +174,9 @@ in [platform-3](https://github.com/vitalegi/platform-3/blob/main/docs/architectu
   - `router/index.ts`: `installAuthGuard` ripristina la sessione al primo ingresso e protegge le rotte con `meta.requiresAuth`. In `main.ts` parte il refresh proattivo ogni 5 minuti.
   - `server.deps.inline` per `@vitalegi` in `vitest.config.ts` serve ancora: la 0.1.0 su GitHub Packages ha import interni senza estensione. La correzione è già nel kit (vue-kit `165b8e4`) e il workaround si toglie quando si installa una versione che la contiene.
 - **Dev**: backend `http://localhost:8080`, frontend `http://localhost:5173`. Il proxy Vite gira `/api` al backend, così il frontend chiama sempre `/api` come in prod.
-- **Container**: nginx unprivileged (`nginxinc/nginx-unprivileged`, con possibile passaggio a `nginx/nginx-unprivileged:1.31-alpine`).
-  - ⚠️ L'header `Content-Security-Policy` in `nginx.conf` va scritto su **una sola riga fisica** (oppure con `set $csp` concatenati). Su più righe produceva un header invalido in produzione: bug già corretto.
-  - Il CSP non contiene il dominio di produzione (2026-12-26): gli URL firmati dei media (`MEDIA_SECURE_LINK_BASEURL`) sono sulla stessa origine dell'app, coperta da `'self'` (il `www.` non è usato). Se i media passassero a un altro host, andrebbe aggiunto con un template riempito dall'ambiente, come in mangar, non scritto nel file.
+- **Container**: nginx unprivileged (`nginx/nginx-unprivileged`).
+  - ⚠️ L'header `Content-Security-Policy` in `nginx.conf.template` va scritto su **una sola riga fisica** (oppure con `set $csp` concatenati). Su più righe produceva un header invalido in produzione: bug già corretto.
+  - La configurazione di nginx è un template (`pathfinder-fe/nginx.conf.template`, in `/etc/nginx/templates`): all'avvio l'immagine lo compila con `envsubst` e il dominio arriva da `APP_DOMAIN` (`.env` dello stack, `tmpfs` su `/etc/nginx/conf.d`), come negli altri frontend; nel CSP sta in `connect-src` (`https://${APP_DOMAIN}`). Gli URL firmati dei media sono sulla stessa origine dell'app, già coperta da `'self'`.
 - **PWA**: si chiama "Pathfinder", con prompt custom "Aggiungi a Home Screen".
   - Offline e mai autenticato: landing con il bottone di login disabilitato.
   - Offline e già autenticato: galleria con i media già in cache.

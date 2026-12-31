@@ -1,3 +1,6 @@
+# Template di nginx: l'immagine (nginx-unprivileged) lo compila all'avvio in /etc/nginx/conf.d/default.conf
+# sostituendo ${APP_DOMAIN} (dal .env dello stack). Il dominio non e' nell'immagine.
+# La CSP resta su UNA SOLA riga fisica: su piu' righe produce un header invalido.
 server {
     listen 8080;
     server_name localhost;
@@ -13,7 +16,7 @@ server {
     # HSTS: solo se servito sempre e solo in HTTPS
     add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
 
-    add_header Content-Security-Policy "default-src 'self'; script-src 'self'; script-src-elem 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self'; connect-src 'self' https://tiles.openfreemap.org; worker-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none';" always;
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self'; script-src-elem 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self'; connect-src 'self' https://${APP_DOMAIN} https://tiles.openfreemap.org; worker-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none';" always;
 
     add_header Cache-Control "no-cache, no-store, must-revalidate";
     add_header Pragma "no-cache";
