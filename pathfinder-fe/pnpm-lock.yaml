@@ -16,16 +16,16 @@ importers:
     dependencies:
       '@nuxt/ui':
         specifier: ^4.13.3
-        version: 4.13.3(7c99af49c6bb1ff2486b05a3717edbe0)
+        version: 4.13.3(26b9ab41ea16544004f161a6f0978265)
       '@tanstack/vue-virtual':
         specifier: ^3.14.5
         version: 3.14.5(vue@3.5.48(typescript@6.0.3))
       '@vitalegi/api-client':
-        specifier: ^0.1.1
-        version: 0.1.1
+        specifier: ^0.1.2
+        version: 0.1.2
       '@vitalegi/auth-cognito':
-        specifier: ^1.0.0
-        version: 1.0.0(pinia@4.1.1(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.48(typescript@6.0.3)))(vue-router@5.7.7(@vue/compiler-sfc@3.5.48)(pinia@4.1.1(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.48(typescript@6.0.3)))(rolldown@1.6.0)(vite@8.4.6(@types/node@24.19.5)(jiti@2.7.0))(vue@3.5.48(typescript@6.0.3)))(vue@3.5.48(typescript@6.0.3))
+        specifier: ^1.0.1
+        version: 1.0.1(pinia@4.1.1(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.48(typescript@6.0.3)))(vue-router@5.7.7(@vue/compiler-sfc@3.5.48)(pinia@4.1.1(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.48(typescript@6.0.3)))(rolldown@1.6.0)(vite@8.4.6(@types/node@24.19.5)(jiti@2.7.0))(vue@3.5.48(typescript@6.0.3)))(vue@3.5.48(typescript@6.0.3))
       maplibre-gl:
         specifier: ^6.23.1
         version: 6.23.1
@@ -1295,11 +1295,11 @@ packages:
       webpack:
         optional: true
 
-  '@vitalegi/api-client@0.1.1':
-    resolution: {integrity: sha512-CNs30v7jLgbG6FPKZXrrynXyXl4RlKSB4Q86rDhiN/FSWiv5UWm827InHqlxIcTIm2tm6MkfvG/pTwfnx7c38g==, tarball: https://npm.pkg.github.com/download/@vitalegi/api-client/0.1.1/088444c8b1518d186e9a1359d68eb8321d2c45c1}
+  '@vitalegi/api-client@0.1.2':
+    resolution: {integrity: sha512-qZ48dfTJ0Ad7JKnwFwDHYLhQ6mb7yF8zDF/TD7VVpYpRqQ/aJ5dCz+83PocEqWVOycauN1cFE9FveMmex+e8NA==}
 
-  '@vitalegi/auth-cognito@1.0.0':
-    resolution: {integrity: sha512-aTmEtHAO9zsh0efhLGhTPSuOI9lkklkP/oM/7EKNzqdTn8ayuwj33XQd/SC7sj64PhL4RSbl/nJrKRH75pPvQg==, tarball: https://npm.pkg.github.com/download/@vitalegi/auth-cognito/1.0.0/09b969488c5b73d11ddbabff1a42cdf9a87bdb06}
+  '@vitalegi/auth-cognito@1.0.1':
+    resolution: {integrity: sha512-na1+nlz540QqFduhUIvi5nn4mGcjt4j67JWhRC8SuU4d+HVNOeCYDghPlNNsDlNNtSaTaTQHWFVu7f8OTqBpYw==}
     peerDependencies:
       pinia: ^3.0.0 || ^4.0.0
       vue: ^3.5.0
@@ -3080,6 +3080,7 @@ packages:
     engines: {node: '>=v14.21.3'}
     peerDependencies:
       vite: ^6.0.0 || ^7.0.0 || ^8.0.0
+      vue: '*'
 
   vite-plugin-vue-inspector@6.0.0:
     resolution: {integrity: sha512-OpyITJLgZNibxlrik1EmRtvXHDjLRxNPsWkGFTERZs2LgMEdG4W0WoFt5GIgp3a3jRou+eJR8U1zOBk/XQgEbw==}
@@ -3864,10 +3865,12 @@ snapshots:
       pkg-types: 2.4.0
       std-env: 4.3.0
 
-  '@nuxt/ui@4.13.3(7c99af49c6bb1ff2486b05a3717edbe0)':
+  '@nuxt/ui@4.13.3(26b9ab41ea16544004f161a6f0978265)':
     dependencies:
       '@floating-ui/dom': 1.8.1
       '@iconify/vue': 5.0.6(vue@3.5.48(typescript@6.0.3))
+      '@internationalized/date': 3.12.4
+      '@internationalized/number': 3.6.10
       '@nuxt/fonts': 1.2.2(@babel/parser@7.29.21)(@nuxt/schema@4.7.1)(confbox@0.3.2)(jiti@2.7.0)(lightningcss@1.33.0)(magic-string@1.5.3)(mlly@1.8.2)(postcss@8.5.35)(rolldown@1.6.0)(srvx@1.0.11)(vite@8.4.6(@types/node@24.19.5)(jiti@2.7.0))
       '@nuxt/icon': 2.6.5(@nuxt/schema@4.7.1)(confbox@0.3.2)(jiti@2.7.0)(magic-string@1.5.3)(rolldown@1.6.0)(unplugin@3.8.0(rolldown@1.6.0)(vite@8.4.6(@types/node@24.19.5)(jiti@2.7.0)))(vite@8.4.6(@types/node@24.19.5)(jiti@2.7.0))(vue@3.5.48(typescript@6.0.3))
       '@nuxt/kit': 4.7.1(@nuxt/schema@4.7.1)(confbox@0.3.2)(jiti@2.7.0)(magic-string@1.5.3)(mlly@1.8.2)(rolldown@1.6.0)(unplugin@3.8.0(rolldown@1.6.0)(vite@8.4.6(@types/node@24.19.5)(jiti@2.7.0)))
@@ -3931,8 +3934,6 @@ snapshots:
       vaul-vue: 0.4.1(reka-ui@2.11.0(vue@3.5.48(typescript@6.0.3)))(vue@3.5.48(typescript@6.0.3))
       vue-component-type-helpers: 3.4.5
     optionalDependencies:
-      '@internationalized/date': 3.12.4
-      '@internationalized/number': 3.6.10
       vue-router: 5.7.7(@vue/compiler-sfc@3.5.48)(pinia@4.1.1(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.48(typescript@6.0.3)))(rolldown@1.6.0)(vite@8.4.6(@types/node@24.19.5)(jiti@2.7.0))(vue@3.5.48(typescript@6.0.3))
     transitivePeerDependencies:
       - '@azure/app-configuration'
@@ -4627,11 +4628,11 @@ snapshots:
       - rollup
       - unloader
 
-  '@vitalegi/api-client@0.1.1': {}
+  '@vitalegi/api-client@0.1.2': {}
 
-  '@vitalegi/auth-cognito@1.0.0(pinia@4.1.1(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.48(typescript@6.0.3)))(vue-router@5.7.7(@vue/compiler-sfc@3.5.48)(pinia@4.1.1(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.48(typescript@6.0.3)))(rolldown@1.6.0)(vite@8.4.6(@types/node@24.19.5)(jiti@2.7.0))(vue@3.5.48(typescript@6.0.3)))(vue@3.5.48(typescript@6.0.3))':
+  '@vitalegi/auth-cognito@1.0.1(pinia@4.1.1(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.48(typescript@6.0.3)))(vue-router@5.7.7(@vue/compiler-sfc@3.5.48)(pinia@4.1.1(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.48(typescript@6.0.3)))(rolldown@1.6.0)(vite@8.4.6(@types/node@24.19.5)(jiti@2.7.0))(vue@3.5.48(typescript@6.0.3)))(vue@3.5.48(typescript@6.0.3))':
     dependencies:
-      '@vitalegi/api-client': 0.1.1
+      '@vitalegi/api-client': 0.1.2
       pinia: 4.1.1(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.48(typescript@6.0.3))
       vue: 3.5.48(typescript@6.0.3)
       vue-router: 5.7.7(@vue/compiler-sfc@3.5.48)(pinia@4.1.1(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.48(typescript@6.0.3)))(rolldown@1.6.0)(vite@8.4.6(@types/node@24.19.5)(jiti@2.7.0))(vue@3.5.48(typescript@6.0.3))
@@ -6347,10 +6348,10 @@ snapshots:
       vite: 8.4.6(@types/node@24.19.5)(jiti@2.7.0)
       vite-plugin-inspect: 11.4.1(@nuxt/kit@4.7.1(@nuxt/schema@4.7.1)(confbox@0.3.2)(jiti@2.7.0)(magic-string@1.5.3)(mlly@1.8.2)(rolldown@1.6.0)(unplugin@3.8.0(rolldown@1.6.0)(vite@8.4.6(@types/node@24.19.5)(jiti@2.7.0))))(vite@8.4.6(@types/node@24.19.5)(jiti@2.7.0))
       vite-plugin-vue-inspector: 6.0.0(vite@8.4.6(@types/node@24.19.5)(jiti@2.7.0))
+      vue: 3.5.48(typescript@6.0.3)
     transitivePeerDependencies:
       - '@nuxt/kit'
       - supports-color
-      - vue
 
   vite-plugin-vue-inspector@6.0.0(vite@8.4.6(@types/node@24.19.5)(jiti@2.7.0)):
     dependencies:

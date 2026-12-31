@@ -56,4 +56,3 @@ jobs:
       context: pathfinder-fe
       version: ${{ needs.version.outputs.version }}
       push: true
-      npm-packages: true
