@@ -13,8 +13,8 @@ import java.util.Comparator;
 import java.util.List;
 
 /**
- * Elenco dei file sorgente. Legge solo gli attributi (dimensione, data di modifica): con OneDrive
- * Files On-Demand questo non scarica i file.
+ * Elenco dei file sorgente, in ordine inverso di path (dall'ultimo al primo). Legge solo gli attributi (dimensione,
+ * data di modifica): con OneDrive Files On-Demand questo non scarica i file.
  */
 public final class SourceScanner {
 
@@ -39,7 +39,8 @@ public final class SourceScanner {
                 return FileVisitResult.CONTINUE;
             }
         });
-        files.sort(Comparator.comparing(SourceFile::relativePath));
+        // dall'ultimo path al primo: con le cartelle anno/mese si elaborano prima i file più recenti
+        files.sort(Comparator.comparing(SourceFile::relativePath).reversed());
         return files;
     }
 

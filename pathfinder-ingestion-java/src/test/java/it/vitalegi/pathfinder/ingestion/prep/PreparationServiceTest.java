@@ -191,7 +191,7 @@ class PreparationServiceTest {
         h.prepare(true);
 
         var tags = ManifestIo.read(h.out, state("Valmalenco/IMG_1.HEIC").sha256()).tags();
-        assertEquals(List.of("Valmalenco", "Montagna"), tags.stream().filter(t -> t.name().equals("Album")).map(t -> t.value()).toList());
+        assertEquals(List.of("Montagna", "Valmalenco"), tags.stream().filter(t -> t.name().equals("Album")).map(t -> t.value()).toList());
         assertEquals(state("Valmalenco/IMG_1.HEIC").sha256(), state("Montagna/IMG_1 copia.HEIC").sha256());
         assertEquals(3, h.tools.generationCalls(), "miniature e preview generate una sola volta");
     }
@@ -252,16 +252,17 @@ class PreparationServiceTest {
 
     @Test
     void limit_countsOnlyFilesThatNeedWork() throws Exception {
-        h.photo("a/IMG_1.HEIC", "1");
+        // ordine di elaborazione: c, b, a (dall'ultimo path al primo)
+        h.photo("c/IMG_1.HEIC", "1");
         h.prepare(false);
         h.photo("b/IMG_2.HEIC", "2");
-        h.photo("c/IMG_3.HEIC", "3");
+        h.photo("a/IMG_3.HEIC", "3");
 
         var summary = h.preparation(false).run(h.scan(), 1, false);
 
         assertEquals(1, summary.skipped);
         assertEquals(1, summary.prepared);
-        assertFalse(h.state.get("c/IMG_3.HEIC").isPresent());
+        assertFalse(h.state.get("a/IMG_3.HEIC").isPresent());
     }
 
     @Test
