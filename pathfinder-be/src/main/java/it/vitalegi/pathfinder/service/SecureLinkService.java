@@ -28,7 +28,7 @@ public class SecureLinkService {
 
     @ConfigProperty(name = "media.secure.link.secret")
     String secureLinkSecret;
-    @ConfigProperty(name = "media.secure.link.baseUrl", defaultValue = "http://localhost:80/media")
+    @ConfigProperty(name = "media.secure.link.baseUrl")
     String baseUrl;
     @Inject
     Clock clock;
