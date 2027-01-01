@@ -77,9 +77,9 @@ in [platform-3](https://github.com/vitalegi/platform-3/blob/main/docs/architectu
 - `.env` con permessi 600 e backup cifrato fuori dal Raspberry (fatto).
 
 ### Operatività sul Raspberry (già attivi)
-- Cron settimanale `docker system prune` + alert sulla soglia del disco
-- Trivy: script di scansione delle immagini il lunedì alle 7, report su Discord
-- Metriche Docker raccolte ogni minuto, grafici `plot-*.sh` (gnuplot) ogni 30 minuti; la mappa dei colori sta in un file separato così che a parità di label il colore sia lo stesso
+- Avviso giornaliero sulla soglia del disco (platform-3 `stacks/disco-rpi`); le immagini vecchie le eliminano `update.sh` e `release.sh`. [superato] Cron settimanale `docker system prune`
+- Trivy: script di scansione delle immagini ogni giorno alle 7, report su Discord (platform-3 `stacks/image-scan`)
+- Metriche Docker raccolte ogni minuto, grafici `plot-*.sh` (gnuplot) ogni 30 minuti (platform-3 `stacks/docker-metrics`)
 - CI/CD: le immagini si costruiscono in GitHub Actions, il deploy resta un pull manuale sul Raspberry (`release.sh X.Y.Z` nella cartella dello stack, come utente non root, senza root né accessi dalla CI al Pi; versionato in platform-3 `stacks/pathfinder`). [superato] `deploy/docker-compose.prod.yml` e `deploy/script/update-raspberry.sh` nel repository.
   - Processo standard descritto in [platform-3](https://github.com/vitalegi/platform-3/blob/main/docs/architecture.md#rilascio). In pathfinder: `release.yml` parte con un tag `vX.Y.Z` (lo crea `bump-version.ps1`) o a mano da Actions: CI backend (`pathfinder-be-ci.yml`) e frontend (`pathfinder-fe-ci.yml`), poi il workflow condiviso `vitalegi/platform-3-workflows/.github/workflows/build-image.yml@main` (repository pubblico; niente copia locale: le modifiche si fanno lì).
   - **Maven Central e 429**: la CI del backend usa `actions/cache` su `~/.m2` con chiave di ripiego e `pathfinder-be/scripts/mvn-retry.sh` (ripete `mvn` solo se il fallimento è un download rifiutato; lo stesso script è nel Dockerfile). Test dello script: `pathfinder-be/scripts/test-mvn-retry.sh` (gira in CI).
