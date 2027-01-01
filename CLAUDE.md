@@ -139,7 +139,7 @@ in [platform-3](https://github.com/vitalegi/platform-3/blob/main/docs/architectu
   - Cestino: un media nel Cestino resta nel post ma non si vede (né nel dettaglio né nel conteggio); il `PUT` lo rimette nella sua posizione, così al ripristino torna dov'era. Eliminato definitivamente esce dal post; un post rimasto vuoto resta.
   - `MediaSummaryDto.posts`: post in cui compare il media (`{postId, title, status, publishDate}`, dal più recente), letti per pagina come i tag. Filtro `post` di `POST /media/search`: `IN_POST`, `PUBLISHED`, `NEVER_PUBLISHED`.
 - Login, refresh, logout e `me` **non sono più nel backend**: sono del servizio condiviso `auth` (`/api/auth/{config,callback,refresh,logout,me}`; refresh token in cookie `HttpOnly; Secure; SameSite=Strict`).
-- `POST /internal/ingest`: token statico (`INGEST_API_KEY`) + regola Cloudflare Access dedicata.
+- `POST /internal/ingest`: token statico (`INGEST_API_KEY`, confronto esatto, maiuscole comprese; senza la variabile il backend non parte) + regola Cloudflare Access dedicata.
 - Download: `POST /media/download/link` firma il link (TTL 120 s), `GET /media/download` risponde con lo zip degli `ORIGINAL` se i media sono più di uno, con il file così com'è se è uno solo (nome del sorgente con l'estensione del file convertito, `IMG_1.HEIC` → `IMG_1.jpg`; `MediaDownloadService.singleFile`, 2026-12-17). Download/share multipli: il backend genera uno zip in modo **asincrono**. Anche lo share di un singolo file passa dal backend, perché l'app mostra versioni ridotte.
 
 ## 4. Autenticazione — AWS Cognito
