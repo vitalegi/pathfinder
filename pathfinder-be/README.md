@@ -15,6 +15,10 @@ CORS_ORIGINS=http://localhost:5173
 
 # INGESTION API (required outside dev and test: without it the application does not start)
 INGEST_API_KEY=xxxx
+
+# MEDIA LINKS: secrets that sign them (required as above; the first one is the same of the media server)
+MEDIA_SECURE_LINK_SECRET=xxxx
+MEDIA_DOWNLOAD_LINK_SECRET=xxxx
 ```
 
 ## Running the application in dev mode
