@@ -13,7 +13,7 @@ QUARKUS_DATASOURCE_PASSWORD=pathfinder
 # CORS
 CORS_ORIGINS=http://localhost:5173
 
-# INGESTION API
+# INGESTION API (required outside dev and test: without it the application does not start)
 INGEST_API_KEY=xxxx
 ```
 

@@ -13,6 +13,8 @@ import jakarta.ws.rs.core.MediaType;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jboss.logging.Logger;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 
 @Path("/internal")
 public class InternalResource {
@@ -37,9 +39,10 @@ public class InternalResource {
     }
 
     protected boolean verifyToken(String authorization) {
-        if (authorization == null || !authorization.startsWith("Bearer")) {
+        if (authorization == null) {
             return false;
         }
-        return ("Bearer " + apiKey).equalsIgnoreCase(authorization);
+        // confronto esatto e a tempo costante
+        return MessageDigest.isEqual(("Bearer " + apiKey).getBytes(StandardCharsets.UTF_8), authorization.getBytes(StandardCharsets.UTF_8));
     }
 }
