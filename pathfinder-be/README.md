@@ -11,7 +11,12 @@ QUARKUS_DATASOURCE_JDBC_URL=jdbc:postgresql://localhost:50100/pathfinder
 QUARKUS_DATASOURCE_PASSWORD=pathfinder
 
 # CORS
-CORS_ORIGINS=http://localhost:5173
+QUARKUS_HTTP_CORS_ORIGINS=http://localhost:5173
+
+# ACCESS TOKENS: pool (issuer), client id and public keys served by the auth service (the last one is not used in dev)
+QUARKUS_OIDC_AUTH_SERVER_URL=xxxx
+QUARKUS_OIDC_CLIENT_ID=xxxx
+QUARKUS_OIDC_JWKS_PATH=http://auth:8080/internal/jwks/pathfinder
 
 # INGESTION API (required outside dev and test: without it the application does not start)
 INGEST_API_KEY=xxxx
@@ -19,6 +24,10 @@ INGEST_API_KEY=xxxx
 # MEDIA LINKS: secrets that sign them (required as above; the first one is the same of the media server)
 MEDIA_SECURE_LINK_SECRET=xxxx
 MEDIA_DOWNLOAD_LINK_SECRET=xxxx
+
+# MEDIA: public URL of the media server and folder of the files (required as above)
+MEDIA_SECURE_LINK_BASEURL=xxxx
+MEDIA_LOCAL_DIR=xxxx
 ```
 
 ## Running the application in dev mode

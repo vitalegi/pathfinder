@@ -67,6 +67,20 @@ I gruppi vanno creati a mano in **entrambi** gli User Pool (dev e prod): console
 Il gruppo entra nell'access token solo quando ne viene emesso uno nuovo: dopo l'assegnazione l'utente deve fare di nuovo
 il login, oppure premere "Riprova" nella pagina `/no-access` (che chiede un token nuovo).
 
+## Chiavi pubbliche dal servizio auth
+
+Il backend non contatta Cognito: le chiavi (JWKS) con cui valida i token arrivano dal servizio `auth` sulla rete interna
+(`GET /internal/jwks/pathfinder`, URL completo in `QUARKUS_OIDC_JWKS_PATH`). `QUARKUS_OIDC_AUTH_SERVER_URL` resta l'URL del
+pool, cioè l'issuer che il token deve avere, ma non viene chiamato (`discovery-enabled=false`). In sviluppo (`%dev`) si
+usa il provider, senza `auth`.
+
+- `auth` spento all'avvio del backend: le richieste con un token rispondono `500` finché non torna, poi riprendono da sole.
+- `auth` spento dopo: i token continuano a essere validati con le chiavi già note.
+- `QUARKUS_OIDC_JWKS_PATH` va impostata **prima** di installare una versione che la richiede.
+
+`AuthKeysTest` lo prova con token firmati, e verifica che siano rifiutati quelli di un'altra app, di un altro issuer, di
+tipo `id` o con una firma falsa.
+
 ## Test
 
 - `AuthorizationTest`: calcolo dei permessi (admin, unione dei gruppi, gruppi sconosciuti, anonimo).

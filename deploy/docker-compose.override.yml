@@ -6,10 +6,10 @@ services:
     restart: unless-stopped
     container_name: pathfinder-be
     environment:
-      DB_URL: jdbc:postgresql://postgres:5432/${DB_NAME}
-      DB_USERNAME: ${DB_USERNAME}
-      DB_PASSWORD: ${DB_PASSWORD}
-      CORS_ORIGINS: ${CORS_ORIGINS}
+      QUARKUS_DATASOURCE_JDBC_URL: jdbc:postgresql://postgres:5432/${DB_NAME}
+      QUARKUS_DATASOURCE_USERNAME: ${DB_USERNAME}
+      QUARKUS_DATASOURCE_PASSWORD: ${DB_PASSWORD}
+      QUARKUS_HTTP_CORS_ORIGINS: ${QUARKUS_HTTP_CORS_ORIGINS}
       INGEST_API_KEY: ${INGEST_API_KEY}
     ports:
       - "8080:8080"
