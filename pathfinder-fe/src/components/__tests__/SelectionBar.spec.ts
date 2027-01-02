@@ -85,6 +85,16 @@ describe('SelectionBar', () => {
   })
 
   describe('given the user can download', () => {
+    describe('when share is clicked', () => {
+      it('then it asks to share the files of the selection', async () => {
+        const wrapper = mountBar(true)
+
+        await wrapper.find('[aria-label="Condividi"]').trigger('click')
+
+        expect(wrapper.emitted('share')).toHaveLength(1)
+      })
+    })
+
     describe('when download is clicked', () => {
       it('then it asks to download the selection', async () => {
         const wrapper = mountBar(true)
@@ -97,10 +107,11 @@ describe('SelectionBar', () => {
   })
 
   describe('given the user cannot download', () => {
-    it('then the download button is hidden', () => {
+    it('then the download and share buttons are hidden', () => {
       const wrapper = mountBar(false)
 
       expect(wrapper.find('[aria-label="Scarica"]').exists()).toBe(false)
+      expect(wrapper.find('[aria-label="Condividi"]').exists()).toBe(false)
     })
   })
 
@@ -134,6 +145,7 @@ describe('SelectionBar', () => {
       expect(wrapper.emitted('restore')).toHaveLength(1)
       expect(wrapper.emitted('purge')).toHaveLength(1)
       expect(wrapper.find('[aria-label="Scarica"]').exists()).toBe(false)
+      expect(wrapper.find('[aria-label="Condividi"]').exists()).toBe(false)
       expect(wrapper.find('[aria-label="Elimina"]').exists()).toBe(false)
     })
   })

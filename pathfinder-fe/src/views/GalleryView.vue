@@ -108,6 +108,12 @@
     @add="(postId: string) => void addSelectionToPost(postId)"
   />
 
+  <ShareDialog
+    :open="shareOpen"
+    :media="shareMedia"
+    @update:open="(open: boolean) => (shareOpen = open)"
+  />
+
   <ConfirmDialog
     :open="pending !== null"
     :title="confirmation.title"
@@ -129,6 +135,7 @@ import GalleryToolbar from '@/components/GalleryToolbar.vue'
 import FilterSheet from '@/components/FilterSheet.vue'
 import SelectionBar from '@/components/SelectionBar.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
+import ShareDialog from '@/components/ShareDialog.vue'
 import MediaEditForm from '@/components/MediaEditForm.vue'
 import PostPicker from '@/components/PostPicker.vue'
 import SocialTabs from '@/components/SocialTabs.vue'
@@ -393,11 +400,15 @@ async function applyFilters(payload: FilterPayload) {
   else await mediaStore.setFilters(payload)
 }
 
-// Azioni sulla selezione multipla: endpoint backend non ancora esposti
-// (definiti solo a livello di contratto: POST /media/share, /media/download,
-// /media/delete). Wiring pronto, da completare quando saranno disponibili.
-async function shareSelected() {
-  // TODO: POST /media/share con selectedIds, poi apertura pannello share di sistema
+// Condivisione dei file della selezione (pannello di sistema), nell'ordine in cui sono stati selezionati
+const shareOpen = ref(false)
+const shareMedia = ref<MediaSummaryDto[]>([])
+
+function shareSelected() {
+  shareMedia.value = selectedIds.value
+    .map((id) => list.value.byId(id))
+    .filter((m): m is MediaSummaryDto => m !== undefined)
+  if (shareMedia.value.length > 0) shareOpen.value = true
 }
 
 async function downloadSelected() {
