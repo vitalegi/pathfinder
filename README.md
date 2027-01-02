@@ -49,7 +49,8 @@ che il tag sia libero; alza la versione di `pathfinder-be/pom.xml` e `pathfinder
 una versione sua); genera l'elenco delle dipendenze (`target/release/`, non committato); crea commit e tag annotato
 `vX.Y.Z`, li pubblica e crea la release GitHub con le note generate e l'elenco in allegato.
 
-Il workflow esegue la CI di backend e frontend (se non e' verde non pubblica), costruisce con i Dockerfile
+I test girano solo sulle PR. Il workflow controlla che le modifiche dall'ultimo rilascio vengano da PR con la CI verde; se
+non e' cosi' (per esempio un commit diretto su `main`) esegue i test di quel modulo, e se falliscono non pubblica. Poi costruisce con i Dockerfile
 multi-stage (`pathfinder-be/Dockerfile`, `pathfinder-fe/Dockerfile`), scansiona l'immagine con Trivy (fallisce con
 vulnerabilita' CRITICAL correggibili) e la pubblica con il tag `X.Y.Z`. Si puo' rilanciare da Actions → Release
 scegliendo il tag. Ogni domenica `cleanup-images.yml` tiene le ultime 5 versioni di ogni immagine (il piano Free ha

@@ -1,17 +1,15 @@
-name: Check images
+name: Check image fe
 
-# Sulle PR che toccano i Dockerfile o la pipeline: costruisce le immagini senza pubblicarle.
+# Sulle PR che toccano i Dockerfile o la pipeline: costruisce l'immagine senza pubblicarla.
 # Cosi' un Dockerfile rotto lo si vede nella PR e non il giorno della release.
 
 on:
   pull_request:
     paths:
-      - 'pathfinder-be/Dockerfile'
-      - 'pathfinder-be/pom.xml'
       - 'pathfinder-fe/Dockerfile'
       - 'pathfinder-fe/package.json'
       - 'pathfinder-fe/pnpm-lock.yaml'
-      - '.github/workflows/build-images-check.yml'
+      - '.github/workflows/build-image-check-fe.yml'
 
 permissions:
   contents: read
@@ -22,14 +20,10 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  image-be:
-    uses: vitalegi/platform-3-workflows/.github/workflows/build-image.yml@main
-    with:
-      image: pathfinder-be
-      context: pathfinder-be
-
   image-fe:
     uses: vitalegi/platform-3-workflows/.github/workflows/build-image.yml@main
     with:
       image: pathfinder-fe
       context: pathfinder-fe
+    secrets:
+      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}

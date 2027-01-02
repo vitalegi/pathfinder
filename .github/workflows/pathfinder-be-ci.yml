@@ -1,17 +1,21 @@
 name: CI pathfinder-be
 
+# I test girano solo sulle PR: il rilascio li ripete soltanto per le modifiche senza una PR verde (release.yml).
+# Su main, quando cambia il pom, compila senza test per riempire la cache Maven: quella di una PR non si vede dalle altre.
 on:
   push:
     branches: [main]
     paths:
-      - 'pathfinder-be/**'
-      - '.github/workflows/pathfinder-be-ci.yml'
+      - 'pathfinder-be/pom.xml'
   pull_request:
     paths:
       - 'pathfinder-be/**'
       - '.github/workflows/pathfinder-be-ci.yml'
   # richiamato dalla release (release.yml)
   workflow_call:
+    secrets:
+      DOCKERHUB_TOKEN:
+        required: false
 
 permissions:
   contents: read
@@ -29,8 +33,19 @@ defaults:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
     steps:
       - uses: actions/checkout@v7
+      # Immagini dei test (Testcontainers): i download anonimi condividono il limite con tutti i runner di GitHub (429).
+      # Senza token, o se il login fallisce, si prosegue come anonimi
+      - name: Login a Docker Hub
+        if: env.DOCKERHUB_TOKEN != ''
+        continue-on-error: true
+        uses: docker/login-action@v4
+        with:
+          username: ${{ github.repository_owner }}
+          password: ${{ env.DOCKERHUB_TOKEN }}
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
@@ -51,7 +66,7 @@ jobs:
       # i test usano Postgres con Dev Services (Testcontainers): Docker e' gia' sul runner
       # mvn-retry.sh ripete la build solo se il fallimento e' un download rifiutato (429)
       - name: Build e test
-        run: scripts/mvn-retry.sh -B -ntp verify
+        run: scripts/mvn-retry.sh -B -ntp verify ${{ github.ref == 'refs/heads/main' && '-DskipTests' || '' }}
       - name: Salva la cache Maven
         if: always() && steps.maven-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v6
