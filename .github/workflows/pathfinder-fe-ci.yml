@@ -1,11 +1,7 @@
 name: CI pathfinder-fe
 
+# Gira solo sulle PR: il rilascio la ripete soltanto per le modifiche senza una PR verde (release.yml).
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'pathfinder-fe/**'
-      - '.github/workflows/pathfinder-fe-ci.yml'
   pull_request:
     paths:
       - 'pathfinder-fe/**'
