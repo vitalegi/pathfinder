@@ -55,7 +55,16 @@ async function mountView() {
     attachTo: document.body,
     global: {
       plugins: [ui, router],
-      stubs: { GalleryToolbar: true, SocialTabs: true, PhotoViewer: true },
+      stubs: {
+        GalleryToolbar: true,
+        SocialTabs: true,
+        PhotoViewer: true,
+        ShareDialog: {
+          props: ['open', 'media', 'caption'],
+          template:
+            '<div v-if="open" data-test="share-dialog" :data-ids="media.map((m) => m.mediaId).join()" :data-caption="caption" />',
+        },
+      },
     },
   })
   await flushPromises()
@@ -142,6 +151,21 @@ describe('SocialPostView', () => {
           publishDate: dateKeyInRome(new Date()),
           title: 'Estate',
         })
+      })
+    })
+
+    describe('when "Condividi" is pressed', () => {
+      it('then it shares the media in the order shown, with the caption', async () => {
+        // given
+        const { page } = await mountView()
+        await page.find('[data-test="move-next-a"]').trigger('click')
+        await page.find('textarea[data-test="caption"]').setValue('Tramonto sul lago')
+        // when
+        await page.find('[data-test="share-post"]').trigger('click')
+        // then
+        const dialog = page.find('[data-test="share-dialog"]')
+        expect(dialog.attributes('data-ids')).toBe('b,a,c')
+        expect(dialog.attributes('data-caption')).toBe('Tramonto sul lago')
       })
     })
 

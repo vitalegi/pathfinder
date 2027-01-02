@@ -140,6 +140,15 @@
 
       <div class="actions">
         <UButton
+          data-test="share-post"
+          label="Condividi"
+          icon="i-lucide-share"
+          color="neutral"
+          variant="outline"
+          :disabled="items.length === 0"
+          @click="shareOpen = true"
+        />
+        <UButton
           v-for="action in statusActions"
           :key="action.status"
           :data-test="`status-${action.status}`"
@@ -184,6 +193,14 @@
     @download="void downloadMedia([viewerMedia.mediaId])"
   />
 
+  <!-- File a piena qualità nell'ordine della striscia, per pubblicarli dal telefono -->
+  <ShareDialog
+    :open="shareOpen"
+    :media="items"
+    :caption="draft.caption.trim() || undefined"
+    @update:open="(open: boolean) => (shareOpen = open)"
+  />
+
   <ConfirmDialog
     :open="confirmDelete"
     title="Eliminare il post?"
@@ -203,6 +220,7 @@ import GalleryToolbar from '@/components/GalleryToolbar.vue'
 import SocialTabs from '@/components/SocialTabs.vue'
 import PhotoViewer from '@/components/PhotoViewer.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
+import ShareDialog from '@/components/ShareDialog.vue'
 import { useSessionStore } from '@/stores/session'
 import { useTagsStore } from '@/stores/tags'
 import { useMediaStore } from '@/stores/media'
@@ -238,6 +256,7 @@ const items = ref<MediaSummaryDto[]>([])
 const draft = ref<Draft>({ title: '', caption: '', publishDate: null, status: 'DRAFT', tags: [] })
 const saving = ref(false)
 const confirmDelete = ref(false)
+const shareOpen = ref(false)
 const ratio = ref<'1:1' | '4:5'>('4:5')
 const ratioItems = [
   { label: '4:5', value: '4:5' },

@@ -3,7 +3,7 @@ import LockButton from '@/components/LockButton.vue'
 
 defineProps<{
   count: number
-  /** Senza il permesso DOWNLOAD_MEDIA il pulsante non compare */
+  /** Senza il permesso DOWNLOAD_MEDIA "Scarica" e "Condividi" non compaiono */
   canDownload: boolean
   /** Con il permesso DELETE_MEDIA compare "Elimina" */
   canDelete: boolean
@@ -29,12 +29,6 @@ const emit = defineEmits<{
 <template>
   <div class="selection-bar">
     <div class="selection-actions">
-      <!--<LockButton
-        icon="i-lucide-share-2"
-        ariaLabel="Condividi"
-        :disabled="count === 0"
-        @click="emit('share')"
-      />-->
       <template v-if="trash">
         <LockButton
           icon="i-lucide-rotate-ccw"
@@ -64,6 +58,13 @@ const emit = defineEmits<{
           ariaLabel="Aggiungi a un post"
           :disabled="count === 0"
           @click="emit('post')"
+        />
+        <LockButton
+          v-if="canDownload"
+          icon="i-lucide-share"
+          ariaLabel="Condividi"
+          :disabled="count === 0"
+          @click="emit('share')"
         />
         <LockButton
           v-if="canDownload"
